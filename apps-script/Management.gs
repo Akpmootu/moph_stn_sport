@@ -53,7 +53,8 @@ function signedRequest_(envelope){
  if(difference)throw new Error('Invalid signature');
  const request=JSON.parse(envelope.payload);
  if(typeof request.actor!=='string'||!request.actor||request.actor.length>100||typeof request.nonce!=='string'||!/^[a-f0-9]{48}$/.test(request.nonce)||!Number.isFinite(request.timestamp)||Math.abs(Date.now()-request.timestamp)>300000||!Array.isArray(request.args)||request.args.length>1)throw new Error('Expired or invalid request');
- locked_(()=>{const cache=CacheService.getScriptCache(),key='nonce:'+request.nonce;if(cache.get(key))throw new Error('Request replayed');cache.put(key,'1',600)});
+ if(['registerTeam','getMyRegistrations','updateRegistrationStatus'].includes(request.method))return signedCompetition_(request);
+ locked_(()=>consumeNonce_(request));
  lineActor_=request.actor;
  try{
   if(request.method==='loginLineUser')return loginLineUser_(request.args[0]);
@@ -65,6 +66,100 @@ function signedRequest_(envelope){
   if(request.method!=='getManagementData')locked_(()=>audit_(request.method,String(request.args[0]?.id||request.args[0]?.eventKey||'content')));
   return result;
  }finally{lineActor_=null}
+}
+function consumeNonce_(request){
+ const cache=CacheService.getScriptCache(),key='nonce:'+request.nonce;
+ if(cache.get(key))throw new Error('Request replayed');
+ cache.put(key,'1',600);
+}
+// Called only after the bridge signature, timestamp and actor have been checked.
+function signedCompetition_({method,args,actor,nonce}){
+ const lock=LockService.getScriptLock();
+ try {lock.waitLock(10000)} catch(e){competitionError_('SERVICE_BUSY')}
+ try {
+  consumeNonce_({nonce});
+  if(method==='getMyRegistrations'){
+   if(args.length)competitionError_('INVALID_INPUT');
+   return competitionTeams_(actor);
+  }
+  const data=args[0];
+  if(!data||typeof data!=='object'||Array.isArray(data))competitionError_('INVALID_INPUT');
+  try {
+   return method==='registerTeam' ? registerTeam_(data,actor) : updateRegistrationStatus_(data,actor);
+  } finally {
+   // Commit even if the audit write failed after a successful status change.
+   SpreadsheetApp.flush?.();
+  }
+ } catch(e){
+  if(e.competitionCode)throw e;
+  competitionError_('SERVICE_BUSY');
+ } finally {lock.releaseLock()}
+}
+function checkCapacity_(records,team){
+ const sport=competitionSports_().find(s=>s.sportId===team.sportId);
+ if(!sport)competitionError_('INVALID_INPUT');
+ if(!team.id&&!sport.open)competitionError_('REGISTRATION_CLOSED');
+ const count=records.filter(r=>r.id!==team.id&&r.facultyColor===team.facultyColor&&
+   r.sportId===team.sportId&&['pending','approved'].includes(r.status)).length;
+ if(count>=sport.quota)competitionError_('QUOTA_FULL');
+ return sport;
+}
+function registerTeam_(data,actor){
+ const {requestId,facultyColor,sportId}=data;
+ if(typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{10,80}$/.test(requestId))competitionError_('INVALID_INPUT');
+ const records=competitionRows_('TeamRegistrations');
+ const old=records.find(r=>r.actor===actor&&r.requestId===requestId);
+ const invalid=()=>competitionError_(old?'REQUEST_ID_CONFLICT':'INVALID_INPUT');
+ if(data.consent!==true||!TEAM_COLORS.some(t=>t.id===facultyColor)||typeof sportId!=='string'||
+    !Array.isArray(data.players)||!data.players.length)invalid();
+ let teamName,phone,players;
+ try {
+  teamName=text_(data.teamName,120);
+  phone=text_(data.phone,15);
+  if(!/^[0-9+\- ]{9,15}$/.test(phone)||phone.replace(/\D/g,'').length<9)invalid();
+  players=JSON.stringify(data.players.map(p=>{
+   const player={name:text_(p.name,120),position:text_(p.position,120,false)};
+   if(p.jerseyNo!==undefined){
+    const number=Number.isSafeInteger(p.jerseyNo)?String(p.jerseyNo):p.jerseyNo;
+    if(typeof number!=='string'||!/^\d{0,6}$/.test(number))invalid();
+    if(number)player.jerseyNo=number;
+   }
+   return player;
+  }));
+ } catch(e){invalid()}
+ if(players.length>49000)invalid();
+ const fields={facultyColor,sportId,teamName,phone,players};
+ if(old){
+  if(Object.keys(fields).some(k=>fields[k]!==old[k]))invalid();
+  return {id:old.id,status:old.status};
+ }
+ const sport=checkCapacity_(records,fields);
+ if(data.players.length<sport.minPlayers||data.players.length>sport.maxPlayers)invalid();
+ const id=Utilities.getUuid(),created=new Date().toISOString(),status='pending';
+ append_('TeamRegistrations',{...fields,id,actor,requestId,consent:true,fee:sport.fee,status,created,updated:created});
+ return {id,status};
+}
+function updateRegistrationStatus_({id,status},actor){
+ const user=rows_('Users').find(u=>u.id===actor);
+ if(!user||user.status!=='active'||!['manager','owner'].includes(user.role))competitionError_('FORBIDDEN');
+ if(!['pending','approved','rejected','cancelled'].includes(status))competitionError_('INVALID_INPUT');
+ const records=competitionRows_('TeamRegistrations');
+ const team=records.find(r=>r.id===id);
+ if(!team)competitionError_('INVALID_INPUT');
+ if(team.status===status)return {id,status};
+ if(['pending','approved'].includes(status))checkCapacity_(records,team);
+ const updated=new Date().toISOString();
+ // Use physical row numbers: a blank line in Sheets must never shift another team's record.
+ const sheet=db_().getSheetByName('TeamRegistrations');
+ const index=sheet.getDataRange().getValues().findIndex((row,i)=>i>0&&row[0]===id);
+ if(index<1)competitionError_('SERVICE_BUSY');
+ const row=TABLES.TeamRegistrations.map(k=>{
+  const value=k==='status'?status:k==='updated'?updated:team[k];
+  return /^[=+@-]/.test(value)?"'"+value:value;
+ });
+ sheet.getRange(index+1,1,1,row.length).setValues([row]);
+ append_('AuditLog',{id:Utilities.getUuid(),actor,action:`updateRegistrationStatus:${team.status}:${status}`,target:id,created:updated});
+ return {id,status};
 }
 function loginLineUser_(data){
  if(!data||data.id!==lineActor_)throw new Error('Identity mismatch');

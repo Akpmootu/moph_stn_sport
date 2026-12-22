@@ -11,7 +11,8 @@ module.exports=async(req,res)=>{
   const identity=await verification.json();if(!verification.ok||identity.iss!=='https://access.line.me'||String(identity.aud)!==c.clientId||typeof identity.sub!=='string'||!identity.sub||identity.nonce!==pending.nonce||!Number.isFinite(identity.exp)||identity.exp*1000<=Date.now())throw Error('LINE identity verification failed');
   await googleCall('loginLineUser',[{id:identity.sub,name:String(identity.name||'LINE user').slice(0,120),picture:String(identity.picture||'').slice(0,1000)}],identity.sub);
   res.setHeader('Set-Cookie',[auth.cookie('satun_oauth','',0),auth.cookie('satun_session',auth.sign({kind:'session',sub:identity.sub,exp:Date.now()+8*3600000}),8*3600)]);
-  return auth.redirect(res,c.origin+'/#manager');
+  // Only the validated OAuth cookie selects a fixed local route, never callback parameters.
+  return auth.redirect(res,c.origin+(pending.returnTo==='team-reg' ? '/#team-reg' : '/#manager'));
  }catch{
   return auth.redirect(res,'/?line_login=failed#manager');
  }

@@ -314,3 +314,1037 @@ setInterval(updateCountdowns,1000);setInterval(()=>{if(!document.hidden)window.S
 if(location.hash.startsWith('#manager'))loadManager();
 })();
 </script>
+
+<!-- ===== ระบบสมัครนักกีฬา (Team Registration) ===== -->
+<style>
+/* ---- ตัวแปรธีม teal สำหรับ #view-team-reg ---- */
+#view-team-reg {
+  --tr-teal:#0d9488; --tr-teal-dk:#0f766e; --tr-cyan:#0891b2;
+  --tr-ink:#0f172a; --tr-muted:#475569; --tr-line:#e2e8f0;
+  --tr-wash:#f8fafc; --tr-white:#ffffff;
+  --tr-err:#b91c1c; --tr-err-bg:#fef2f2; --tr-err-border:#fca5a5;
+  --tr-ok:#166534; --tr-ok-bg:#f0fdf4; --tr-ok-border:#86efac;
+  color: var(--tr-ink);
+}
+
+/* ---- Header ---- */
+#view-team-reg .tr-header {
+  margin: clamp(26px,4vw,55px) 0 0;
+  padding: 0 0 clamp(20px,3vw,38px);
+  border-bottom: 1px solid var(--tr-line);
+}
+#view-team-reg .tr-eyebrow {
+  font: 600 .72rem/1.6 ui-monospace,monospace;
+  color: var(--tr-muted); letter-spacing:.055em; margin-bottom:8px;
+}
+#view-team-reg .tr-header h1 {
+  margin: 8px 0 6px; font-size: clamp(1.85rem,3.7vw,3rem);
+  color: var(--tr-ink);
+}
+#view-team-reg .tr-header p { color: var(--tr-muted); }
+
+/* ---- Tab bar ---- */
+#view-team-reg .tr-tabs {
+  display: flex; gap: 4px; padding: 5px;
+  background: #f1f5f9; border-radius: 14px;
+  margin: 20px 0 28px; overflow-x: auto;
+}
+#view-team-reg .tr-tab {
+  flex: 1; min-width: 0; display: flex; align-items: center;
+  justify-content: center; gap: 6px; padding: 9px 14px;
+  min-height: 44px; border: 0; border-radius: 10px;
+  font: inherit; font-size: .875rem; font-weight: 600;
+  color: var(--tr-muted); background: transparent;
+  cursor: pointer; transition: background .15s, color .15s;
+  white-space: nowrap;
+}
+#view-team-reg .tr-tab:hover { background: #e2e8f0; color: var(--tr-ink); }
+#view-team-reg .tr-tab[aria-selected=true] {
+  background: var(--tr-white); color: var(--tr-teal);
+  box-shadow: 0 1px 4px #0001,0 0 0 1px #e2e8f0;
+}
+#view-team-reg .tr-tab-badge {
+  background: var(--tr-teal); color: #fff;
+  font-size: .7rem; font-weight: 700; padding: 1px 7px;
+  border-radius: 20px; min-width: 20px; text-align: center;
+}
+
+/* ---- Panel / card ---- */
+#view-team-reg .tr-card {
+  background: var(--tr-white); border: 1px solid var(--tr-line);
+  border-radius: 10px; overflow: hidden;
+}
+#view-team-reg .tr-banner {
+  background: linear-gradient(135deg, var(--tr-teal-dk), var(--tr-cyan));
+  padding: clamp(16px,3vw,28px) clamp(18px,4vw,36px);
+  color: #fff; position: relative; overflow: hidden;
+}
+#view-team-reg .tr-banner::after {
+  content: ''; position: absolute; right: -30px; top: -40px;
+  width: 180px; height: 180px; border-radius: 50%;
+  background: rgba(255,255,255,.08); pointer-events: none;
+}
+#view-team-reg .tr-banner h2 {
+  font-size: clamp(1.1rem,2.5vw,1.5rem); font-weight: 700;
+  display: flex; align-items: center; gap: 10px; margin: 0 0 4px;
+}
+#view-team-reg .tr-banner p { color: rgba(255,255,255,.88); font-size:.9rem; margin:0; }
+#view-team-reg .tr-body { padding: clamp(18px,3.3vw,36px); }
+
+/* ---- Wizard step index ---- */
+#view-team-reg .tr-wizard {
+  display: grid;
+  grid-template-columns: clamp(150px,18vw,210px) minmax(0,1fr);
+  align-items: start; gap: clamp(16px,3vw,48px); margin-top: 24px;
+}
+#view-team-reg .tr-step-index {
+  position: sticky; top: 95px; padding: 10px 0;
+}
+#view-team-reg .tr-step-list {
+  display: grid; padding: 0; margin: 0; gap: 3px; list-style: none;
+}
+#view-team-reg .tr-step-list button {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 44px; padding: 7px 10px;
+  border: 0; border-radius: 5px; background: transparent;
+  color: var(--tr-muted); font: inherit; font-size:.88rem;
+  text-align: left; cursor: pointer;
+  transition: background .12s, color .12s;
+}
+#view-team-reg .tr-step-list button:hover:not(:disabled) { background:#f1f5f9; }
+#view-team-reg .tr-step-list button[aria-current] {
+  background: #e0f2f1; color: var(--tr-teal-dk); font-weight: 700;
+}
+#view-team-reg .tr-step-list button:disabled { opacity:.55; cursor: default; }
+#view-team-reg .tr-step-num {
+  display: grid; place-items: center;
+  min-width: 24px; height: 24px; border-radius: 4px;
+  font: 500 .72rem ui-monospace,monospace;
+  color: inherit; background: #e2e8f0;
+  transition: background .12s, color .12s;
+}
+#view-team-reg .tr-step-list button[aria-current] .tr-step-num {
+  background: var(--tr-teal); color: #fff;
+}
+#view-team-reg .tr-sheet { min-width: 0; }
+#view-team-reg .tr-sheet h2 {
+  font-size: clamp(1.3rem,2.3vw,1.75rem); margin: 0 0 4px;
+  color: var(--tr-ink);
+}
+#view-team-reg .tr-hint { color: var(--tr-muted); font-size:.9rem; margin:0 0 18px; }
+
+/* ---- Choice grid (ทีมสี + กีฬา) ---- */
+#view-team-reg .tr-choice-grid {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px; margin: 14px 0 22px;
+}
+#view-team-reg .tr-choice {
+  display: flex; align-items: center; gap: 12px;
+  min-height: 72px; padding: 12px 14px;
+  border: 1px solid var(--tr-line); border-radius: 8px;
+  background: var(--tr-white); color: var(--tr-ink);
+  font: inherit; text-align: left; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+#view-team-reg .tr-choice:hover { background: var(--tr-wash); border-color:#94a3b8; }
+#view-team-reg .tr-choice[aria-pressed=true] {
+  border-color: var(--tr-teal); background: #f0fdfa;
+  box-shadow: inset 0 0 0 1px var(--tr-teal);
+}
+#view-team-reg .tr-choice:disabled {
+  cursor: not-allowed; opacity: .5; background: var(--tr-wash);
+}
+#view-team-reg .tr-choice strong { display: block; font-size:.95rem; }
+#view-team-reg .tr-choice small { display:block; color:var(--tr-muted); font-size:.8rem; margin-top:2px; }
+#view-team-reg .tr-color-dot {
+  width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+}
+#view-team-reg .tr-sport-icon { font-size:1.4rem; flex-shrink: 0; min-width:28px; text-align:center; }
+
+/* ---- รายชื่อนักกีฬา ---- */
+#view-team-reg .tr-player-row {
+  display: grid;
+  grid-template-columns: 2fr 1.4fr auto;
+  gap: 10px; align-items: end; padding: 12px 0;
+  border-bottom: 1px solid var(--tr-line);
+}
+#view-team-reg .tr-player-row label { display: grid; gap: 5px; font-size:.88rem; font-weight:600; color:var(--tr-ink); }
+#view-team-reg .tr-player-row input {
+  background: var(--tr-white); border: 1px solid #94a3b8;
+  border-radius: 5px; padding: 10px 11px; font: inherit;
+  font-size:.93rem; color: var(--tr-ink); min-height: 44px; width:100%;
+}
+#view-team-reg .tr-player-row input:focus { outline: 2px solid var(--tr-teal); outline-offset:1px; }
+#view-team-reg .tr-player-row .tr-btn-remove {
+  min-height:44px; min-width:44px; padding:0 12px;
+  border:1px solid var(--tr-line); border-radius:5px;
+  background:var(--tr-wash); color:var(--tr-muted);
+  font: inherit; cursor:pointer; align-self: end;
+}
+#view-team-reg .tr-player-row .tr-btn-remove:hover { background:#fee2e2; border-color:#fca5a5; color:#991b1b; }
+
+/* ---- Contact row ---- */
+#view-team-reg .tr-contact-row {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 14px; margin: 16px 0;
+}
+#view-team-reg .tr-contact-row label { display:grid; gap:5px; font-size:.88rem; font-weight:600; color:var(--tr-ink); }
+#view-team-reg .tr-contact-row input {
+  background: var(--tr-white); border: 1px solid #94a3b8;
+  border-radius:5px; padding:10px 11px; font:inherit;
+  font-size:.93rem; color:var(--tr-ink); min-height:44px; width:100%;
+}
+#view-team-reg .tr-contact-row input:focus { outline:2px solid var(--tr-teal); outline-offset:1px; }
+
+/* ---- Actions ---- */
+#view-team-reg .tr-actions {
+  display: flex; flex-wrap: wrap; justify-content: flex-end;
+  gap: 8px; padding-top: 18px; border-top:1px solid var(--tr-line); margin-top:20px;
+}
+#view-team-reg .tr-btn {
+  min-height: 44px; padding: 0 20px; border-radius: 6px;
+  font: inherit; font-weight: 600; cursor: pointer;
+  border: 1px solid transparent; transition: filter .12s;
+}
+#view-team-reg .tr-btn:disabled { opacity:.55; cursor: not-allowed; }
+#view-team-reg .tr-btn-primary {
+  background: #0f766e; color: #fff; border-color: #0f766e;
+}
+#view-team-reg .tr-btn-primary:hover:not(:disabled) { filter: brightness(.92); }
+#view-team-reg .tr-btn-secondary {
+  background: var(--tr-white); color: var(--tr-ink); border-color: var(--tr-line);
+}
+#view-team-reg .tr-btn-secondary:hover:not(:disabled) { background: var(--tr-wash); }
+#view-team-reg .tr-btn-add {
+  background: var(--tr-wash); color: var(--tr-teal);
+  border: 1px dashed var(--tr-teal); border-radius:6px;
+  min-height:44px; padding:0 16px; font:inherit; font-weight:600;
+  cursor:pointer; width:100%; margin:10px 0;
+}
+#view-team-reg .tr-btn-add:hover:not(:disabled) { background:#f0fdfa; }
+
+/* ---- Error / notice banners ---- */
+#view-team-reg .tr-notice {
+  display: flex; gap: 10px; padding: 12px 14px;
+  border-radius: 7px; font-size:.9rem; margin: 10px 0;
+  border: 1px solid;
+}
+#view-team-reg .tr-notice[hidden] { display:none; }
+#view-team-reg .tr-notice.error {
+  background: var(--tr-err-bg); color: var(--tr-err);
+  border-color: var(--tr-err-border);
+}
+#view-team-reg .tr-notice.ok {
+  background: var(--tr-ok-bg); color: var(--tr-ok);
+  border-color: var(--tr-ok-border);
+}
+#view-team-reg .tr-notice.warn {
+  background: #fffbeb; color: #92400e; border-color: #fcd34d;
+}
+
+/* ---- Skeleton loader ---- */
+#view-team-reg .tr-skeleton {
+  background: linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);
+  background-size: 200% 100%; animation: tr-shimmer 1.4s infinite;
+  border-radius: 6px; height: 20px;
+}
+@keyframes tr-shimmer { 0%{background-position:200%} 100%{background-position:-200%} }
+
+/* ---- Summary / receipt ---- */
+#view-team-reg .tr-summary-list {
+  padding:0; list-style:none; margin:12px 0 18px;
+}
+#view-team-reg .tr-summary-list li {
+  display:flex; flex-wrap:wrap; gap:4px 20px;
+  justify-content:space-between; border-top:1px solid var(--tr-line);
+  padding:9px 0; margin:0;
+}
+#view-team-reg .tr-receipt {
+  background: var(--tr-white); border:1px solid var(--tr-line);
+  border-top: 3px solid var(--tr-teal); border-radius:7px;
+  padding: clamp(18px,3vw,36px); max-width:800px;
+}
+#view-team-reg .tr-receipt h3 { color: var(--tr-teal-dk); font-size:1.3rem; margin:0 0 6px; }
+#view-team-reg .tr-receipt code {
+  font-family: ui-monospace,monospace; font-size:.85rem;
+  background:#f1f5f9; padding:2px 7px; border-radius:4px;
+}
+
+/* ---- Status view ---- */
+#view-team-reg .tr-status-row {
+  display: flex; align-items:start; flex-wrap:wrap; gap:10px;
+  padding: 14px 0; border-bottom: 1px solid var(--tr-line);
+}
+#view-team-reg .tr-status-badge {
+  font: 600 .75rem/1 ui-monospace,monospace; padding:3px 9px;
+  border-radius:20px; border:1px solid;
+}
+#view-team-reg .tr-status-badge.pending { background:#fefce8; color:#854d0e; border-color:#fde047; }
+#view-team-reg .tr-status-badge.approved { background:var(--tr-ok-bg); color:var(--tr-ok); border-color:var(--tr-ok-border); }
+#view-team-reg .tr-status-badge.rejected { background:var(--tr-err-bg); color:var(--tr-err); border-color:var(--tr-err-border); }
+#view-team-reg .tr-status-badge.cancelled { background:#f8fafc; color:#64748b; border-color:#cbd5e1; }
+
+/* ---- Teams list (public) ---- */
+#view-team-reg .tr-teams-row {
+  display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center;
+  padding:12px 0; border-bottom:1px solid var(--tr-line); font-size:.9rem;
+}
+#view-team-reg .tr-color-pill {
+  display:inline-flex; align-items:center; gap:5px;
+  padding:2px 10px; border-radius:20px; font-size:.78rem; font-weight:600;
+}
+
+/* ---- Consent ---- */
+#view-team-reg .tr-consent {
+  display:flex; align-items:start; gap:10px;
+  margin:16px 0; font-size:.9rem; color:var(--tr-ink);
+}
+#view-team-reg .tr-consent input[type=checkbox] {
+  accent-color:var(--tr-teal); margin-top:3px; min-width:18px;
+}
+
+/* ---- การ์ดค่าสมัคร ---- */
+#view-team-reg .tr-fee-card {
+  background: var(--tr-white); border: 1px solid #99f6e4;
+  border-left: 4px solid var(--tr-teal); border-radius: 10px;
+  padding: clamp(14px,2.5vw,24px); margin: 0 0 20px;
+}
+#view-team-reg .tr-fee-header {
+  display: flex; align-items: flex-start; gap: 10px; margin-bottom: 14px;
+}
+#view-team-reg .tr-fee-icon { font-size: 1.5rem; flex-shrink: 0; }
+#view-team-reg .tr-fee-header strong {
+  display: block; font-size: .97rem; color: var(--tr-teal-dk); font-weight: 700;
+}
+#view-team-reg .tr-fee-deadline {
+  display: block; font-size: .82rem; color: #92400e;
+  background: #fffbeb; border: 1px solid #fcd34d;
+  border-radius: 5px; padding: 3px 8px; margin-top: 5px; width: fit-content;
+}
+#view-team-reg .tr-fee-list {
+  list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 0;
+}
+#view-team-reg .tr-fee-list li {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid var(--tr-line); font-size: .9rem;
+  gap: 8px; flex-wrap: wrap;
+}
+#view-team-reg .tr-fee-list li:last-child { border-bottom: 0; }
+#view-team-reg .tr-fee-amt {
+  font-weight: 700; color: var(--tr-teal-dk); white-space: nowrap;
+}
+#view-team-reg .tr-fee-amt small { font-weight: 400; color: var(--tr-muted); font-size: .78rem; }
+#view-team-reg .tr-fee-free { color: #166534; }
+#view-team-reg .tr-fee-contact {
+  font-size: .84rem; color: var(--tr-muted); margin: 0;
+  padding-top: 10px; border-top: 1px solid var(--tr-line);
+}
+#view-team-reg .tr-fee-contact a { color: var(--tr-teal-dk); text-decoration: underline; }
+@media(max-width:400px){
+  #view-team-reg .tr-fee-list li { flex-direction: column; align-items: flex-start; gap: 2px; }
+}
+/* ---- Responsive ---- */
+@media(max-width:760px) {
+  #view-team-reg .tr-wizard {
+    grid-template-columns: minmax(0,1fr); gap:12px; margin-top:14px;
+  }
+  #view-team-reg .tr-step-index { position:static; padding:0; }
+  #view-team-reg .tr-step-list {
+    grid-template-columns: repeat(4,minmax(0,1fr)); gap:3px;
+  }
+  #view-team-reg .tr-step-list button {
+    display:grid; justify-items:start; align-content:start;
+    gap:1px; height:100%; padding:5px; font-size:.7rem; line-height:1.3;
+  }
+  #view-team-reg .tr-choice-grid { grid-template-columns:minmax(0,1fr); }
+  #view-team-reg .tr-player-row { grid-template-columns: 1fr auto; }
+  #view-team-reg .tr-player-row label:last-of-type { grid-column:1; }
+  #view-team-reg .tr-contact-row { grid-template-columns: minmax(0,1fr); }
+  #view-team-reg .tr-actions .tr-btn { flex:1 1 auto; }
+}
+@media(max-width:400px) {
+  #view-team-reg .tr-tabs { gap:2px; }
+  #view-team-reg .tr-tab { font-size:.78rem; padding:7px 8px; }
+}
+</style>
+
+<script>
+(()=>{'use strict';
+/* ---- ค่าคงที่ ---- */
+const ESC = s => window.Satun.escapeHTML(s);
+const $ = id => document.getElementById(id);
+
+/* ===== ระบบสมัครนักกีฬา ===== */
+const TR = {
+  config: null,          // ผลจาก getCompetitionConfig
+  configError: null,     // ข้อความผิดพลาดตอนโหลด config
+  configLoading: false,
+  configEmpty: false,    // โหลดสำเร็จแต่ยังไม่มีรายการเปิดรับสมัคร
+
+  sel: {
+    tab: 'form',         // 'form' | 'status' | 'list'
+    team: '',            // facultyColor id ที่เลือก
+    sport: '',           // sportId ที่เลือก
+    step: 0,             // 0=เลือกทีม 1=เลือกกีฬา 2=กรอกข้อมูล 3=ตรวจสอบ
+  },
+
+  form: {
+    teamName: '',
+    phone: '',
+    players: [],         // [{name,position}]
+    consent: false,
+    requestId: null,
+  },
+
+  locked: false,         // ระหว่างส่งคำขอ
+  receipt: null,         // ผลจาก registerTeam สำเร็จ
+  retryPayload: null,    // เก็บไว้ส่งซ้ำกรณี SERVICE_BUSY / network error
+};
+
+/* ---- helpers ---- */
+function trEsc(s){ return ESC(s ?? ''); }
+function teamColor(id){
+  const teams = window.Satun?.sports ? [] : [];
+  // ดึงจาก getPublicData ที่ inject โดย Apps Script
+  const satunData = window._satunPublicData;
+  if(satunData?.teams){
+    const t = satunData.teams.find(x=>x.id===id);
+    if(t) return {color: t.color, name: t.name, agency: t.agency};
+  }
+  return {color:'#777', name: id, agency:''};
+}
+
+/* ---- error code → ข้อความและพฤติกรรม ---- */
+function trErrorUI(code, message){
+  const map = {
+    INVALID_INPUT:        {msg: message || 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบและแก้ไขก่อนส่งอีกครั้ง', retry: false, lockForm: false},
+    QUOTA_FULL:           {msg: 'คณะสีนี้สมัครครบจำนวนแล้ว ไม่สามารถส่งใบสมัครได้', retry: false, lockForm: true},
+    REQUEST_ID_CONFLICT:  {msg: 'ข้อมูลไม่ตรงกับที่เคยส่ง กรุณาตรวจสอบ ไม่สามารถแก้ไขใบสมัครที่ส่งแล้วได้', retry: false, lockForm: false},
+    REGISTRATION_CLOSED:  {msg: 'ปิดรับสมัครประเภทนี้แล้ว', retry: false, lockForm: true},
+    SERVICE_BUSY:         {msg: 'ระบบไม่ว่างชั่วคราว ข้อมูลยังอยู่ กรุณากด "ลองส่งอีกครั้ง"', retry: true, lockForm: false},
+  };
+  return map[code] || {msg: message || 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง', retry: true, lockForm: false};
+}
+
+/* ---- โหลด getCompetitionConfig ---- */
+async function trLoadConfig(force=false){
+  if(TR.config && !force) return;
+  if(TR.configLoading) return;
+  TR.configLoading = true;
+  TR.configError = null;
+  trRenderConfigState();
+  try{
+    const result = await window.Satun.rpc('getCompetitionConfig');
+    TR.configLoading = false;
+    // sports[] ว่าง = ยังไม่เปิดรับสมัคร ≠ เชื่อมต่อล้มเหลว
+    if(!result?.sports?.length){
+      TR.config = {sports:[]};
+      TR.configError = null;
+      TR.configEmpty = true;
+      // ปิดปุ่มส่งจนกว่าจะมีข้อมูลกีฬาที่ยืนยันแล้ว
+      document.querySelectorAll('#trRegPane .tr-btn-primary').forEach(b=>b.disabled=true);
+    } else {
+      TR.config = result;
+      TR.configError = null;
+      TR.configEmpty = false;
+      // ปลดล็อกปุ่มส่งที่อาจถูก lock จากการโหลดล้มเหลวครั้งก่อน
+      document.querySelectorAll('#trRegPane .tr-btn-primary').forEach(b=>b.disabled=false);
+    }
+    trRenderConfigState();
+    trRenderForm();
+  }catch(err){
+    TR.configError = err.message || 'โหลดข้อมูลกีฬาไม่สำเร็จ';
+    TR.config = null;
+    TR.configLoading = false; // reset ก่อน render — ไม่ให้ค้างสถานะ "กำลังโหลด"
+    trRenderConfigState();
+    // ล็อกปุ่มส่งทั้งหมด
+    document.querySelectorAll('#trRegPane .tr-btn-primary').forEach(b=>b.disabled=true);
+  }
+}
+
+function trRenderConfigState(){
+  const el = $('trConfigError');
+  if(!el) return;
+  if(TR.configLoading){
+    el.hidden = false; el.className='tr-notice warn';
+    el.innerHTML = '<span>⏳</span><span>กำลังโหลดข้อมูลกีฬา…</span>';
+    return;
+  }
+  if(TR.configError){
+    el.hidden = false; el.className='tr-notice error';
+    el.innerHTML = `<span>⚠️</span><span>${trEsc(TR.configError)}</span>
+      <button class="tr-btn tr-btn-secondary" style="margin-left:auto;padding:0 16px;min-height:44px;min-width:44px" onclick="trLoadConfig(true)">ลองใหม่</button>`;
+    return;
+  }
+  if(TR.configEmpty){
+    el.hidden = false; el.className='tr-notice warn';
+    el.innerHTML = '<span>ℹ️</span><span>ขณะนี้ยังไม่มีรายการกีฬาที่เปิดรับสมัคร กรุณาติดตามประกาศอีกครั้ง</span>';
+    return;
+  }
+  el.hidden = true;
+}
+
+/* ---- Tab switching ---- */
+function trSwitchTab(tab){
+  TR.sel.tab = tab;
+  ['form','status','list'].forEach(t=>{
+    $('trTab-'+t)?.setAttribute('aria-selected', String(t===tab));
+    $('trPane-'+t)?.toggleAttribute('hidden', t!==tab);
+  });
+  if(tab==='status') trLoadMyRegistrations();
+  if(tab==='list') trLoadPublicTeams();
+}
+
+/* ---- Render wizard step index ---- */
+function trUpdateStepIndex(step){
+  const labels = ['เลือกทีมสี','เลือกกีฬา','ข้อมูลทีม','ตรวจสอบ'];
+  labels.forEach((label,i)=>{
+    const btn = $('trStep-'+i);
+    if(!btn) return;
+    btn.disabled = TR.locked || (i>0 && !TR.sel.team) || (i>1 && !TR.sel.sport) || (i>2 && !TR.form.requestId);
+    if(i===step) btn.setAttribute('aria-current','step'); else btn.removeAttribute('aria-current');
+  });
+}
+
+function trShowStep(step, scroll=true){
+  TR.sel.step = step;
+  ['trStepTeam','trStepSport','trStepPlayers','trStepSummary'].forEach((id,i)=>{
+    $(id)?.toggleAttribute('hidden', i!==step);
+  });
+  trUpdateStepIndex(step);
+  if(scroll){
+    const pane = $('trRegPane');
+    if(pane) pane.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+}
+
+/* ---- Render step 0: เลือกทีมสี ---- */
+function trRenderTeamStep(){
+  const grid = $('trTeamGrid');
+  if(!grid) return;
+  const satunData = window._satunPublicData;
+  const teams = satunData?.teams || [];
+  if(!teams.length){
+    grid.innerHTML='<p class="tr-hint">ยังไม่มีข้อมูลทีม กรุณาโหลดหน้าใหม่</p>';
+    return;
+  }
+  grid.innerHTML = teams.map(t=>{
+    const lum = hexLuminance(t.color);
+    const ink = lum>.3 ? '#111' : '#fff';
+    return `<button type="button" class="tr-choice" data-tr-team="${trEsc(t.id)}"
+      aria-pressed="${TR.sel.team===t.id}"
+      style="background:${trEsc(t.color)};color:${ink};border-color:${trEsc(t.color)}">
+      <span class="tr-color-dot" style="background:rgba(255,255,255,.25)"></span>
+      <span>
+        <strong>${trEsc(t.name)}</strong>
+        <small style="color:${ink};opacity:.8">${trEsc(t.agency)}</small>
+      </span>
+    </button>`;
+  }).join('');
+}
+
+function hexLuminance(hex){
+  const c=hex.replace('#','').match(/../g)?.map(v=>parseInt(v,16)/255)||[0,0,0];
+  const g=c.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  return g[0]*.2126+g[1]*.7152+g[2]*.0722;
+}
+
+/* ---- Render step 1: เลือกกีฬา ---- */
+function trRenderSportStep(){
+  const grid = $('trSportGrid');
+  if(!grid) return;
+  if(!TR.config){
+    grid.innerHTML='<div class="tr-skeleton" style="height:100px"></div>';
+    return;
+  }
+  const sports = TR.config.sports;
+  // group by sportName → แสดง type ภายใต้ชื่อกีฬา
+  grid.innerHTML = sports.map(s=>{
+    const closed = !s.open;
+    const sport_icon = sportIcon(s.sportId);
+    return `<button type="button" class="tr-choice${closed?' ':' '}"
+      data-tr-sport="${trEsc(s.sportId)}"
+      aria-pressed="${TR.sel.sport===s.sportId}"
+      ${closed?'disabled':''}>
+      <span class="tr-sport-icon">${sport_icon}</span>
+      <span>
+        <strong>${trEsc(s.sportName)} — ${trEsc(s.type)}</strong>
+        <small>${closed?'ปิดรับสมัคร':'เปิดรับสมัคร · ทีมสูงสุด '+s.quota+' ทีมต่อสี'+(s.fee>0?' · '+s.fee+' บาท/ทีม':' · ฟรี')}</small>
+      </span>
+    </button>`;
+  }).join('');
+}
+
+function sportIcon(sportId){
+  const icons = {
+    basketball:'🏀', futsal:'⚽', badminton:'🏸',
+    esport:'🎮', volleyball:'🏐', esport_rov:'🎮',
+    'basketball-m':'🏀','basketball-f':'🏀',
+    'futsal-m':'⚽','futsal-f':'⚽',
+    'badminton-m':'🏸','badminton-f':'🏸',
+  };
+  for(const k of Object.keys(icons)){
+    if(sportId?.toLowerCase().includes(k.split('-')[0])) return icons[k];
+  }
+  return '🏅';
+}
+
+/* ---- Render step 2: กรอกข้อมูลทีม ---- */
+function trRenderPlayersStep(){
+  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
+  const h2 = $('trPlayersTitle');
+  if(h2 && sport) h2.textContent = sport.sportName+' — '+sport.type;
+  const hint = $('trPlayersHint');
+  if(hint && sport) hint.textContent =
+    `กรอกรายชื่อนักกีฬา ${sport.minPlayers}–${sport.maxPlayers} คน ต้องมีอย่างน้อย ${sport.minPlayers} คนจึงส่งได้`;
+  trSyncAddPlayerBtn();
+}
+
+function trPlayerRows(){
+  return [...document.querySelectorAll('#trPlayerRows .tr-player-row')]
+    .map(row=>({
+      name: row.querySelector('.tr-player-name')?.value?.trim()||'',
+      position: row.querySelector('.tr-player-position')?.value?.trim()||'',
+    }));
+}
+
+function trAddPlayerRow(name='',position=''){
+  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
+  const max = sport?.maxPlayers || 15;
+  const rows = $('trPlayerRows');
+  if(!rows || rows.children.length >= max) return;
+  const idx = rows.children.length+1;
+  const div = document.createElement('div');
+  div.className='tr-player-row';
+  div.innerHTML=`<label>ชื่อ–นามสกุล นักกีฬาคนที่ ${idx}
+      <input class="tr-player-name" placeholder="ชื่อ นามสกุล" required maxlength="100" autocomplete="off" value="${trEsc(name)}">
+    </label>
+    <label>ตำแหน่ง/หน่วยงาน
+      <input class="tr-player-position" placeholder="ตำแหน่งหรือหน่วยงาน" maxlength="80" autocomplete="off" value="${trEsc(position)}">
+    </label>
+    <button type="button" class="tr-btn-remove" aria-label="ลบนักกีฬาคนที่ ${idx}">ลบ</button>`;
+  rows.appendChild(div);
+  trSyncAddPlayerBtn();
+}
+
+function trSyncAddPlayerBtn(){
+  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
+  const max = sport?.maxPlayers || 15;
+  const min = sport?.minPlayers || 1;
+  const count = document.querySelectorAll('#trPlayerRows .tr-player-row').length;
+  const addBtn = $('trAddPlayer');
+  if(addBtn) addBtn.disabled = TR.locked || count>=max;
+  // ปุ่มลบ disabled ถ้าเหลือแค่ min
+  document.querySelectorAll('#trPlayerRows .tr-btn-remove')
+    .forEach(b=>b.disabled = TR.locked || count<=min);
+  const counter = $('trPlayerCounter');
+  if(counter) counter.textContent = `${count}/${max} คน (ขั้นต่ำ ${min} คน)`;
+}
+
+/* ---- Render step 3: สรุปและยืนยัน ---- */
+function trRenderSummary(){
+  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
+  const satunData = window._satunPublicData;
+  const teamData = (satunData?.teams||[]).find(t=>t.id===TR.sel.team);
+  const players = trPlayerRows();
+  const teamName = $('trTeamName')?.value?.trim()||'';
+  const phone = $('trPhone')?.value?.trim()||'';
+
+  const el = $('trSummaryContent');
+  if(!el) return;
+  el.innerHTML = `
+    <ul class="tr-summary-list">
+      <li><span>คณะสี</span><span>${trEsc(teamData?.name||TR.sel.team)}</span></li>
+      <li><span>กีฬา</span><span>${trEsc(sport?.sportName||'')} — ${trEsc(sport?.type||'')}</span></li>
+      <li><span>ชื่อทีม</span><span>${trEsc(teamName)}</span></li>
+      <li><span>เบอร์ติดต่อ</span><span>${trEsc(phone)}</span></li>
+      <li><span>จำนวนนักกีฬา</span><span>${players.length} คน</span></li>
+      ${sport?.fee>0?`<li><span>ค่าลงทะเบียน</span><span>${sport.fee} บาท/ทีม</span></li>`:''}
+    </ul>
+    <details>
+      <summary style="cursor:pointer;color:var(--tr-muted);font-size:.88rem">รายชื่อนักกีฬา (${players.length} คน)</summary>
+      <ol style="margin:8px 0 0 18px;font-size:.88rem;color:var(--tr-muted)">
+        ${players.map(p=>`<li>${trEsc(p.name)}${p.position?' — '+trEsc(p.position):''}</li>`).join('')}
+      </ol>
+    </details>`;
+}
+
+/* ---- ส่งใบสมัคร ---- */
+function trRequestId(){
+  // การแก้ฟอร์มล้าง ID ของฉบับร่างได้ แต่ไม่ล้างคำขอที่ยังไม่ทราบผล
+  return TR.retryPayload?.requestId || TR.form.requestId || crypto.randomUUID();
+}
+
+async function trSubmitRegistration(){
+  if(TR.locked) return;
+  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
+  const teamName = $('trTeamName')?.value?.trim()||'';
+  const phone = $('trPhone')?.value?.trim()||'';
+  const players = trPlayerRows();
+  const consent = $('trConsent')?.checked||false;
+
+  // ตรวจ client-side ก่อน
+  if(!consent){
+    trShowError('กรุณาทำเครื่องหมายยินยอมก่อนส่งใบสมัคร'); return;
+  }
+  if(!teamName){ trShowError('กรุณากรอกชื่อทีม'); return; }
+  if(!phone){ trShowError('กรุณากรอกเบอร์ติดต่อ'); return; }
+  const minP = sport?.minPlayers||1;
+  const validPlayers = players.filter(p=>p.name);
+  if(validPlayers.length < minP){
+    trShowError(`กรุณากรอกรายชื่อนักกีฬาอย่างน้อย ${minP} คน (กรอกแล้ว ${validPlayers.length} คน)`);
+    return;
+  }
+
+  const pending = TR.retryPayload;
+  TR.form.requestId = trRequestId();
+
+  const payload = {
+    facultyColor: TR.sel.team,
+    sportId: TR.sel.sport,
+    teamName,
+    phone,
+    players: validPlayers,
+    consent: true,
+    requestId: TR.form.requestId,
+  };
+
+  // ทั้งสองปุ่มสร้าง payload จากฟอร์มปัจจุบันตามลำดับฟิลด์เดียวกันเสมอ
+  if(pending && JSON.stringify(payload)!==JSON.stringify(pending)){
+    trShowError('ยังไม่ทราบผลการส่งครั้งก่อน กรุณาตรวจสอบสถานะใบสมัคร หรือเปลี่ยนข้อมูลกลับให้ตรงกับครั้งก่อนแล้วกดยืนยันอีกครั้ง');
+    return;
+  }
+  TR.retryPayload = payload;
+  TR.locked = true;
+  trFreezeForm(true);
+  trClearError();
+
+  try{
+    const result = await manage('registerTeam', payload);
+    TR.receipt = result;
+    TR.retryPayload = null;
+    TR.locked = false;
+    trFreezeForm(false);
+    trShowReceipt(result, sport);
+  }catch(err){
+    TR.locked = false;
+    if(err.httpStatus===401 || err.code==='UNAUTHORIZED'){
+      TR.retryPayload = pending; // การเข้า LINE ไม่ได้ยืนยันผลคำขอก่อนหน้า
+      trShowError('กรุณาเข้าสู่ระบบด้วย LINE ก่อนส่งใบสมัคร');
+      const el=$('trFormError');
+      if(el) el.innerHTML+=` <a href="/api/auth/line?return_to=team-reg" class="tr-btn tr-btn-primary" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-top:8px">เข้าสู่ระบบด้วย LINE</a>`;
+      trFreezeForm(false);
+      return;
+    }
+    const code = err.code || (err.httpStatus===503 || err.message?.includes('503')?'SERVICE_BUSY':null);
+    const ui = trErrorUI(code, err.message);
+    if(!ui.retry) TR.retryPayload = null;
+    trShowError(ui.msg, ui.retry);
+    trFreezeForm(ui.lockForm, ui.lockForm);
+  }
+}
+
+async function trRetrySubmit(){
+  if(TR.retryPayload) return trSubmitRegistration();
+}
+
+function trFreezeForm(frozen, permanent=false){
+  document.querySelectorAll('#trRegPane input, #trRegPane button, #trRegPane textarea')
+    .forEach(el=>{ if(!permanent || el.id!=='trRetryBtn') el.disabled=frozen; });
+  if(!frozen) trSyncAddPlayerBtn();
+}
+
+
+function trShowError(msg, canRetry=false){
+  const el=$('trFormError');
+  if(!el) return;
+  el.hidden=false; el.className='tr-notice error';
+  el.innerHTML=`<span>⚠️</span><span>${trEsc(msg)}</span>`
+    +(canRetry?`<button id="trRetryBtn" class="tr-btn tr-btn-secondary" style="margin-left:auto;padding:0 16px;min-height:44px;min-width:44px" onclick="trRetrySubmit()">ลองส่งอีกครั้ง</button>`:'');
+}
+
+function trClearError(){
+  const el=$('trFormError');
+  if(el){el.hidden=true;el.innerHTML='';}
+}
+
+/* ---- แสดงใบรับรอง ---- */
+function trShowReceipt(result, sport){
+  const satunData=window._satunPublicData;
+  const teamData=(satunData?.teams||[]).find(t=>t.id===TR.sel.team);
+  $('trRegPane').hidden=true;
+  const el=$('trReceiptPane');
+  if(!el) return;
+  el.hidden=false;
+  const statusLabel = {pending:'รอตรวจสอบ',approved:'ยืนยันแล้ว'}[result.status]||result.status;
+  el.innerHTML=`
+    <div class="tr-receipt">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+        <span style="font-size:2rem">✅</span>
+        <div>
+          <h3>ส่งใบสมัครสำเร็จ</h3>
+          <p style="color:var(--tr-muted);margin:0;font-size:.9rem">เลขอ้างอิง: <code>${trEsc(result.id)}</code></p>
+        </div>
+      </div>
+      <ul class="tr-summary-list">
+        <li><span>คณะสี</span><span>${trEsc(teamData?.name||TR.sel.team)}</span></li>
+        <li><span>กีฬา</span><span>${trEsc(sport?.sportName||'')} — ${trEsc(sport?.type||'')}</span></li>
+        <li><span>สถานะ</span><span class="tr-status-badge ${trEsc(result.status)}">${trEsc(statusLabel)}</span></li>
+      </ul>
+      <p style="font-size:.85rem;color:var(--tr-muted)">บันทึกเลขอ้างอิงไว้สำหรับตรวจสอบสถานะภายหลัง</p>
+    </div>
+    <div class="tr-actions" style="justify-content:flex-start;margin-top:18px">
+      <button class="tr-btn tr-btn-secondary" onclick="trNewRegistration()">สมัครรายการใหม่</button>
+      <button class="tr-btn tr-btn-secondary" onclick="trSwitchTab('status')">ตรวจสอบสถานะ</button>
+    </div>`;
+}
+
+function trNewRegistration(){
+  // ล้าง state ทั้งหมด
+  TR.sel.team=''; TR.sel.sport=''; TR.sel.step=0;
+  TR.form.requestId=null; TR.form.teamName=''; TR.form.phone='';
+  TR.form.players=[]; TR.form.consent=false;
+  TR.receipt=null; TR.retryPayload=null; TR.locked=false;
+
+  // ล้าง DOM ส่วนตัว + consent ด้วย
+  const teamNameEl=$('trTeamName'), phoneEl=$('trPhone'), consentEl=$('trConsent');
+  if(teamNameEl) teamNameEl.value='';
+  if(phoneEl) phoneEl.value='';
+  if(consentEl) consentEl.checked=false;
+  const rows=$('trPlayerRows');
+  if(rows) rows.innerHTML='';
+  const summary=$('trSummaryContent'); // จุด 3: ล้างสรุปใบสมัครเดิม
+  if(summary) summary.innerHTML='';
+
+  $('trReceiptPane').hidden=true;
+  $('trReceiptPane').innerHTML='';
+  $('trRegPane').hidden=false;
+  trFreezeForm(false);
+  trRenderTeamStep();
+  trShowStep(0);
+  trClearError();
+}
+
+/* ---- Tab: ตรวจสอบสถานะ ---- */
+async function trLoadMyRegistrations(){
+  const el=$('trStatusList');
+  if(!el) return;
+  el.innerHTML='<div class="tr-skeleton" style="height:80px"></div>';
+  try{
+    // ต้องการ LINE session — ถ้าไม่มีแสดง login
+    if(!window.SATUN_VERCEL){
+      el.innerHTML='<p class="tr-hint">ตรวจสอบสถานะได้ที่เว็บไซต์หลัก <a href="https://mophstnsport.vercel.app/#register" class="tr-btn tr-btn-secondary" style="display:inline-flex;align-items:center">เปิดเว็บไซต์หลัก</a></p>';
+      return;
+    }
+    const result = await manage('getMyRegistrations');
+    const teams = result?.teams||[];
+    if(!teams.length){
+      el.innerHTML='<p class="tr-hint">ยังไม่มีใบสมัครของคุณ</p>';
+      return;
+    }
+    el.innerHTML = teams.map(r=>{
+      const sport = TR.config?.sports.find(s=>s.sportId===r.sportId);
+      const statusLabel = {pending:'รอตรวจสอบ',approved:'ยืนยันแล้ว',rejected:'ไม่ผ่าน',cancelled:'ยกเลิก'}[r.status]||r.status;
+      return `<div class="tr-status-row">
+        <div style="flex:1;min-width:0">
+          <strong>${trEsc(r.teamName||r.sportId)}</strong>
+          <div style="font-size:.85rem;color:var(--tr-muted)">${trEsc(sport?.sportName||r.sportId)} — ${trEsc(r.facultyColor)}</div>
+          <code style="font-size:.78rem;color:var(--tr-muted)">${trEsc(r.id)}</code>
+        </div>
+        <span class="tr-status-badge ${trEsc(r.status)}">${trEsc(statusLabel)}</span>
+      </div>`;
+    }).join('');
+  }catch(err){
+    if(err.httpStatus===401 || err.code==='UNAUTHORIZED'){
+      el.innerHTML=`<p class="tr-hint">กรุณา <a href="/api/auth/line?return_to=team-reg" class="tr-btn tr-btn-primary" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px">เข้าสู่ระบบด้วย LINE</a> เพื่อดูสถานะใบสมัคร</p>`;
+    } else {
+      el.innerHTML=`<p class="tr-hint" style="color:var(--tr-err)">${trEsc(err.message)}</p>`;
+    }
+  }
+}
+
+/* ---- Tab: รายชื่อทีมสาธารณะ ---- */
+async function trLoadPublicTeams(){
+  const el=$('trTeamsList');
+  if(!el) return;
+  el.innerHTML='<div class="tr-skeleton" style="height:80px"></div>';
+  try{
+    const result = await window.Satun.rpc('getRegisteredTeams');
+    const teams = result?.teams||[];
+    const badge=$('trTeamsBadge');
+    if(badge) badge.textContent=String(teams.length);
+    if(!teams.length){
+      el.innerHTML='<p class="tr-hint">ยังไม่มีทีมที่ลงทะเบียน</p>';
+      return;
+    }
+    // จัดกลุ่มตาม sportId
+    const grouped={};
+    teams.forEach(t=>{ (grouped[t.sportId]||(grouped[t.sportId]=[])).push(t); });
+    el.innerHTML = Object.entries(grouped).map(([sportId,list])=>{
+      const sport = TR.config?.sports.find(s=>s.sportId===sportId);
+      return `<div style="margin-bottom:20px">
+        <h4 style="font-size:.9rem;color:var(--tr-muted);margin:0 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">
+          ${trEsc(sport?.sportName||sportId)} — ${trEsc(sport?.type||'')}
+          <span style="background:#e0f2f1;color:var(--tr-teal-dk);border-radius:20px;padding:1px 8px;font-size:.75rem">${list.length} ทีม</span>
+        </h4>
+        ${list.map(t=>{
+          const tData=(window._satunPublicData?.teams||[]).find(x=>x.id===t.facultyColor);
+          const color=tData?.color||'#64748b';
+          const lum=hexLuminance(color);
+          const ink=lum>.3?'#111':'#fff';
+          const statusLabel={pending:'รอตรวจสอบ',approved:'ยืนยันแล้ว',rejected:'ไม่ผ่าน',cancelled:'ยกเลิก'}[t.status]||t.status;
+          return `<div class="tr-teams-row">
+            <span class="tr-color-pill" style="background:${trEsc(color)};color:${ink}">${trEsc(tData?.name||t.facultyColor)}</span>
+            <strong style="font-size:.9rem">${trEsc(t.teamName)}</strong>
+            <span class="tr-status-badge ${trEsc(t.status)}">${trEsc(statusLabel)}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join('');
+  }catch(err){
+    $('trTeamsList').innerHTML=`<p class="tr-hint" style="color:var(--tr-err)">${trEsc(err.message)}</p>`;
+  }
+}
+
+/* ---- เรียก /api/manage ---- */
+async function manage(method,...args){
+  const response = await fetch('/api/manage',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({method,args}),
+  });
+  // ตรวจ HTTP status ก่อน parse JSON — 401 → LINE login, 403 → ไม่มีสิทธิ์
+  if(response.status===401){
+    const err = new Error('Unauthorized');
+    err.httpStatus = 401; err.code = 'UNAUTHORIZED';
+    throw err;
+  }
+  if(response.status===403){
+    const err = new Error('Forbidden');
+    err.httpStatus = 403; err.code = 'FORBIDDEN';
+    throw err;
+  }
+  const result = await response.json();
+  if(!result.ok){
+    const err = new Error(result.error||'เกิดข้อผิดพลาด');
+    err.code = result.code||null;
+    err.httpStatus = response.status;
+    throw err;
+  }
+  return result.data;
+}
+
+/* ---- Render ส่วน HTML ---- */
+function trRenderForm(){
+  const target = $('trFormInner');
+  if(!target) return;
+  trRenderTeamStep();
+  trRenderSportStep();
+  if(TR.config) {
+    const sport = TR.config.sports.find(s=>s.sportId===TR.sel.sport);
+    if(sport) trRenderPlayersStep();
+  }
+}
+
+/* ---- Event wiring ---- */
+function trWireEvents(){
+  // Team choice
+  $('trTeamGrid')?.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-tr-team]');
+    if(!btn||TR.locked) return;
+    TR.sel.team=btn.dataset.trTeam;
+    TR.sel.sport='';
+    TR.form.requestId=null;
+    trRenderTeamStep();
+    trRenderSportStep();
+    trShowStep(1);
+  });
+
+  // Sport choice
+  $('trSportGrid')?.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-tr-sport]');
+    if(!btn||TR.locked||btn.disabled) return;
+    TR.sel.sport=btn.dataset.trSport;
+    TR.form.requestId=null;
+    trRenderSportStep();
+    trRenderPlayersStep();
+    // เพิ่มแถวนักกีฬาตาม minPlayers
+    const sport=TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
+    const rows=$('trPlayerRows');
+    if(rows){
+      rows.innerHTML='';
+      const min=sport?.minPlayers||3;
+      for(let i=0;i<min;i++) trAddPlayerRow();
+    }
+    trShowStep(2);
+  });
+
+  // Add/remove player
+  $('trAddPlayer')?.addEventListener('click',()=>{
+    if(!TR.locked) trAddPlayerRow();
+  });
+  $('trPlayerRows')?.addEventListener('click',e=>{
+    const btn=e.target.closest('.tr-btn-remove');
+    if(!btn||TR.locked) return;
+    const rows=$('trPlayerRows');
+    if(rows && rows.children.length>1){
+      btn.closest('.tr-player-row').remove();
+      trSyncAddPlayerBtn();
+      TR.form.requestId=null;
+    }
+  });
+  $('trPlayerRows')?.addEventListener('input',()=>{ TR.form.requestId=null; });
+  $('trTeamName')?.addEventListener('input',()=>{ TR.form.requestId=null; });
+  $('trPhone')?.addEventListener('input',()=>{ TR.form.requestId=null; });
+
+  // Proceed to summary
+  $('trBtnToSummary')?.addEventListener('click',()=>{
+    const form=$('trPlayersForm');
+    if(form && !form.reportValidity()) return;
+    TR.form.requestId = trRequestId();
+    trRenderSummary();
+    trShowStep(3);
+  });
+
+  // Back buttons
+  $('trBtnBackToSport')?.addEventListener('click',()=>trShowStep(1));
+  $('trBtnBackToPlayers')?.addEventListener('click',()=>trShowStep(2));
+
+  // Submit
+  $('trBtnSubmit')?.addEventListener('click',()=>trSubmitRegistration());
+
+  // Step nav
+  document.querySelectorAll('[data-tr-step]').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const step=Number(btn.dataset.trStep);
+      if(!btn.disabled) trShowStep(step);
+    });
+  });
+}
+
+/* ---- รับ satun:data เพื่อเก็บ teams ---- */
+window.addEventListener('satun:data',e=>{
+  window._satunPublicData=e.detail;
+  if($('trTeamGrid')) trRenderTeamStep();
+  // โหลด config เมื่อได้ข้อมูลแล้ว
+  trLoadConfig();
+});
+
+/* ---- Init ---- */
+document.addEventListener('DOMContentLoaded',()=>{
+  trWireEvents();
+  if(window._satunPublicData) trLoadConfig();
+});
+window.addEventListener('satun:route',e=>{
+  if(e.detail==='team-reg') trLoadConfig();
+});
+
+// expose สำหรับ HTML onclick
+window.trSwitchTab=trSwitchTab;
+window.trRetrySubmit=trRetrySubmit;
+window.trNewRegistration=trNewRegistration;
+window.trLoadConfig=trLoadConfig;
+
+})();
+</script>

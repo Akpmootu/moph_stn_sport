@@ -97,90 +97,265 @@
   #view-home .news-card { grid-template-columns: 72px minmax(0,1fr); gap: 12px; }
   #view-home .news-art { height: 70px; }
 }
-/* Light surfaces keep sport and team colours available as data markers. */
+/* ===== ธีม Teal/White สำหรับทั้งเว็บไซต์ ===== */
 :root {
   color-scheme: light;
-  --ink: #252824;
-  --muted: #5e655d;
-  --paper: #ffffff;
-  --wash: #f5f6f2;
-  --accent: #265f4b;
-  --tint: #e9f1eb;
-  --border: #dcded7;
-  --white: var(--ink);
-  --green: var(--accent);
+  /* ---- สีหลัก teal ---- */
+  --teal:    #0d9488;
+  --teal-dk: #0f766e;
+  --teal-lt: #ccfbf1;
+  --cyan:    #0891b2;
+  /* ---- surface / text ---- */
+  --ink:    #0f172a;
+  --muted:  #475569;
+  --paper:  #ffffff;
+  --wash:   #f8fafc;
+  --tint:   #f0fdfa;
+  --border: #e2e8f0;
+  /* ---- override ค่าเดิมที่ใช้ทั่วไฟล์ ---- */
+  --accent: var(--teal);
+  --white:  var(--ink);
+  --green:  var(--teal);
+  --bg:     var(--wash);
+  --panel:  var(--paper);
 }
-body { background: #fafaf8; color: var(--ink); }
-.topline, .hero-lines, .hero-dots, .hero::after { display: none; }
-.masthead { background: var(--paper); backdrop-filter: none; }
-.brandmark { box-shadow: none; }
-.navbtn, .nav a { color: var(--muted); }
-.navbtn:hover, .navbtn.active { background: var(--wash); color: var(--ink); box-shadow: none; }
-.navbtn.active { background: var(--tint); color: var(--accent); }
-.top-cta, .btn-lime, .btn-sky { background: var(--accent); color: white; }
-.btn-outline, .navmenu { background: white; color: var(--ink); border-color: #bdc4bc; }
+
+/* ---- base ---- */
+body {
+  background: var(--wash);
+  color: var(--ink);
+  background-image: none;
+}
+button:focus-visible, a:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid var(--teal); outline-offset: 2px;
+}
+
+/* ---- topline ---- */
+.topline { background: linear-gradient(90deg,#0d9488,#0891b2,#06b6d4,#0d9488); }
+
+/* ---- masthead / nav ---- */
+.masthead {
+  background: var(--paper);
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,.06);
+}
+.brandmark { box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.brandname { color: var(--ink); }
+.brandsub  { color: var(--muted); }
+.navbtn, .nav a { color: var(--muted); background: transparent; }
+.navbtn:hover, .nav a:hover, .navbtn.active {
+  background: var(--tint); color: var(--teal-dk); box-shadow: none;
+}
+.navbtn.active { box-shadow: inset 0 -2px 0 var(--teal); color: var(--teal-dk); }
+.top-cta  { background: var(--teal); color: white; }
+.navmenu  { background: white; color: var(--ink); border-color: var(--border); }
 .top-cta, .btn, .navbtn { border-radius: 8px; }
 .btn:hover { filter: brightness(.96); transform: none; }
-.announce { background: var(--wash); border-color: var(--border); }
-.announce-chip, .gold-tag { background: #e3e9de; color: #334d3f; }
-.announce-txt, .hero-desc, .news-card p, .news-date, .reg-card p,
-.calendar-bottom, .sport-announcement p, .featureday p { color: var(--muted); }
-.hero { background: #f0f2ec; border-color: var(--border); border-radius: 16px; box-shadow: none; }
-.hero-big { color: #364d37; opacity: .06; }
-.hero-tag { color: var(--accent); background: transparent; padding: 0; border: 0; letter-spacing: .1em; }
-.hero-title { text-shadow: none; line-height: 1.18; }
+
+/* ---- announce bar ---- */
+.announce { background: #f0fdfa; border-color: #99f6e4; }
+.announce-chip { background: var(--teal); color: white; }
+.announce-txt { color: var(--ink); }
+.anno-arrow { color: var(--teal-dk); }
+.gold-tag { background: #e0f2f1; color: var(--teal-dk); }
+
+/* ---- hero ---- */
+.hero {
+  background: linear-gradient(135deg, #f0fdfa 0%, #e0f7f4 50%, #e6f7f9 100%);
+  border: 1px solid #99f6e4;
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(13,148,136,.08);
+}
+.hero-lines, .hero-dots, .hero::after { display: none; }
+.hero-tag {
+  background: var(--tint); color: var(--teal-dk);
+  border: 1px solid #99f6e4; padding: 7px 13px; border-radius: 99px;
+}
+.hero-title { color: var(--ink); text-shadow: none; line-height: 1.18; }
+.hero-title em { color: var(--teal-dk); }
+.hero-desc { color: var(--muted); }
+.hero-big  { color: var(--teal); opacity: .06; }
 .hero-mascot { filter: none; }
-.stat, .sportcard, .panel, .mini-metric, .result-item, .news-card, .form-card,
-.reg-card, .calcell { background: var(--paper); border: 1px solid var(--border); border-radius: 12px; box-shadow: none; }
+.hero-actions .btn-lime { background: #0f766e; color: white; }
+
+/* ---- buttons ---- */
+.btn-lime  { background: #0f766e;  color: white; }
+.btn-sky   { background: var(--cyan);  color: white; }
+.btn-outline {
+  background: white; color: var(--ink);
+  border-color: var(--border);
+}
+
+/* ---- stats / cards ---- */
+.stat, .sportcard, .panel, .mini-metric, .result-item,
+.news-card, .form-card, .reg-card, .calcell {
+  background: var(--paper); border: 1px solid var(--border);
+  border-radius: 12px; box-shadow: none;
+}
 .stat-icon, .result-icon, .datebadge, .seg { background: var(--wash); }
-.stat strong, .datebadge small, .calnum, .cal-event, .seg button, .admin-form label { color: var(--ink); }
+.stat strong { color: var(--ink); }
+.stat span { color: var(--muted); }
+
+/* ---- sports grid ---- */
 .sportcard::before { height: 2px; }
 .sportcard .sport-emoji, .news-art .news-emoji { filter: none; }
-.sportcard:hover { transform: none; background: var(--wash); }
+.sportcard:hover { transform: none; background: var(--tint); border-color: var(--teal); }
 .sportcard .sport-mini { display: none; }
-.sport-announcement, .featureday { background: #f5f2e9; border: 1px solid #e2ddcf; }
-.featureday h2 span, .featureday li::before { color: #755923; }
-.featureday::after { color: #6b5d3c0d; }
-.next-row { background: var(--paper); }
-.tag, .badgepending { background: #f0f2ee; color: #465045; border-color: var(--border); }
-.tag.green, .badgecompleted, .stepnum { color: var(--accent); background: var(--tint); border-color: #ccdfd0; }
-.tag.pink, .badgecancel, .notice, .admin-note { background: #fbefed; color: #823e35; border-color: #e6cdca; }
-.notice.gold { background: #faf4e6; color: #705928; border-color: #e5d7b6; }
-.filter, .filter option, .admin-form :is(input,select,textarea),
-body .manage-form :is(input,select,textarea), body .contact-row input, body .user-row select {
-  background: white; color: var(--ink); border-color: #b7bfb6;
+
+/* ---- panels / announcements ---- */
+.sport-announcement { background: #f0fdfa; border: 1px solid #99f6e4; }
+.sport-announcement h3 { color: var(--teal-dk); }
+.sport-announcement p { color: var(--muted); }
+.featureday { background: #f8fafc; border: 1px solid var(--border); }
+.featureday h2 span, .featureday li::before { color: var(--teal-dk); }
+.featureday::after { color: #0d94880d; }
+
+/* ---- list rows ---- */
+.next-row { background: var(--paper); border-color: var(--border); }
+.datebadge { background: var(--tint); }
+.datebadge small { color: var(--muted); }
+.datebadge strong { color: var(--ink); }
+
+/* ---- tags / badges ---- */
+.tag, .badgepending {
+  background: var(--wash); color: var(--muted); border-color: var(--border);
 }
-.seg button.sel { color: #fff; background: var(--accent); }
-.cal-week { background: #e9ede7; color: #425041; }
-.cal-week:first-child, .calcell.holiday { background: #faeeeb; color: #8a4236; border-color: #e6cfca; }
-.calcell { border-radius: 8px; }
-.calcell.empty { background: #f8f8f5; border-color: var(--border); }
-.calcell.paused { background: #f0efea; border-color: #dbd8cf; }
-.cal-note, .calcell.sun .calnum { color: #94473b; }
-.cal-event { background: var(--wash); border: 1px solid var(--border); border-inline-start: 3px solid var(--event-bg); }
-.calcell.feature { background: #faf5e7; border-color: #cfb77f; }
-.calcell.feature .cal-event { background: #f1e5c5; color: #574620; }
-.news-art { background: #e6ecee; }
-.news-art.orange { background: #f0e8dc; }
-.news-art.green { background: #e3ebe2; }
-.news-art::after { color: #24332810; }
-.empty-state, .data-table :is(th,td), body .log-row, body .user-row { border-color: var(--border); }
+.tag.green, .badgecompleted, .stepnum {
+  color: var(--teal-dk); background: var(--tint); border-color: #99f6e4;
+}
+.tag.pink, .badgecancel, .notice, .admin-note {
+  background: #fef2f2; color: #b91c1c; border-color: #fca5a5;
+}
+.notice.gold { background: #fffbeb; color: #92400e; border-color: #fcd34d; }
+
+/* ---- section heads ---- */
+.section-head h2, .pagehead h1 { color: var(--ink); }
+.section-head p, .pagehead p { color: var(--muted); }
+.eyebrow { color: var(--teal); }
+.smalllink { color: var(--teal-dk); }
+
+/* ---- filters / forms ---- */
+.filter {
+  background: white; color: var(--ink); border-color: var(--border);
+}
+.filter option, .admin-form :is(input,select,textarea),
+body .manage-form :is(input,select,textarea),
+body .contact-row input, body .user-row select {
+  background: white; color: var(--ink); border-color: var(--border);
+}
+.seg { background: #f1f5f9; border-color: var(--border); }
+.seg button { color: var(--muted); }
+.seg button.sel { background: var(--teal-dk); color: white; }
+.form-card { background: #f8fafc; color: var(--ink); }
+.form-card h2 { color: var(--ink); }
+.form-card .help { color: var(--muted); }
+.field label { color: var(--muted); }
+.field input, .field select, .field textarea {
+  background: white; color: var(--ink); border-color: var(--border);
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-lt);
+}
+.form-note { background: #f0fdfa; border-left-color: var(--teal); color: var(--teal-dk); }
+.consent { color: var(--muted); }
+
+/* ---- registration card ---- */
+.reg-card { background: white; }
+.reg-card h3 { color: var(--ink); }
+.reg-card p { color: var(--muted); }
+.reg-steps div { color: var(--ink); }
+.stepnum { background: var(--teal); color: white; }
+
+/* ---- calendar ---- */
+.cal-title { color: var(--ink); }
+.cal-week { background: #e0f2f1; color: var(--teal-dk); }
+.cal-week:first-child { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
+.calcell { border-radius: 8px; border-color: var(--border); }
+.calcell.holiday { background: #fef2f2; color: #b91c1c; border-color: #fca5a5; }
+.calcell.empty { background: #f8fafc; border-color: var(--border); border-style: dashed; }
+.calcell.paused { background: #f8f8f8; border-color: #ddd; }
+.calnum { color: var(--ink); }
+.calcell.sun .calnum { color: #b91c1c; }
+.cal-event {
+  background: var(--tint); color: var(--ink);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--event-bg, var(--teal));
+}
+.cal-event:hover { filter: brightness(.95); }
+.cal-note { color: #b91c1c; }
+.calcell.feature { background: #fffbeb; border-color: #fcd34d; }
+.calcell.feature .cal-event { background: #fef9c3; color: #78350f; }
+
+/* ---- results ---- */
+.results-summary .mini-metric { background: white; }
+.mini-metric strong { color: var(--ink); }
+.mini-metric span { color: var(--muted); }
+.result-item .rtitle { color: var(--ink); }
+.result-item .rmeta { color: var(--muted); }
+.result-item .scoreline { color: var(--teal-dk); }
+.empty-state { border-color: var(--border); color: var(--muted); }
+
+/* ---- news ---- */
+.news-card { background: white; }
+.news-art { background: linear-gradient(135deg, #e0f2f1, #cffafe); }
+.news-art.orange { background: linear-gradient(135deg, #fef3c7, #fde68a); }
+.news-art.green { background: linear-gradient(135deg, #d1fae5, #a7f3d0); }
+.news-art::after { color: #0d94880a; }
+.news-label { color: var(--teal); }
+.news-card h3 { color: var(--ink); }
+.news-card p { color: var(--muted); }
+.news-date { color: var(--muted); }
+
+/* ---- data table / admin ---- */
+.data-table :is(th,td), body .log-row, body .user-row { border-color: var(--border); }
 .data-table th { color: var(--muted); }
-.footer { background: var(--wash); }
-.toast { background: #273a2f; color: white; box-shadow: 0 5px 18px #20292022; }
-body .choice-card { background: white; color: var(--ink); border: 1px solid var(--border); border-radius: 12px; }
-body .choice-card:hover { background: var(--wash); transform: none; border-color: #94a394; }
-body .choice-card[aria-pressed=true] { border-color: var(--accent); background: var(--tint); box-shadow: inset 0 0 0 1px var(--accent); }
-body .choice-card small, body .wizard-progress { color: var(--muted); }
-body .wizard-progress li, body .status-summary span { background: var(--wash); }
+.admin-note { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+.admin-form label { color: var(--muted); }
+.admin-form :is(input,select,textarea) {
+  background: white; color: var(--ink); border-color: var(--border);
+}
+
+/* ---- choice cards (ระบบลงทะเบียน) ---- */
+body .choice-card {
+  background: white; color: var(--ink);
+  border: 1px solid var(--border); border-radius: 12px;
+}
+body .choice-card:hover { background: var(--tint); transform: none; border-color: var(--teal); }
+body .choice-card[aria-pressed=true] {
+  border-color: var(--teal); background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+body .choice-card small { color: var(--muted); }
+body .wizard-progress { color: var(--muted); }
+body .wizard-progress li { background: var(--wash); }
+body .status-summary span { background: var(--tint); }
 body .receipt-card { background: white; box-shadow: none; }
-body :is(.receipt-code,.badge-live,.sport-countdown) { color: var(--accent); }
-body .line-login { background: #19714a; color: white; }
-body .manager-error, body #registrationError { color: #a43b33; }
-body :is(button,a,input,select,textarea):focus-visible { outline: 3px solid #286f98; outline-offset: 3px; }
+body :is(.receipt-code, .badge-live, .sport-countdown) { color: var(--teal); }
+body .line-login { background: #0f766e; color: white; }
+body .manager-error, body #registrationError { color: #b91c1c; }
+body :is(button,a,input,select,textarea):focus-visible {
+  outline: 3px solid var(--teal); outline-offset: 2px;
+}
+
+/* ---- mobile nav ---- */
+.mobile-tabs { background: white; border-color: var(--border); }
+.mobile-tabs button { color: var(--muted); min-height: 44px; }
+.mobile-tabs button.active { color: var(--teal); }
+
+/* ---- footer ---- */
+.footer { background: var(--wash); border-color: var(--border); }
+.foot-brand strong { color: var(--ink); }
+.foot-brand p { color: var(--muted); }
+.foot-links a { color: var(--muted); }
+.foot-links a:hover { color: var(--teal); }
+
+/* ---- toast ---- */
+.toast { background: var(--teal-dk); color: white; box-shadow: 0 5px 18px rgba(15,118,110,.25); }
+
 @media(max-width:830px) {
   .nav, .mobile-tabs { background: var(--paper); border-color: var(--border); }
-  .mobile-tabs button { color: var(--muted); min-height: 44px; }
   .nav a { padding: 8px; }
 }
 @media(max-width:560px) {
@@ -197,7 +372,7 @@ body :is(button,a,input,select,textarea):focus-visible { outline: 3px solid #286
 }
 
 /* Shared document canvas and compact site navigation. */
-:root { --ink:#242421; --accent:#262622; --green:var(--accent); --muted:#63635d; --wash:#f6f5f1; --tint:#ecebe6; --border:#e3e2db; }
+:root { --ink:#0f172a; --accent:#0d9488; --green:var(--teal); --muted:#475569; --wash:#f8fafc; --tint:#f0fdfa; --border:#e2e8f0; }
 body { background:#fff; }
 .headinner { min-height:68px; }
 .masthead { border-bottom:1px solid var(--border); }
@@ -284,7 +459,7 @@ body:has(#view-home.active) .document-path { display:none; }
 <div class="topline"></div>
 <header class="masthead"><div class="wrap headinner">
 <a href="#home" class="brand" data-route="home" aria-label="กลับหน้าแรก"><div class="brandmark"><img src="assets/logo.webp" alt="โลโก้ กีฬา สา’สุข สตูล 2570"></div><div><div class="brandname">กีฬา สา’สุข สตูล</div><div class="brandsub">SATUN SPORTS FOR HEALTH 2570</div></div></a>
-<nav class="nav" id="mainNav" aria-label="เมนูหลัก"><button class="navbtn active" data-route="home">หน้าแรก</button><button class="navbtn" data-route="schedule">ปฏิทินแข่งขัน</button><button class="navbtn" data-route="results">ผลการแข่งขัน</button><button class="navbtn" data-route="news">ข่าวและกิจกรรม</button><button class="navbtn" data-route="register">รับสมัคร</button><button class="navbtn" data-route="admin" hidden>จัดการข้อมูล</button><a class="navbtn" href="#manager" data-route="manager">ผู้จัดการ • LINE</a></nav>
+<nav class="nav" id="mainNav" aria-label="เมนูหลัก"><button class="navbtn active" data-route="home">หน้าแรก</button><button class="navbtn" data-route="schedule">ปฏิทินแข่งขัน</button><button class="navbtn" data-route="results">ผลการแข่งขัน</button><button class="navbtn" data-route="news">ข่าวและกิจกรรม</button><button class="navbtn" data-route="register">รับสมัคร</button><button class="navbtn" data-route="team-reg">สมัครนักกีฬา</button><button class="navbtn" data-route="admin" hidden>จัดการข้อมูล</button><a class="navbtn" href="#manager" data-route="manager">ผู้จัดการ • LINE</a></nav>
 <button class="top-cta" data-route="register">สมัครแข่งขัน ↗</button><button class="navmenu" id="menuToggle" aria-label="เปิดเมนู" aria-expanded="false">☰</button>
 </div></header>
 <div class="announce"><div class="wrap"><span class="announce-chip">ประกาศ</span><span class="announce-txt">อัปเดตโปรแกรมแข่งขัน พ.ย.–ธ.ค. 2569 | ทุกประเภทกีฬาเริ่มเวลา 13.00 น. เป็นต้นไป | งดแข่งขัน 14–19 ธ.ค.</span><button class="anno-arrow smalllink" data-route="schedule">ดูโปรแกรม →</button></div></div>
@@ -362,6 +537,183 @@ body:has(#view-home.active) .document-path { display:none; }
 <section id="summaryStep" hidden><h2 tabindex="-1">ตรวจสอบและยืนยัน</h2><div id="registrationSummary"></div><form id="confirmCoordinator"><label class="consent"><input type="checkbox" id="coordinatorConsent" required><span>ตรวจสอบข้อมูลถูกต้อง และยินยอมให้ผู้จัดเก็บชื่อและเบอร์ติดต่อใน Google Sheets เพื่อประสานงานกีฬา</span></label><div class="reg-actions"><button type="button" id="editCoordinator" class="btn btn-outline">กลับไปแก้ไข</button><button type="submit" class="btn btn-lime">ยืนยันลงทะเบียน</button></div><p id="registrationError" role="alert"></p></form></section>
 </div></div>
 <section id="receiptStep" hidden><div id="registrationReceipt" class="receipt-card"></div><div class="submitting"><button id="savePng" class="btn btn-sky">บันทึก PNG</button><button id="saveJpg" class="btn btn-outline">บันทึก JPG</button><button id="newCoordinator" class="btn btn-outline">ลงทะเบียนรายการใหม่</button></div><p class="help">ภาพยืนยันมีชื่อและเบอร์โทรผู้รับผิดชอบ โปรดตรวจสอบผู้รับก่อนแชร์</p></section></section>
+<section class="view" id="view-team-reg">
+<header class="tr-header">
+  <div class="tr-eyebrow">SATUN SPORTS · TEAM REGISTRATION</div>
+  <h1>สมัครแข่งขันนักกีฬา</h1>
+  <p>ลงทะเบียนทีมนักกีฬาเข้าร่วมการแข่งขัน เลือกคณะสี ชนิดกีฬา และกรอกรายชื่อ</p>
+</header>
+
+<!-- ข้อผิดพลาดโหลด config -->
+<div id="trConfigError" class="tr-notice warn" hidden></div>
+
+<!-- การ์ดค่าสมัคร -->
+<div class="tr-fee-card" role="region" aria-label="อัตราค่าสมัครและกำหนดชำระ">
+  <div class="tr-fee-header">
+    <span class="tr-fee-icon">💰</span>
+    <div>
+      <strong>อัตราค่าสมัครกีฬาสาธารณสุข 2570</strong>
+      <span class="tr-fee-deadline">⏰ กำหนดชำระ: ตั้งแต่วันนี้ – 4 มกราคม 2570</span>
+    </div>
+  </div>
+  <ul class="tr-fee-list">
+    <li><span>⚽ ฟุตซอล</span><span class="tr-fee-amt">800 บาท/ทีม</span></li>
+    <li><span>🏀 บาสเกตบอล</span><span class="tr-fee-amt">800 บาท/ทีม</span></li>
+    <li><span>🏐 วอลเลย์บอล</span><span class="tr-fee-amt">800 บาท/ทีม</span></li>
+    <li><span>🏸 แบดมินตัน</span><span class="tr-fee-amt">800 บาท/สี <small>(ครอบคลุมทั้งทีมชายและหญิง)</small></span></li>
+    <li><span>🎮 E-Sport</span><span class="tr-fee-amt tr-fee-free">ไม่มีค่าใช้จ่าย</span></li>
+    <li><span>🎯 เปตอง</span><span class="tr-fee-amt tr-fee-free">ไม่มีค่าใช้จ่าย</span></li>
+  </ul>
+  <p class="tr-fee-contact">ติดต่อชำระ/สอบถาม: <strong>นายพีรพล สอนอำไพ</strong> โทร. <a href="tel:0988858630">098-885-8630</a></p>
+</div>
+
+<!-- Tab bar -->
+<div class="tr-tabs" role="tablist" aria-label="หน้าระบบสมัครนักกีฬา">
+  <button id="trTab-form" class="tr-tab" role="tab" aria-selected="true" aria-controls="trPane-form"
+    onclick="trSwitchTab('form')">
+    ✏️ ลงทะเบียนแข่งขัน
+  </button>
+  <button id="trTab-status" class="tr-tab" role="tab" aria-selected="false" aria-controls="trPane-status"
+    onclick="trSwitchTab('status')">
+    🔍 ตรวจสอบสถานะ
+  </button>
+  <button id="trTab-list" class="tr-tab" role="tab" aria-selected="false" aria-controls="trPane-list"
+    onclick="trSwitchTab('list')">
+    📋 รายชื่อทั้งหมด
+    <span id="trTeamsBadge" class="tr-tab-badge">0</span>
+  </button>
+</div>
+
+<!-- === Tab: ลงทะเบียน === -->
+<div id="trPane-form" role="tabpanel" aria-labelledby="trTab-form">
+
+  <!-- ใบรับรอง (แสดงเมื่อสำเร็จ) -->
+  <div id="trReceiptPane" hidden></div>
+
+  <!-- ฟอร์ม wizard -->
+  <div id="trRegPane">
+    <div class="tr-card">
+      <div class="tr-banner">
+        <h2>🏅 แบบฟอร์มลงทะเบียนเข้าร่วมการแข่งขัน</h2>
+        <p>กรุณาเลือกคณะสี ชนิดกีฬา ประเภท และกรอกรายชื่อนักกีฬาให้ครบถ้วน</p>
+      </div>
+      <div class="tr-body">
+        <!-- error banner -->
+        <div id="trFormError" class="tr-notice error" hidden></div>
+
+        <div class="tr-wizard">
+          <!-- Step index -->
+          <nav class="tr-step-index" aria-label="ขั้นตอนลงทะเบียน">
+            <div class="tr-eyebrow">ขั้นตอน</div>
+            <ol class="tr-step-list">
+              <li><button type="button" id="trStep-0" data-tr-step="0" aria-current="step">
+                <span class="tr-step-num">01</span>ทีมสี
+              </button></li>
+              <li><button type="button" id="trStep-1" data-tr-step="1" disabled>
+                <span class="tr-step-num">02</span>ชนิดกีฬา
+              </button></li>
+              <li><button type="button" id="trStep-2" data-tr-step="2" disabled>
+                <span class="tr-step-num">03</span>ข้อมูลทีม
+              </button></li>
+              <li><button type="button" id="trStep-3" data-tr-step="3" disabled>
+                <span class="tr-step-num">04</span>ตรวจสอบ
+              </button></li>
+            </ol>
+          </nav>
+
+          <!-- Sheet -->
+          <div id="trFormInner" class="tr-sheet">
+
+            <!-- Step 0: เลือกทีมสี -->
+            <section id="trStepTeam">
+              <h2 tabindex="-1">เลือกคณะสี</h2>
+              <p class="tr-hint">เลือกคณะสีที่ตรงกับหน่วยงานของคุณ</p>
+              <div id="trTeamGrid" class="tr-choice-grid"></div>
+            </section>
+
+            <!-- Step 1: เลือกชนิดกีฬา -->
+            <section id="trStepSport" hidden>
+              <h2 tabindex="-1">เลือกชนิดกีฬา</h2>
+              <p class="tr-hint">กีฬาที่ปิดรับสมัครจะแสดงสีจาง ไม่สามารถเลือกได้</p>
+              <div id="trSportGrid" class="tr-choice-grid"></div>
+            </section>
+
+            <!-- Step 2: กรอกรายชื่อนักกีฬา -->
+            <section id="trStepPlayers" hidden>
+              <h2 id="trPlayersTitle" tabindex="-1">กรอกข้อมูลทีม</h2>
+              <p id="trPlayersHint" class="tr-hint"></p>
+              <form id="trPlayersForm" novalidate>
+                <div class="tr-contact-row">
+                  <label>ชื่อทีม <span aria-hidden="true">*</span>
+                    <input id="trTeamName" placeholder="ชื่อทีมที่จะแสดง" required maxlength="100" autocomplete="off">
+                  </label>
+                  <label>เบอร์ติดต่อ <span aria-hidden="true">*</span>
+                    <input id="trPhone" type="tel" inputmode="tel" placeholder="0xxxxxxxxx" required
+                      pattern="[0-9+\- ]{9,15}" maxlength="15" autocomplete="tel">
+                  </label>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px">
+                  <strong style="font-size:.9rem">รายชื่อนักกีฬา</strong>
+                  <span id="trPlayerCounter" style="font-size:.82rem;color:var(--tr-muted)"></span>
+                </div>
+                <div id="trPlayerRows"></div>
+                <button type="button" id="trAddPlayer" class="tr-btn-add">＋ เพิ่มนักกีฬา</button>
+                <div class="tr-actions">
+                  <button type="button" id="trBtnBackToSport" class="tr-btn tr-btn-secondary">← ย้อนกลับ</button>
+                  <button type="button" id="trBtnToSummary" class="tr-btn tr-btn-primary">ตรวจสอบข้อมูล →</button>
+                </div>
+              </form>
+            </section>
+
+            <!-- Step 3: ตรวจสอบและยืนยัน -->
+            <section id="trStepSummary" hidden>
+              <h2 tabindex="-1">ตรวจสอบและยืนยัน</h2>
+              <div id="trSummaryContent"></div>
+              <label class="tr-consent">
+                <input type="checkbox" id="trConsent" required>
+                <span>ข้าพเจ้าตรวจสอบข้อมูลถูกต้องแล้ว และยินยอมให้ผู้จัดเก็บข้อมูลใน Google Sheets เพื่อประสานงานการแข่งขัน</span>
+              </label>
+              <div class="tr-actions">
+                <button type="button" id="trBtnBackToPlayers" class="tr-btn tr-btn-secondary">← แก้ไขข้อมูล</button>
+                <button type="button" id="trBtnSubmit" class="tr-btn tr-btn-primary">ยืนยันส่งใบสมัคร ✓</button>
+              </div>
+            </section>
+
+          </div><!-- /trFormInner -->
+        </div><!-- /tr-wizard -->
+      </div><!-- /tr-body -->
+    </div><!-- /tr-card -->
+  </div><!-- /trRegPane -->
+</div><!-- /trPane-form -->
+
+<!-- === Tab: ตรวจสอบสถานะ === -->
+<div id="trPane-status" role="tabpanel" aria-labelledby="trTab-status" hidden>
+  <div class="tr-card" style="margin-top:4px">
+    <div class="tr-banner">
+      <h2>🔍 ตรวจสอบสถานะใบสมัคร</h2>
+      <p>ดูสถานะใบสมัครของคุณ — ต้องเข้าสู่ระบบด้วย LINE</p>
+    </div>
+    <div class="tr-body">
+      <div id="trStatusList"><p class="tr-hint">กรุณาเลือกแท็บตรวจสอบสถานะ</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- === Tab: รายชื่อทั้งหมด === -->
+<div id="trPane-list" role="tabpanel" aria-labelledby="trTab-list" hidden>
+  <div class="tr-card" style="margin-top:4px">
+    <div class="tr-banner">
+      <h2>📋 รายชื่อทีมที่ลงทะเบียน</h2>
+      <p>ข้อมูลทีมและสถานะ — ไม่แสดงรายชื่อนักกีฬาหรือเบอร์โทร</p>
+    </div>
+    <div class="tr-body">
+      <div id="trTeamsList"><p class="tr-hint">กรุณาเลือกแท็บรายชื่อทั้งหมด</p></div>
+    </div>
+  </div>
+</div>
+
+</section>
+
 <section class="view" id="view-manager"><div class="pagehead"><div class="eyebrow">SATUN SPORTS · 2570</div><h1>ผู้จัดการเว็บไซต์</h1></div><div id="managerIdentity" class="panel">กำลังตรวจสอบบัญชี…</div><div id="managerContent" hidden></div></section>
 <section class="view" id="view-admin"><div class="pagehead"><div class="eyebrow">GOOGLE WORKSPACE</div><h1>ศูนย์จัดการข้อมูล ⚙️</h1><p>จัดการคะแนน ข่าว ภาพกิจกรรม และข้อมูลผู้สมัครผ่าน Google</p></div><div class="admin-note">เฉพาะบัญชีผู้ดูแล dh.satun@gmail.com เท่านั้นที่สามารถจัดการข้อมูลได้</div><div class="admin-split"><div class="panel"><h3>🏀 บันทึกผลการแข่งขัน</h3><form class="admin-form" id="scoreForm" style="margin-top:14px"><label>รายการแข่งขัน<select id="scoreEvent" required></select></label><label>ทีม / ผู้เข้าแข่งขัน A<input id="scoreTeamA" placeholder="ชื่อทีมหรือผู้แข่งขัน A" required maxlength="100"></label><label>ทีม / ผู้เข้าแข่งขัน B<input id="scoreTeamB" placeholder="ชื่อทีมหรือผู้แข่งขัน B" required maxlength="100"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>คะแนน A<input id="scoreA" type="number" min="0" max="999" required></label><label>คะแนน B<input id="scoreB" type="number" min="0" max="999" required></label></div><button type="submit" class="btn btn-lime">บันทึกผลการแข่งขัน</button></form></div><div class="panel"><h3>📰 เพิ่มข่าว/รายงานกิจกรรม</h3><form class="admin-form" id="newsForm" style="margin-top:14px"><label>ภาพข่าว (ไม่เกิน 2 MB)<input id="articleImage" type="file" accept="image/jpeg,image/png,image/webp"></label><label>ประเภทเนื้อหา<select id="articleType"><option>ข่าว</option><option>ประกาศ</option><option>รายงานกิจกรรม</option></select></label><label>หัวข้อ<input id="articleTitle" required maxlength="120" placeholder="หัวข้อข่าวหรือกิจกรรม"></label><label>รายละเอียด<textarea id="articleText" required rows="4" maxlength="2000" placeholder="สรุปรายงานกิจกรรมหรือเนื้อหาประกาศ"></textarea></label><button class="btn btn-sky" type="submit">เผยแพร่ข่าว</button></form></div></div><div class="section-head"><div><h2>รายการลงทะเบียนใน Google Sheets</h2><p>เฉพาะผู้ดูแลระบบเท่านั้นที่เข้าถึงข้อมูลผู้สมัครได้</p></div><button class="btn btn-outline" id="exportBtn">⬇️ ส่งออก JSON</button></div><div class="panel table-scroll"><table class="data-table" aria-label="ข้อมูลผู้ลงทะเบียน"><thead><tr><th>ลำดับ</th><th>กีฬา</th><th>รูปแบบ</th><th>หน่วยงาน</th><th>ชื่อผู้ประสานงาน</th><th>ชื่อทีม</th><th>วันที่บันทึก</th></tr></thead><tbody id="registrationTable"></tbody></table></div><div style="margin-top:16px"><button class="btn btn-outline" id="clearDemo">ล้างข้อมูลทดสอบในเครื่องนี้</button></div></section>
 </main><footer class="footer"><div class="wrap foot-inner"><div class="foot-brand"><div class="brandmark"><img src="assets/logo.webp" alt="โลโก้"></div><div><strong>กีฬา สา’สุข สตูล 2570</strong><p>SPORT • HEALTH • UNITY • SATUN</p><p>จัดเก็บข้อมูลด้วย Google Sheets และ Google Drive</p></div></div><div class="foot-links"><a href="#schedule" data-route="schedule">โปรแกรมแข่งขัน</a><a href="#results" data-route="results">ผลการแข่งขัน</a><a href="#register" data-route="register">ลงทะเบียน</a></div></div></footer>
@@ -377,7 +729,7 @@ async function refresh(){const data=await rpc('getPublicData');sports=data.sport
 function saving(form,fn){const button=form.querySelector('[type="submit"]');button.disabled=true;return fn().catch(e=>toast('ไม่สำเร็จ: '+e.message)).finally(()=>button.disabled=false)}
 let currentYear=2026,currentMonth=11,currentCalendarSport='all',currentResultSport='all',currentResultStatus='all',currentNewsType='all';
 const THMONTH={1:'มกราคม',2:'กุมภาพันธ์',3:'มีนาคม',4:'เมษายน',5:'พฤษภาคม',6:'มิถุนายน',7:'กรกฎาคม',8:'สิงหาคม',9:'กันยายน',10:'ตุลาคม',11:'พฤศจิกายน',12:'ธันวาคม'};const fmt=(month,day)=>`${day} ${THMONTH[month]} ${currentYear+543}`;const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const eventColor=e=>e.color;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),4200)}
-function setRoute(route){const valid=['home','schedule','results','news','register','admin','manager'];route=String(route).split('?')[0];if(!valid.includes(route))route='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+route));document.querySelectorAll('[data-route]').forEach(el=>el.classList.toggle('active',el.dataset.route===route));document.getElementById('mainNav').classList.remove('open');document.getElementById('menuToggle').setAttribute('aria-expanded','false');history.replaceState({},'',`#${route}`);document.title=(route==='home'?'กีฬา สา’สุข สตูล 2570':({schedule:'ปฏิทินการแข่งขัน',results:'ผลการแข่งขัน',news:'ข่าวและกิจกรรม',register:'รับสมัครการแข่งขัน',admin:'จัดการข้อมูล',manager:'ผู้จัดการเว็บไซต์'}[route]+' | กีฬา สา’สุข สตูล 2570'));document.getElementById('currentPageName').textContent=document.querySelector('.view.active h1')?.textContent||'';window.scrollTo({top:0,behavior:'instant'});if(route==='schedule')drawCalendar();if(route==='results')drawResults();if(route==='news')drawNews();if(route==='admin'){rpc('getRegistrations').then(regs=>{state.registrations=regs;drawAdmin()}).catch(e=>{state.registrations=[];drawAdmin();toast(e.message)})}window.dispatchEvent(new CustomEvent('satun:route',{detail:route}))}
+function setRoute(route){const valid=['home','schedule','results','news','register','team-reg','admin','manager'];route=String(route).split('?')[0];if(!valid.includes(route))route='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+route));document.querySelectorAll('[data-route]').forEach(el=>el.classList.toggle('active',el.dataset.route===route));document.getElementById('mainNav').classList.remove('open');document.getElementById('menuToggle').setAttribute('aria-expanded','false');history.replaceState({},'',`#${route}`);document.title=(route==='home'?'กีฬา สา’สุข สตูล 2570':({schedule:'ปฏิทินการแข่งขัน',results:'ผลการแข่งขัน',news:'ข่าวและกิจกรรม',register:'รับสมัครการแข่งขัน','team-reg':'สมัครแข่งขันนักกีฬา',admin:'จัดการข้อมูล',manager:'ผู้จัดการเว็บไซต์'}[route]+' | กีฬา สา’สุข สตูล 2570'));document.getElementById('currentPageName').textContent=document.querySelector('.view.active h1')?.textContent||'';window.scrollTo({top:0,behavior:'instant'});if(route==='schedule')drawCalendar();if(route==='results')drawResults();if(route==='news')drawNews();if(route==='admin'){rpc('getRegistrations').then(regs=>{state.registrations=regs;drawAdmin()}).catch(e=>{state.registrations=[];drawAdmin();toast(e.message)})}window.dispatchEvent(new CustomEvent('satun:route',{detail:route}))}
 document.addEventListener('click',e=>{const target=e.target.closest('[data-route]');if(target){e.preventDefault();setRoute(target.dataset.route)}});document.getElementById('menuToggle').addEventListener('click',()=>{let n=document.getElementById('mainNav');n.classList.toggle('open');document.getElementById('menuToggle').setAttribute('aria-expanded',String(n.classList.contains('open')))});window.addEventListener('hashchange',()=>setRoute(location.hash.slice(1)));
 function drawSports(){document.getElementById('sportsHome').innerHTML=sports.map(s=>`<button class="sportcard" type="button" data-sport="${escapeHTML(s.id)}" style="--sport-color:${s.color};--sport-art:url(assets/sport-${escapeHTML(s.id)}.svg)"><span class="sport-mini">●</span><img class="sport-emoji sport-character" src="assets/mascot-${escapeHTML(s.id)}.svg" alt=""><strong>${escapeHTML(s.name)}</strong><span>${events.filter(e=>e.id===s.id).length} วันแข่งขัน</span><span class="sport-countdown" data-countdown="${escapeHTML(s.id)}"></span></button>`).join('');document.getElementById('sportsHome').onclick=e=>{let b=e.target.closest('[data-sport]');if(b){currentResultSport=b.dataset.sport;document.getElementById('resultsFilter').value=b.dataset.sport;setRoute('results')}};document.getElementById('sportLegend').innerHTML=sports.map(s=>`<span><i style="background:${s.color}"></i> ${escapeHTML(s.icon)} ${escapeHTML(s.name)}</span>`).join('');const opts=sports.map(s=>`<option value="${escapeHTML(s.id)}">${escapeHTML(s.name)}</option>`).join('');['calendarFilter','resultsFilter'].forEach(id=>{const el=document.getElementById(id),value=el.value;el.innerHTML='<option value="all">ทุกประเภทกีฬา</option>'+opts;el.value=[...el.options].some(o=>o.value===value)?value:'all'});const eventSelect=document.getElementById('scoreEvent'),oldEvent=eventSelect.value;eventSelect.innerHTML=events.map(e=>`<option value="${escapeHTML(e.key)}">${e.date.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'})} — ${escapeHTML(e.name)}</option>`).join('');if([...eventSelect.options].some(o=>o.value===oldEvent))eventSelect.value=oldEvent}
 function drawUpcoming(){document.getElementById('upcomingList').innerHTML=[...events.filter(e=>e.status==='live'||e.date>=new Date()),...events.filter(e=>e.date<new Date()&&e.status!=='live').reverse()].slice(0,5).map(e=>`<div class="next-row"><div class="datebadge"><strong>${e.day}</strong><small>${e.month===11?'พ.ย.':'ธ.ค.'}</small></div><div class="emoji">${escapeHTML(e.icon)}</div><div class="grow"><strong>${escapeHTML(e.label||e.name)}</strong><span>${escapeHTML(e.venue||'รอประกาศสถานที่')} • ${e.date.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'})}</span></div><span class="tag">${escapeHTML(({live:'กำลังแข่งขัน',final:'จบการแข่งขัน',postponed:'เลื่อนการแข่งขัน',cancelled:'ยกเลิก'})[e.status]||'ตามโปรแกรม')}</span></div>`).join('')}

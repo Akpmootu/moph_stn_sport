@@ -1,4 +1,6 @@
-const ALLOWED = new Set(['getPublicData', 'registerParticipant', 'registerCoordinator', 'getNewsImage']);
+const {competitionCall}=require('../lib/google.cjs');
+const publicCompetition=new Set(['getCompetitionConfig','getRegisteredTeams']);
+const ALLOWED = new Set(['getPublicData', 'registerParticipant', 'registerCoordinator', 'getNewsImage', ...publicCompetition]);
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
@@ -11,6 +13,7 @@ module.exports = async function handler(req, res) {
   if (!body || !ALLOWED.has(body.method) || !Array.isArray(body.args) || body.args.length>1 || Buffer.byteLength(JSON.stringify(body))>12000) {
     return res.status(400).json({ok:false,error:'Invalid public operation'});
   }
+  if(publicCompetition.has(body.method)) return competitionCall(res,body);
   const endpoint = process.env.GOOGLE_APPS_SCRIPT_URL;
   // A fixed environment endpoint prevents clients from turning this into an open proxy.
   if (!endpoint || !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint)) {
