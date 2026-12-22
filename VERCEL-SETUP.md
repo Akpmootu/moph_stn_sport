@@ -1,67 +1,42 @@
-> **อัปเกรดรุ่น LINE/Countdown/ลงทะเบียนผู้รับผิดชอบ:** อ่าน [LINE-SETUP.md](LINE-SETUP.md) เพิ่มเติม ขั้นตอนด้านล่างคือการติดตั้ง Vercel พื้นฐานก่อนมี LINE
+# อัปเกรด Apps Script และ Vercel สำหรับระบบสมัครทีม
 
-# เปิดใช้งานบน Vercel
+**รอบนี้ตรวจรับด้วยข้อมูลจำลองเท่านั้น ยังไม่เปิดรับสมัครทีม** การอนุมัติพัฒนาไม่ครอบคลุมการ push, deploy (รวม Preview), เชื่อมบริการจริง หรือเปลี่ยนข้อมูลจริง ต้องขออนุมัติเจ้าของแยกตามกิจกรรมก่อนทำ โดยเฉพาะเมื่อ push แล้ว Vercel อาจ deploy อัตโนมัติ
 
-โค้ดพร้อม build และทดสอบจำลองแล้ว แต่ **ยังไม่ได้ deploy บน Vercel** เพราะ environment นี้ไม่มีสิทธิ์ Vercel และไม่มีเครื่องมือควบคุมแท็บเบราว์เซอร์ของผู้ใช้ การเห็นลิงก์แท็บไม่ให้สิทธิ์เข้าถึงบัญชี
+## 1. ตรวจชุดเว็บในเครื่อง
 
-## 1. อัปเดต Google Apps Script ก่อน
-
-โปรเจกต์ที่ผู้ใช้ระบุ: https://script.google.com/home/projects/15VbP07ucC7rHOz_4VB6QNOGwsPisW8wWt57CYaiYC_oOfBmFTt62YDih/edit
-
-- เปลี่ยนเนื้อหา **Code.gs** เป็นเวอร์ชันล่าสุดใน repo นี้ (เพิ่ม `doPost` สำหรับ Vercel); ไม่ต้องสร้าง Sheet ใหม่ ไม่ต้องเปลี่ยน Script Properties หรือรัน setup ซ้ำ
-- Save → Deploy → Manage deployments → เลือก Web app เดิม → Edit → New version → Deploy
-- Execute as: **Me (dh.satun@gmail.com)**; Who has access: **Anyone**
-- การอัปเดต deployment เดิมคง URL เดิมไว้ หากสร้าง deployment ใหม่ต้องเปลี่ยน URL ใน Vercel ด้วย
-
-Web app ที่ผู้ใช้ส่งมา:
-
-```text
-https://script.google.com/macros/s/AKfycbxKtPWBI6PV4iuN2GgJuqQeRbZvdaHPi-_Mf-RV3zDBa1sZD-NDlZ1fJqoJtGfGfYwKQg/exec
-```
-
-Spreadsheet ที่ผู้ใช้ส่งมา: https://docs.google.com/spreadsheets/d/1AG7Vm9Cc_m8z7NvQb1epbE9L37YT-dgimmT3Nndc9o0/edit
-
-Backend ใช้ `SPREADSHEET_ID` และ `DRIVE_FOLDER_ID` ที่สร้างไว้ใน Script Properties เดิม กรุณาตรวจว่า SPREADSHEET_ID ตรงกับ Sheet นี้ก่อนใช้งานจริง ไม่ควรคัดลอกทับหรือสร้างข้อมูลใหม่โดยไม่ตรวจสอบ
-
-## 2. Import repo ใน Vercel
-
-1. เข้า https://vercel.com/new ด้วยบัญชี Vercel ที่ต้องการใช้
-2. Import GitHub repo **Akpmootu/moph_stn_sport** สาขา **main** (หากไม่พบ ให้ให้สิทธิ์ Vercel GitHub App เข้าถึง repo นี้)
-3. ตั้ง Project Name: **moph-stn-sport**; Framework Preset: **Other**; Root Directory: โฟลเดอร์หลัก ไม่เลือก `apps-script`
-4. Build command: `npm run build`; Output directory: `public`; Node.js: **24.x**; ไม่ต้องเพิ่ม Install command หรือ Framework
-5. เพิ่ม Environment Variable ชื่อ **GOOGLE_APPS_SCRIPT_URL** ค่าเป็น URL `/exec` ด้านบน สำหรับ Production (และ Preview หากต้องการทดสอบ Preview)
-6. กด Deploy หลังสำเร็จคัดลอก Production URL จาก Vercel มาใช้ตรวจรับจริง
-
-URL ที่ต้องการใช้: `https://moph-stn-sport.vercel.app` ขึ้นกับว่าชื่อว่างหรือมีเจ้าของอยู่แล้ว **ยังไม่ได้จองหรือยืนยัน URL นี้** ชื่อโฮสต์ไม่รองรับ `_` จึงใช้ `-` และเตรียม path `/moph_stn_sport` ให้เข้าหน้าเดียวกันได้ เช่น `https://<โดเมนจริง>/moph_stn_sport`
-
-ทุก push main หลังเชื่อม repo จะทำให้ Vercel build/deploy อัตโนมัติตามการตั้งค่าโปรเจกต์ เปลี่ยนค่า environment แล้วต้อง Redeploy จึงมีผล
-
-## 3. ตรวจรับ
-
-- เปิดหน้าเว็บจริงแล้วรอข้อความ “กำลังเชื่อมต่อ Google…” หายไป ตรวจว่ามี 7 ประเภทกีฬา และข่าวจาก Google Sheets
-- ส่งใบสมัครทดสอบหนึ่งรายการ ตรวจเลขอ้างอิงและแถวใหม่ใน Registrations จากนั้นโหลดเว็บอีกเครื่องเพื่อทดสอบการอ่านผลและข่าว
-- อย่าทดสอบด้วยข้อมูลส่วนบุคคลจริงก่อนตรวจรับสำเร็จ ลบข้อมูลทดสอบหลังเสร็จ
-- คะแนน ข่าว และภาพที่ผู้ดูแลเพิ่มผ่าน Google ต้องอ่านได้บนเว็บ Vercel หลังโหลดใหม่
-- เปิด `/moph_stn_sport` ตรวจว่ารูปและเมนูใช้งานได้
-- หากเกิด 502: ตรวจการอัปเดต Code.gs, deployment version, Execute as Me, สิทธิ์ Anyone และ URL ต้องเป็น `/exec` ไม่ใช่หน้า editor หรือ `/dev`
-- หากเกิด 503: ตรวจค่า `GOOGLE_APPS_SCRIPT_URL` และ Redeploy Vercel
-
-## การจัดการข้อมูลและความเป็นส่วนตัว
-
-หน้า Vercel เป็นเว็บสาธารณะ อ่านโปรแกรม/ข่าว/คะแนน/ภาพ และส่งใบสมัครได้เท่านั้น ไม่รับคำสั่งจัดการคะแนน ข่าว หรืออ่านรายชื่อผู้สมัครผ่าน `/api/google` แม้ส่ง RPC เอง
-
-ผู้ดูแลใช้ Apps Script URL `/dev` หรือ deployment ส่วนตัวตาม README เดิมเพื่อตรวจบัญชี Google ไม่เพิ่มรหัสผ่านหลังบ้านและไม่ใส่ credential ของ Google ลง Vercel
-
-รูปข่าวใหม่เก็บใน Drive ข้อความและใบสมัครเก็บใน Sheets โลโก้/มาสคอตบน Vercel เป็นไฟล์สำเนาจากดีไซน์ใน repo สำหรับโหลดหน้าเว็บ ส่วนไฟล์ต้นฉบับที่ setup สร้างใน Drive ยังคงอยู่ ไม่มีการย้ายข้อมูลไปฐานข้อมูลอื่น
-
-## ทดสอบก่อน deploy
+ใช้ source ใหม่ที่ไม่มี `public/` เดิม รวม `tests/auth-return-to.test.cjs`, `tests/team-registration.test.cjs` และ `tests/team-registration-integration.test.cjs` แยก `team/` และ `tests/team.test.cjs` ออกจากชุดเว็บทั้งคู่ ไม่รวมไฟล์ค่าลับหรือข้อมูลสำรอง
 
 ```sh
 npm run check
 npm test
 npm run build
-# ต้องมี Playwright และ Chromium ตาม README
-node tests/vercel-browser.cjs
 ```
 
-การทดสอบจำลองไม่ยืนยันว่า Google deployment ปัจจุบันรองรับ doPost หรือ Vercel account มีสิทธิ์ deploy แล้ว
+ตรวจ `public/index.html` และ `public/assets/` ทดสอบหน้า `/` และ `/moph_stn_sport` ด้วย mock รวมจอ 375px และการตรวจฟอร์มของเบราว์เซอร์จริง ผลจาก Node/VM ไม่ยืนยันพฤติกรรมเบราว์เซอร์, CI Node 24 หรือการเชื่อม LINE/Google จริง
+
+## 2. สำรองก่อนอัปเกรด (หลังอนุมัติเท่านั้น)
+
+1. ตกลงช่วงหยุดเขียนและผู้รับผิดชอบย้อนกลับ บันทึกรุ่นที่ใช้งานได้ของ Vercel และ Apps Script Web app พร้อมจุดกู้คืนโค้ดก่อนแก้ไข
+2. ให้ผู้ดูแลสำรอง Spreadsheet ทั้งไฟล์และไฟล์ Drive ที่เกี่ยวข้องในพื้นที่จำกัดสิทธิ์ ตรวจว่ากู้คืนได้ ห้ามนำสำเนาเข้า repo หรือใช้ข้อมูลจริงเป็นชุดทดสอบ
+3. ตรวจ `SPREADSHEET_ID` และ `DRIVE_FOLDER_ID` ใน Script Properties ให้ตรงกับปลายทางเดิม ถ้าขาดหรือไม่ตรงให้หยุด เพราะ setup อาจสร้างทรัพยากรใหม่ ตรวจเฉพาะชื่อและสถานะการตั้งค่าลับผ่านระบบจัดการที่ได้รับอนุญาต ไม่แสดงหรือคัดลอกค่าลับ ลิงก์ภายใน ข้อมูลส่วนบุคคล หรือ log ดิบลงเอกสาร แชต ภาพหน้าจอ หรือชุดส่งมอบ
+
+## 3. อัปเกรด Google Apps Script ก่อนเว็บ
+
+1. อัปเดตไฟล์จาก `apps-script/` รุ่นเดียวกันทั้งชุด: `Code.gs`, `Management.gs`, `Seed.gs`, `Index.html`, `Features.html` และ `appsscript.json` ไม่ใช่เฉพาะ `Code.gs`
+2. หลังสำรองและได้รับอนุมัติการเขียนข้อมูล ให้เจ้าของ Google รัน `setupGoogleStorage()` หนึ่งครั้งเพื่อเพิ่มชีตที่ขาดและตรวจหัวตาราง ฟังก์ชันนี้อาจสร้างไฟล์ภาพและเติม `Sports`, `News`, `Events` ที่ว่าง หากหัวตารางผิดหรือรันไม่จบ ให้หยุดตรวจรายการที่เปลี่ยนไปแล้ว ห้ามลบชีตหรือรันซ้ำโดยไม่ตรวจ
+3. ตรวจ `CompetitionConfig` และ `TeamRegistrations` ให้หัวคอลัมน์ตรงตามลำดับใน `TABLES` ของ `Code.gs` ชีตสมัครทีมแยกจาก `Registrations` เดิม ถ้ายังไม่มีรายการยืนยัน ให้ `CompetitionConfig` มีเฉพาะหัวตาราง (`sports: []`) รายการที่ยืนยันรายละเอียดแล้วแต่ยังไม่อนุมัติเปิดให้คง `open=false` ห้ามนำ fixture มาเติมหรือเดาค่าเอง การปิดนี้ควบคุมเฉพาะการสมัครทีม ไม่ปิดฟอร์มเดิม
+4. เมื่ออนุมัติ deploy แล้ว ใช้ Manage deployments → Web app เดิม → Edit → New version → Deploy ตรวจ Execute as **Me** และสิทธิ์ **Anyone** ตามนโยบายที่อนุมัติ ใช้ URL `/exec` ของ deployment นั้น ไม่ใช้ `/dev` หรือ editor
+
+## 4. ตั้งค่า Vercel และตรวจรับก่อนเปิด
+
+- Root Directory เป็นรากโปรเจกต์, Framework **Other**, Node.js **24.x**, Build `npm run build`, Output `public` ใช้ `GOOGLE_APPS_SCRIPT_URL` ชี้ `/exec` ให้ตรงสภาพแวดล้อม แยก Preview ออกจาก Production ทั้งบริการ ข้อมูล และค่าลับ
+- ตรวจ `APP_BASE_URL`, LINE callback, `LINE_CHANNEL_ID`, `LINE_CHANNEL_SECRET`, `SESSION_SECRET` ตาม [LINE-SETUP.md](LINE-SETUP.md) และตรวจว่า `GOOGLE_BRIDGE_SECRET` ฝั่ง Vercel กับ Script Properties ใช้ความลับเดียวกันผ่านระบบจัดการที่อนุญาต การเปลี่ยน environment ต้อง redeploy หลังอนุมัติ
+- ในระบบทดสอบแยก ตรวจว่า config ว่างได้ HTTP 200 และไม่เปิดรับ แยกจากข้อผิดพลาด 502/503 ซึ่งต้องตรวจรุ่น Web app, URL, สิทธิ์และหัวตาราง ใช้ข้อมูลสมมติตรวจ LINE กลับหน้าสมัคร การยินยอม การส่งซ้ำไม่เกิดใบซ้ำ และการดูเฉพาะใบของตน รายการสาธารณะต้องไม่เผยเบอร์โทร รายชื่อผู้เล่น หรือ actor
+- `updateRegistrationStatus` มีเฉพาะ API สำหรับ `manager`/`owner` ที่ `active` **ยังไม่มีปุ่มเปลี่ยนสถานะในหน้าผู้จัดการ** ต้องตกลงวิธีดำเนินงานและผู้รับผิดชอบก่อนเปิดจริง เปิด `open=true` เฉพาะรายการที่เจ้าของอนุมัติรายละเอียด จำนวนผู้เล่น ค่าสมัคร โควตา และการเปิดรับแล้วเท่านั้น
+
+## 5. ย้อนกลับเมื่อพบปัญหา
+
+1. หากตรวจรับไม่ผ่าน ข้อมูลผิด หรือมีความเสี่ยงข้อมูลรั่ว ให้หยุดเผยแพร่และหยุดการเขียนตามแผนที่อนุมัติ คงปิดรับสมัคร เก็บจุดกู้คืนล่าสุดก่อนย้อนกลับ
+2. ภายใต้การอนุมัติ ให้คืน Vercel ไป deployment ที่บันทึกไว้ แล้วเลือก Apps Script เวอร์ชันเดิมใน Web app เดิม ตรวจความเข้ากันของ `/exec` และการตั้งค่าทั้งสองฝั่ง
+3. การย้อนโค้ดไม่ย้อนข้อมูล ห้ามลบชีตใหม่หรือทับรายการหลังสำรอง ให้ผู้ดูแลเทียบการเปลี่ยนแปลงและกระทบยอดใบสมัครกับ `AuditLog` ก่อนขออนุมัติกู้เฉพาะส่วนที่เสียหายจากสำเนา
+4. ตรวจหน้าเว็บ สิทธิ์ การอ่านข้อมูลและสถานะปิดรับอีกครั้ง รายงานผลโดยไม่แนบข้อมูลจริง รอเจ้าของอนุมัติก่อนกลับมาเปิดรับ

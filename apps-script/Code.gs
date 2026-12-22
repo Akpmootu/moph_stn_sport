@@ -1,5 +1,7 @@
 const OWNER_EMAIL = 'dh.satun@gmail.com';
 const TABLES = {
+  CompetitionConfig:['sportId','sportName','type','minPlayers','maxPlayers','fee','quota','open'],
+  TeamRegistrations:['id','actor','requestId','facultyColor','sportId','teamName','phone','players','consent','fee','status','created','updated'],
   Events:['eventKey','sport','startsAt','venue','status','label'],
   Users:['id','lineName','picture','role','status','created','updated'],
   CoordinatorLog:['id','requestId','team','sport','contacts','created','action','actor'],
@@ -74,6 +76,10 @@ function json_(value) {
 }
 // Only these public operations are exposed to the Vercel server. Admin RPCs stay in Google.
 function publicRequest_(method,args) {
+  if (method==='getCompetitionConfig'||method==='getRegisteredTeams') {
+    if(args.length) competitionError_('INVALID_INPUT');
+    return method==='getCompetitionConfig' ? {sports:competitionSports_()} : competitionTeams_();
+  }
   if (method==='getPublicData') return {...getPublicData(),isAdmin:false};
   if (method==='registerCoordinator') return registerCoordinator(args[0]);
   if (method==='getNewsImage') return getNewsImage(args[0]);
@@ -88,7 +94,53 @@ function doPost(e) {
     if(e.postData.contents.length>12000)throw new Error('คำขอใหญ่เกินกำหนด');
     if (!Array.isArray(body.args)||body.args.length>1) throw new Error('คำขอไม่ถูกต้อง');
     return json_({ok:true,data:publicRequest_(body.method,body.args)});
-  } catch(error) { return json_({ok:false,error:String(error.message||'ไม่สามารถทำรายการได้')}); }
+  } catch(error) {
+    if(error.competitionCode) return json_({ok:false,code:error.competitionCode,error:error.message});
+    return json_({ok:false,error:String(error.message||'ไม่สามารถทำรายการได้')});
+  }
+}
+function competitionError_(code) {
+  const messages={INVALID_INPUT:'ข้อมูลไม่ถูกต้อง',FORBIDDEN:'ไม่มีสิทธิ์ดำเนินการ',
+    REQUEST_ID_CONFLICT:'ข้อมูลไม่ตรงกับคำขอเดิม',QUOTA_FULL:'คณะสีนี้สมัครครบจำนวนแล้ว',
+    REGISTRATION_CLOSED:'ปิดรับสมัครแล้ว',SERVICE_BUSY:'ระบบไม่พร้อม กรุณาลองใหม่'};
+  const error=new Error(messages[code]);
+  error.competitionCode=code;
+  throw error;
+}
+function competitionRows_(name) {
+  try {
+    const headers=TABLES[name];
+    const sheet=db_().getSheetByName(name);
+    const actual=sheet.getRange(1,1,1,headers.length).getValues()[0];
+    if(headers.some((key,i)=>key!==actual[i])) competitionError_('SERVICE_BUSY');
+    return rows_(name);
+  } catch(e) { competitionError_('SERVICE_BUSY'); }
+}
+function competitionSports_() {
+  const seen=new Set();
+  return competitionRows_('CompetitionConfig').map(row=>{
+    const {sportId,sportName,type}=row;
+    const flag=row.open.trim().toLowerCase();
+    const open=flag==='true';
+    const [minPlayers,maxPlayers,fee,quota]=[row.minPlayers,row.maxPlayers,row.fee,row.quota].map(v=>{
+      if(!/^\d+(?:\.\d+)?$/.test(v.trim())) competitionError_('SERVICE_BUSY');
+      return Number(v);
+    });
+    if(![sportId,sportName,type].every(v=>v.trim()&&v===v.trim()) || seen.has(sportId) ||
+       !['true','false'].includes(flag) || ![minPlayers,maxPlayers,quota].every(Number.isSafeInteger) ||
+       minPlayers<1 || maxPlayers<minPlayers || !Number.isFinite(fee) || (open && quota<1)) competitionError_('SERVICE_BUSY');
+    seen.add(sportId);
+    return {sportId,sportName,type,minPlayers,maxPlayers,fee,quota,open};
+  });
+}
+function competitionTeams_(actor) {
+  const teams=competitionRows_('TeamRegistrations').filter(r=>actor===undefined||r.actor===actor)
+    .map(({id,facultyColor,sportId,teamName,status})=>{
+      const item={facultyColor,sportId,teamName,status};
+      if(actor!==undefined) item.id=id;
+      return item;
+    });
+  return {teams};
 }
 function doGet(e) {
   let html=HtmlService.createHtmlOutputFromFile('Index').getContent().replace('<!-- FEATURES -->',HtmlService.createHtmlOutputFromFile('Features').getContent());
