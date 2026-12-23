@@ -57,8 +57,10 @@ const MOCK_SPORTS_CONFIG = [
   { sportId: 'basketball-f', sportName: 'บาสเกตบอล', type: 'ทีมหญิง',  minPlayers: 8, maxPlayers: 12, fee: 500, quota: 8, open: true },
   { sportId: 'futsal-m',     sportName: 'ฟุตซอล',    type: 'ทีมชาย',   minPlayers: 7, maxPlayers: 10, fee: 500, quota: 8, open: true },
   { sportId: 'futsal-f',     sportName: 'ฟุตซอล',    type: 'ทีมหญิง',  minPlayers: 7, maxPlayers: 10, fee: 500, quota: 8, open: true },
-  { sportId: 'badminton-m',  sportName: 'แบดมินตัน', type: 'ทีมชาย',   minPlayers: 4, maxPlayers: 6,  fee: 300, quota: 8, open: true },
-  { sportId: 'badminton-f',  sportName: 'แบดมินตัน', type: 'ทีมหญิง',  minPlayers: 4, maxPlayers: 6,  fee: 300, quota: 8, open: true },
+  // แบดมินตัน: fee สีละ 800 บาท — ชำระครั้งเดียวใน badminton-m, badminton-f fee=0
+  // ตามแนวทาง A ที่ @stn-lead ยืนยัน (ไม่เรียกเก็บซ้ำต่อทีม)
+  { sportId: 'badminton-m',  sportName: 'แบดมินตัน', type: 'ทีมชาย',   minPlayers: 4, maxPlayers: 6,  fee: 800, quota: 8, open: true },
+  { sportId: 'badminton-f',  sportName: 'แบดมินตัน', type: 'ทีมหญิง',  minPlayers: 4, maxPlayers: 6,  fee: 0,   quota: 8, open: true },
   { sportId: 'esport-rov',   sportName: 'E-sport ROV', type: 'ทีมผสม', minPlayers: 5, maxPlayers: 7,  fee: 200, quota: 8, open: true },
 ];
 
@@ -934,13 +936,19 @@ test('[QA-TC-35] getCompetitionConfig response ไม่มี field เกิ�
 
 test('[QA-TC-36] getCompetitionConfig โหลดไม่สำเร็จ (502) ต้องได้ ok:false และไม่ได้ sports array', async (t) => {
   // กรณี Apps Script ตอบกลับ HTML หรือ network error — handler ต้องคืน 502
+  // getCompetitionConfig อยู่ใน ALLOWED แล้ว → ต้องได้ 502 เท่านั้น ไม่ใช่ 400
   process.env.GOOGLE_APPS_SCRIPT_URL = MOCK_GAS_URL;
-  t.mock.method(global, 'fetch', async () => ({ ok: false })); // upstream HTTP error
+  let fetchCallCount = 0;
+  t.mock.method(global, 'fetch', async () => {
+    fetchCallCount++;
+    return { ok: false }; // upstream HTTP error
+  });
   const r = mockRes();
   await googleHandler(mockReq({ body: { method: 'getCompetitionConfig', args: [] } }), r);
-  // ถ้า method ยังไม่อยู่ใน ALLOWED → 400; ถ้าอยู่แล้วและ upstream fail → 502
-  assert.ok(!r.body?.data?.sports, 'เมื่อ upstream fail ต้องไม่ได้ sports array');
+  assert.equal(r.code, 502, `getCompetitionConfig อยู่ใน ALLOWED → upstream fail ต้องได้ HTTP 502 ได้ ${r.code}`);
   assert.ok(!r.body?.ok, 'ต้องได้ ok:false');
+  assert.ok(!r.body?.data?.sports, 'เมื่อ upstream fail ต้องไม่ได้ sports array');
+  assert.equal(fetchCallCount, 1, 'ต้องเรียก upstream ครั้งเดียว ไม่ retry โดยไม่ตั้งใจ');
 });
 
 // =========================================================
@@ -1089,7 +1097,116 @@ test('[QA-TC-42] ข้อความ error เปลี่ยนภาษา�
     'REGISTRATION_CLOSED','SERVICE_BUSY'];
   for (const code of contractCodes) {
     assert.ok(code in codeToStatus, `${code} ต้องมี HTTP status mapping`);
-    assert.ok([400, 409, 503].includes(codeToStatus[code]),
-      `${code} → ${codeToStatus[code]} ต้องเป็น 400/409/503`);
-  }
-});
+        assert.ok([400, 409, 503].includes(codeToStatus[code]),
+          `${code} → ${codeToStatus[code]} ต้องเป็น 400/409/503`);
+      }
+    });
+
+    // =========================================================
+    // TC-43–47: แบดมินตัน fee logic (สีละ 800 บาท — ไม่ผูกลำดับ/เพศ)
+    // ทดสอบผ่าน Apps Script harness จริง ตาม @stn-lead ข้อกำหนดใหม่
+    // =========================================================
+
+    const { harness: feeHarnessLib } = require('./helpers/google.cjs');
+    const crypto_fee = require('node:crypto');
+
+    // helper: สร้าง harness พร้อม config แบดมินตัน + ฟุตซอล
+    function feeHarness() {
+      const { api, sheets, props } = feeHarnessLib();
+      api.setupGoogleStorage();
+      const secret = crypto_fee.randomBytes(32).toString('hex');
+      props.set('GOOGLE_BRIDGE_SECRET', secret);
+      api.append_('Users', { id: 'admin', role: 'manager', status: 'active' });
+      // badminton: m=800, f=800 (ค่าในชีต — ระบบคิดยอดประเมินแยกจาก fee field)
+      for (const [id, fee] of [['badminton-m', 800], ['badminton-f', 800],
+        ['futsal-m', 800], ['futsal-f', 800]]) {
+        sheets.get('CompetitionConfig').appendRow([id, 'Test', id, 1, 10, fee, 8, true]);
+      }
+      function call(method, actor, ...args) {
+        const payload = JSON.stringify({ method, args, actor, nonce: crypto_fee.randomBytes(24).toString('hex'), timestamp: Date.now() });
+        const body = actor
+          ? { payload, signature: crypto_fee.createHmac('sha256', secret).update(payload).digest('base64') }
+          : { method, args };
+        const r = JSON.parse(api.doPost({ postData: { contents: JSON.stringify(body) } }).value);
+        if (!r.ok) throw new Error(`${method} failed: ${JSON.stringify(r)}`);
+        return r.data;
+      }
+      function reg(sportId, uid, color = 'orange') {
+        return call('registerTeam', uid, {
+          sportId, facultyColor: color,
+          players: [{ name: 'นักกีฬาสมมติ', position: 'สำรอง' }],
+          teamName: 'ทีม QA สมมติ', phone: '0812345678',
+          consent: true, requestId: `rq-${sportId}-${uid}-${crypto_fee.randomBytes(4).toString('hex')}`,
+        });
+      }
+      function setStatus(id, status) { call('updateRegistrationStatus', 'admin', { id, status }); }
+      function estimate(color = 'orange') { return api.badmintonEstimate_(color); }
+      return { call, reg, setStatus, estimate, api };
+    }
+
+    test('[QA-TC-43] feeUnit helper: badminton-m/f → "บาท/สี", futsal/basketball → "บาท/ทีม"', () => {
+          // ตรวจ feeUnit ผ่านการ eval โค้ดจริงใน Features.html
+          const { readFileSync } = require('node:fs');
+          const src = readFileSync('apps-script/Features.html', 'utf8');
+          // extract feeUnit function แล้วรันใน context แยก
+          const match = src.match(/function feeUnit\(sportId\)\{[^}]+\}/);
+          assert.ok(match, 'ต้องพบ feeUnit function ใน Features.html');
+          const fn = new Function('sportId', match[0].replace('function feeUnit(sportId){', '').replace(/\}$/, ''));
+          // ตรวจ badminton variants → บาท/สี
+          assert.equal(fn('badminton-m'), 'บาท/สี', 'badminton-m ต้องได้ บาท/สี');
+          assert.equal(fn('badminton-f'), 'บาท/สี', 'badminton-f ต้องได้ บาท/สี');
+          assert.equal(fn('BADMINTON-M'), 'บาท/สี', 'case-insensitive ต้องได้ บาท/สี');
+          assert.equal(fn('badminton'), 'บาท/สี',   'badminton (ไม่มีประเภท) ต้องได้ บาท/สี');
+          // ตรวจกีฬาอื่น → บาท/ทีม
+          assert.equal(fn('futsal-m'),     'บาท/ทีม', 'futsal-m ต้องได้ บาท/ทีม');
+          assert.equal(fn('basketball-f'), 'บาท/ทีม', 'basketball-f ต้องได้ บาท/ทีม');
+          assert.equal(fn('volleyball-m'), 'บาท/ทีม', 'volleyball-m ต้องได้ บาท/ทีม');
+          assert.equal(fn('esport-rov'),   'บาท/ทีม', 'esport-rov ต้องได้ บาท/ทีม');
+          assert.equal(fn(''),             'บาท/ทีม', 'ค่าว่างต้องได้ บาท/ทีม');
+          assert.equal(fn(undefined),      'บาท/ทีม', 'undefined ต้องได้ บาท/ทีม');
+        });
+
+    test('[QA-TC-44] badmintonEstimate_: สมัครเฉพาะทีมชาย → 800 บาท', () => {
+      const { reg, estimate } = feeHarness();
+      reg('badminton-m', 'u1');
+      assert.equal(estimate(), 800, 'สมัครเฉพาะชาย ประเมิน 800 บาท');
+    });
+
+    test('[QA-TC-45] badmintonEstimate_: สมัครเฉพาะทีมหญิง → 800 บาท (ไม่ใช่ 0)', () => {
+      const { reg, estimate } = feeHarness();
+      reg('badminton-f', 'u1');  // หญิงสมัครก่อน
+      assert.equal(estimate(), 800, 'สมัครเฉพาะหญิง ต้องประเมิน 800 ไม่ใช่ 0 (แนวทาง A เดิมผิด)');
+    });
+
+    test('[QA-TC-46] badmintonEstimate_: สมัครทั้งชายและหญิงพร้อมกัน → รวม 800 บาท ไม่ใช่ 1,600', () => {
+      const { reg, estimate } = feeHarness();
+      reg('badminton-m', 'u1');
+      reg('badminton-f', 'u2');
+      assert.equal(estimate(), 800, 'สมัครชาย+หญิงพร้อมกัน ประเมินรวม 800 ไม่ใช่ 1,600');
+    });
+
+    test('[QA-TC-46b] badmintonEstimate_: ยกเลิกทั้งหมด → 0, สมัครใหม่ → 800 (reapply)', () => {
+      const { reg, setStatus, estimate } = feeHarness();
+      const r1 = reg('badminton-m', 'u1');
+      const r2 = reg('badminton-f', 'u2');
+      assert.equal(estimate(), 800);
+      setStatus(r1.id, 'cancelled');
+      setStatus(r2.id, 'rejected');
+      assert.equal(estimate(), 0, 'ยกเลิกทั้งหมด ต้องประเมิน 0');
+      reg('badminton-f', 'u3');  // สมัครใหม่หลังยกเลิก
+      assert.equal(estimate(), 800, 'สมัครใหม่หลังยกเลิก ต้องกลับมา 800');
+    });
+
+    test('[QA-TC-47] badmintonEstimate_: สีต่างกัน ไม่ส่งผลต่อกัน', () => {
+      const { reg, estimate } = feeHarness();
+      reg('badminton-m', 'u1', 'orange');
+      reg('badminton-f', 'u2', 'red');
+      assert.equal(estimate('orange'), 800, 'สีส้ม ต้องประเมิน 800');
+      assert.equal(estimate('red'), 800, 'สีแดง ต้องประเมิน 800 แยกกัน');
+    });
+
+    test('[QA-TC-47b] badmintonEstimate_: futsal ไม่เข้าสูตรแบดมินตัน', () => {
+      const { reg, estimate } = feeHarness();
+      reg('futsal-m', 'u1');  // สมัครฟุตซอล ไม่ใช่แบดมินตัน
+      assert.equal(estimate(), 0, 'ฟุตซอลไม่มีทีมแบดมินตัน ต้องประเมิน 0');
+    });

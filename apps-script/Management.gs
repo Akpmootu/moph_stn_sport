@@ -104,6 +104,17 @@ function checkCapacity_(records,team){
  if(count>=sport.quota)competitionError_('QUOTA_FULL');
  return sport;
 }
+// Private read-only assessment. Derive it from a locked snapshot rather than
+// maintaining a second balance that could drift on cancellation or retry.
+// This is neither a payment record nor a refund instruction.
+function badmintonEstimate_(facultyColor){
+ if(!TEAM_COLORS.some(t=>t.id===facultyColor))competitionError_('INVALID_INPUT');
+ return locked_(()=>{
+  const active=competitionRows_('TeamRegistrations').some(r=>
+   r.facultyColor===facultyColor && isBadminton_(r.sportId) && ['pending','approved'].includes(r.status));
+  return active ? BADMINTON_RATE_2570 : 0;
+ });
+}
 function registerTeam_(data,actor){
  const {requestId,facultyColor,sportId}=data;
  if(typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{10,80}$/.test(requestId))competitionError_('INVALID_INPUT');
@@ -136,7 +147,9 @@ function registerTeam_(data,actor){
  const sport=checkCapacity_(records,fields);
  if(data.players.length<sport.minPlayers||data.players.length>sport.maxPlayers)invalid();
  const id=Utilities.getUuid(),created=new Date().toISOString(),status='pending';
- append_('TeamRegistrations',{...fields,id,actor,requestId,consent:true,fee:sport.fee,status,created,updated:created});
+ // Blank means not assessed per team. Never sum badminton rows as invoices.
+ const fee=isBadminton_(sportId)?'':sport.fee;
+ append_('TeamRegistrations',{...fields,id,actor,requestId,consent:true,fee,status,created,updated:created});
  return {id,status};
 }
 function updateRegistrationStatus_({id,status},actor){

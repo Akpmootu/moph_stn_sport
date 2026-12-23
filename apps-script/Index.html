@@ -453,7 +453,40 @@ body:has(#view-home.active) .document-path { display:none; }
  #view-home .stat:nth-child(3) { border-left:0; }
  #view-home .sports-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
-#view-home .sport-character { display:block; height:100px; width:90px; object-fit:contain; margin:0 0 8px; }.result-icon img { width:100%;height:100%;object-fit:contain; }</style>
+#view-home .sport-character { display:block; height:100px; width:90px; object-fit:contain; margin:0 0 8px; }.result-icon img { width:100%;height:100%;object-fit:contain; }
+/* ---- หน้าแรก: ส่วนค่าสมัคร ---- */
+#home-fee-section .home-fee-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px,3vw,40px);
+  align-items: start; margin-top: 16px;
+}
+#home-fee-section .home-fee-desc {
+  font-size: .95rem; line-height: 1.75; color: var(--muted); margin: 0 0 14px;
+}
+#home-fee-section .home-fee-deadline {
+  font-size: .85rem; background: #fffbeb; border: 1px solid #fcd34d;
+  border-radius: 6px; padding: 7px 12px; margin-bottom: 10px; color: #78350f;
+}
+#home-fee-section .home-fee-contact {
+  font-size: .85rem; color: var(--muted); margin-bottom: 18px;
+}
+#home-fee-section .home-fee-contact a { color: var(--teal-dk); text-decoration: underline; }
+#home-fee-section .home-fee-cta { background: #0f766e; color: white; min-height: 44px; }
+#home-fee-section .home-fee-list {
+  list-style: none; padding: 0; margin: 0;
+  border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+}
+#home-fee-section .home-fee-list li {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 11px 16px; border-bottom: 1px solid var(--border);
+  font-size: .9rem; gap: 8px;
+}
+#home-fee-section .home-fee-list li:last-child { border-bottom: 0; }
+#home-fee-section .home-fee-sport { display: flex; align-items: center; gap: 8px; }
+#home-fee-section .home-fee-price { font-weight: 700; color: var(--teal-dk); white-space: nowrap; }
+#home-fee-section .home-fee-free { color: #166534; }
+@media(max-width:650px){
+  #home-fee-section .home-fee-grid { grid-template-columns: 1fr; }
+}</style>
 </head>
 <body>
 <div class="topline"></div>
@@ -462,7 +495,7 @@ body:has(#view-home.active) .document-path { display:none; }
 <nav class="nav" id="mainNav" aria-label="เมนูหลัก"><button class="navbtn active" data-route="home">หน้าแรก</button><button class="navbtn" data-route="schedule">ปฏิทินแข่งขัน</button><button class="navbtn" data-route="results">ผลการแข่งขัน</button><button class="navbtn" data-route="news">ข่าวและกิจกรรม</button><button class="navbtn" data-route="register">รับสมัคร</button><button class="navbtn" data-route="team-reg">สมัครนักกีฬา</button><button class="navbtn" data-route="admin" hidden>จัดการข้อมูล</button><a class="navbtn" href="#manager" data-route="manager">ผู้จัดการ • LINE</a></nav>
 <button class="top-cta" data-route="register">สมัครแข่งขัน ↗</button><button class="navmenu" id="menuToggle" aria-label="เปิดเมนู" aria-expanded="false">☰</button>
 </div></header>
-<div class="announce"><div class="wrap"><span class="announce-chip">ประกาศ</span><span class="announce-txt">อัปเดตโปรแกรมแข่งขัน พ.ย.–ธ.ค. 2569 | ทุกประเภทกีฬาเริ่มเวลา 13.00 น. เป็นต้นไป | งดแข่งขัน 14–19 ธ.ค.</span><button class="anno-arrow smalllink" data-route="schedule">ดูโปรแกรม →</button></div></div>
+<div class="announce"><div class="wrap"><span class="announce-chip">ประกาศ</span><span class="announce-txt">🏅 กีฬาสาธารณสุขสตูล 2570 | ค่าสมัคร 800 บาท/ทีม (แบดมินตัน 800 บาท/สี) | กำหนดชำระถึง 4 ม.ค. 2570</span><button class="anno-arrow smalllink" data-route="team-reg">รายละเอียด →</button></div></div>
 <main class="main wrap" id="maincontent">
 <nav class="document-path" aria-label="เส้นทางหน้าเว็บ"><a href="#home" data-route="home">กีฬา สา’สุข สตูล</a><span aria-hidden="true">/</span><strong id="currentPageName" aria-current="page"></strong></nav>
 <section class="view active" id="view-home">
@@ -470,10 +503,11 @@ body:has(#view-home.active) .document-path { display:none; }
     <div class="edition-intro">
       <p class="edition-kicker"><i></i> SATUN SPORTS FOR HEALTH</p>
       <h1>กีฬา สา’สุข<br>สตูล <span>2570</span></h1>
-      <p class="edition-description">ติดตามการแข่งขันกีฬาสาธารณสุขจังหวัดสตูล<br>ดูตารางแข่ง เช็กผล และลงทะเบียนผู้รับผิดชอบกีฬา</p>
+      <p class="edition-description">ติดตามการแข่งขันกีฬาสาธารณสุขจังหวัดสตูล<br>ดูตารางแข่ง เช็กผล และสมัครแข่งขัน</p>
       <div class="edition-actions">
+        <button class="btn" data-route="team-reg">สมัครแข่งขันกีฬา <span aria-hidden="true">↗</span></button>
         <button class="btn" data-route="schedule">ดูโปรแกรมแข่งขัน <span aria-hidden="true">→</span></button>
-        <button class="btn" data-route="register">ลงทะเบียนผู้รับผิดชอบ</button>
+        <button class="btn" data-route="register" style="font-size:.85em;opacity:.75">ลงทะเบียนผู้รับผิดชอบ</button>
       </div>
     </div>
     <figure class="edition-poster" aria-label="มาสคอตกีฬา สา’สุข สตูล">
@@ -509,8 +543,31 @@ body:has(#view-home.active) .document-path { display:none; }
     <div class="edition-heading"><div><small>02 / SPORTS</small><h2>ติดตามผลตามประเภทกีฬา</h2></div><button class="edition-link" data-route="results">ผลทั้งหมด <span aria-hidden="true">↗</span></button></div>
     <div class="sports-grid" id="sportsHome"></div>
   </section>
+  <!-- ส่วนค่าสมัครและลิงก์สมัครในหน้าแรก -->
+  <section class="edition-section" id="home-fee-section">
+    <div class="edition-heading">
+      <div><small>03 / REGISTER</small><h2>สมัครแข่งขันกีฬา</h2></div>
+      <button class="edition-link" data-route="team-reg">ไปหน้าสมัคร <span aria-hidden="true">↗</span></button>
+    </div>
+    <div class="home-fee-grid">
+      <div class="home-fee-info">
+        <p class="home-fee-desc">รายละเอียดการแข่งขันกีฬาสาธารณสุขจังหวัดสตูล เลือกคณะสี ชนิดกีฬา และกรอกรายชื่อนักกีฬา ระบบจะตรวจโควตาและยืนยันสิทธิ์ให้อัตโนมัติ</p>
+        <div class="home-fee-deadline">⏰ กำหนดชำระค่าสมัคร: <strong>ชำระภายในวันที่ 4 มกราคม 2570</strong></div>
+        <div class="home-fee-contact">ติดต่อสอบถาม: <strong>ผู้รับผิดชอบกีฬา สธ.</strong> (ดูข้อมูลในหน้าสมัคร)</div>
+        <button class="btn home-fee-cta" data-route="team-reg">ดูรายละเอียดและสมัคร →</button>
+      </div>
+      <ul class="home-fee-list" aria-label="อัตราค่าสมัครแยกตามชนิดกีฬา">
+        <li><span class="home-fee-sport"><span>⚽</span> ฟุตซอล</span><span class="home-fee-price">800 บาท/ทีม</span></li>
+        <li><span class="home-fee-sport"><span>🏀</span> บาสเกตบอล</span><span class="home-fee-price">800 บาท/ทีม</span></li>
+        <li><span class="home-fee-sport"><span>🏐</span> วอลเลย์บอล</span><span class="home-fee-price">800 บาท/ทีม</span></li>
+        <li><span class="home-fee-sport"><span>🏸</span> แบดมินตัน</span><span class="home-fee-price">800 บาท/สี</span></li>
+        <li><span class="home-fee-sport"><span>🎮</span> E-Sport ROV</span><span class="home-fee-price home-fee-free">ฟรี</span></li>
+        <li><span class="home-fee-sport"><span>🎯</span> เปตอง</span><span class="home-fee-price home-fee-free">ฟรี</span></li>
+      </ul>
+    </div>
+  </section>
   <section class="edition-section">
-    <div class="edition-heading"><div><small>03 / NEWS</small><h2>ข่าวและประกาศ</h2></div><button class="edition-link" data-route="news">ดูข่าวทั้งหมด <span aria-hidden="true">↗</span></button></div>
+    <div class="edition-heading"><div><small>04 / NEWS</small><h2>ข่าวและประกาศ</h2></div><button class="edition-link" data-route="news">ดูข่าวทั้งหมด <span aria-hidden="true">↗</span></button></div>
     <div class="news-layout" id="homeNews"></div>
   </section>
 </section>
@@ -553,7 +610,7 @@ body:has(#view-home.active) .document-path { display:none; }
     <span class="tr-fee-icon">💰</span>
     <div>
       <strong>อัตราค่าสมัครกีฬาสาธารณสุข 2570</strong>
-      <span class="tr-fee-deadline">⏰ กำหนดชำระ: ตั้งแต่วันนี้ – 4 มกราคม 2570</span>
+      <span class="tr-fee-deadline">⏰ กำหนดชำระค่าสมัคร: ชำระภายในวันที่ 4 มกราคม 2570</span>
     </div>
   </div>
   <ul class="tr-fee-list">
@@ -564,7 +621,7 @@ body:has(#view-home.active) .document-path { display:none; }
     <li><span>🎮 E-Sport</span><span class="tr-fee-amt tr-fee-free">ไม่มีค่าใช้จ่าย</span></li>
     <li><span>🎯 เปตอง</span><span class="tr-fee-amt tr-fee-free">ไม่มีค่าใช้จ่าย</span></li>
   </ul>
-  <p class="tr-fee-contact">ติดต่อชำระ/สอบถาม: <strong>นายพีรพล สอนอำไพ</strong> โทร. <a href="tel:0988858630">098-885-8630</a></p>
+  <p class="tr-fee-contact">ติดต่อสอบถาม: <strong>ผู้รับผิดชอบกีฬา สธ.</strong> — ดูรายละเอียดได้ในกลุ่มไลน์ผู้รับผิดชอบ</p>
 </div>
 
 <!-- Tab bar -->

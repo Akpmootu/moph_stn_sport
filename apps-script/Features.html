@@ -870,10 +870,16 @@ function trRenderSportStep(){
       <span class="tr-sport-icon">${sport_icon}</span>
       <span>
         <strong>${trEsc(s.sportName)} — ${trEsc(s.type)}</strong>
-        <small>${closed?'ปิดรับสมัคร':'เปิดรับสมัคร · ทีมสูงสุด '+s.quota+' ทีมต่อสี'+(s.fee>0?' · '+s.fee+' บาท/ทีม':' · ฟรี')}</small>
+        <small>${closed?'ปิดรับสมัคร':'ทีมสูงสุด '+s.quota+' ทีมต่อสี'+(s.fee>0?' · '+s.fee+' '+feeUnit(s.sportId):' · ฟรี')}</small>
       </span>
     </button>`;
   }).join('');
+}
+
+/* แบดมินตันคิดสีละ ชนิดอื่นคิดทีมละ
+   ใช้ regex เดียวกับ isBadminton_() ใน Code.gs: /^badminton(?:[-_]|$)/i */
+function feeUnit(sportId){
+  return /^badminton(?:[-_]|$)/i.test(sportId||'') ? 'บาท/สี' : 'บาท/ทีม';
 }
 
 function sportIcon(sportId){
@@ -960,7 +966,7 @@ function trRenderSummary(){
       <li><span>ชื่อทีม</span><span>${trEsc(teamName)}</span></li>
       <li><span>เบอร์ติดต่อ</span><span>${trEsc(phone)}</span></li>
       <li><span>จำนวนนักกีฬา</span><span>${players.length} คน</span></li>
-      ${sport?.fee>0?`<li><span>ค่าลงทะเบียน</span><span>${sport.fee} บาท/ทีม</span></li>`:''}
+      ${sport?.fee>0?`<li><span>ค่าลงทะเบียน</span><span>${sport.fee} ${feeUnit(sport.sportId)}</span></li>`:''}
     </ul>
     <details>
       <summary style="cursor:pointer;color:var(--tr-muted);font-size:.88rem">รายชื่อนักกีฬา (${players.length} คน)</summary>

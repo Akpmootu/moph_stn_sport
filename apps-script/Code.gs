@@ -116,6 +116,12 @@ function competitionRows_(name) {
     return rows_(name);
   } catch(e) { competitionError_('SERVICE_BUSY'); }
 }
+// This spreadsheet is dedicated to the 2570 competition. The published rate
+// applies once per color, including categories with the legacy zero rate.
+const BADMINTON_RATE_2570 = 800;
+function isBadminton_(sportId) {
+  return /^badminton(?:[-_]|$)/i.test(sportId);
+}
 function competitionSports_() {
   const seen=new Set();
   return competitionRows_('CompetitionConfig').map(row=>{
@@ -130,7 +136,7 @@ function competitionSports_() {
        !['true','false'].includes(flag) || ![minPlayers,maxPlayers,quota].every(Number.isSafeInteger) ||
        minPlayers<1 || maxPlayers<minPlayers || !Number.isFinite(fee) || (open && quota<1)) competitionError_('SERVICE_BUSY');
     seen.add(sportId);
-    return {sportId,sportName,type,minPlayers,maxPlayers,fee,quota,open};
+    return {sportId,sportName,type,minPlayers,maxPlayers,fee:isBadminton_(sportId)?BADMINTON_RATE_2570:fee,quota,open};
   });
 }
 function competitionTeams_(actor) {
