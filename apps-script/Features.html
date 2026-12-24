@@ -479,20 +479,27 @@ async function run(button,box,label,work){
 function stashNews(){const form=$('newsForm')?.closest('.panel');if(form&&app.contains(form))document.querySelector('#view-admin .admin-split').append(form)}
 function gate(title,body){stashNews();content=null;app.innerHTML=`<div class="a-gate"><img src="assets/logo.webp" alt=""><h1>${title}</h1>${body}<a class="a-back" href="#home" data-route="home">← กลับหน้าเว็บไซต์</a></div>`}
 const signOut='<button type="button" class="a-btn" data-logout>ออกจากระบบ</button>';
+let checks=0,publicReady;const publicData=new Promise(resolve=>publicReady=resolve);
+// Account, staff content and public data load side by side. Google checks the role again before it returns any content.
 async function load(){
+ const check=++checks;
  if(!window.SATUN_VERCEL)return gate('หน้าผู้จัดและกรรมการ','<div class="a-card"><p>หน้านี้ใช้บนเว็บไซต์หลัก</p><a class="btn line-login" href="https://mophstnsport.vercel.app/#manager">ไปเว็บไซต์หลัก</a></div>');
  if(!content)gate('กำลังตรวจสอบบัญชี…','<div class="a-card"><span class="skeleton" style="height:120px;border-radius:8px"></span></div>');
  try{
+  const early=manage('getManagementData').then(value=>({value}),error=>({error}));
   const response=await fetch('/api/auth/session',{cache:'no-store'}),result=await response.json();
+  if(check!==checks)return;
   if(!response.ok)throw Error(result.error);
   user=result.user;
   if(!user)return signIn();
   if(user.status==='disabled')return gate('บัญชีนี้ถูกปิดการใช้งาน',`<div class="a-card"><p>กรุณาติดต่อแอดมินหลัก หากต้องการใช้งานอีกครั้ง</p><p class="a-row" style="margin-top:12px">${signOut}</p></div>`);
   if(user.role==='scorer'&&user.status==='pending')return waiting();
   if(user.status!=='active'||!ALL.includes(user.role))return apply();
-  if(!data)return;
-  content=await manage('getManagementData');frame();
- }catch(error){gate('ตรวจสอบบัญชีไม่สำเร็จ',`<div class="a-card"><p class="a-error">${esc(error.message)}</p><p class="a-row" style="margin-top:12px"><button type="button" class="a-btn primary" data-reload>ลองใหม่</button></p></div>`)}
+  const [{value,error}]=await Promise.all([early,publicData]);
+  if(check!==checks)return;
+  if(error)throw error;
+  content=value;frame();
+ }catch(error){if(check!==checks)return;gate('ตรวจสอบบัญชีไม่สำเร็จ',`<div class="a-card"><p class="a-error">${esc(error.message)}</p><p class="a-row" style="margin-top:12px"><button type="button" class="a-btn primary" data-reload>ลองใหม่</button></p></div>`)}
 }
 function signIn(){
  const failed=new URL(location.href).searchParams.get('line_login')==='failed';
@@ -703,7 +710,7 @@ app.addEventListener('submit',event=>{
  else if(form.id==='scorerForm'){event.preventDefault();const value=Object.fromEntries(new FormData(form));run(form.querySelector('[type=submit]'),$('applyError'),'กำลังส่ง…',async()=>{user=await manage('applyScorer',{...value,consent:form.elements.consent.checked});waiting();window.scrollTo({top:0})})}
 });
 const here=()=>location.hash.startsWith('#manager');
-window.addEventListener('satun:data',event=>{const first=!data;data=event.detail;if(!here())return;if(content){drawDesk();if(STAFF.includes(user.role))drawNews()}else if(first)load()});
+window.addEventListener('satun:data',event=>{data=event.detail;publicReady();if(!here())return;if(content){drawDesk();if(STAFF.includes(user.role))drawNews()}});
 window.addEventListener('satun:route',event=>{if(event.detail!=='manager')$('adminMenu')?.close();else if(!content)load()});
 window.addEventListener('hashchange',()=>{if(here()&&content)open(sectionInAddress())});
 if(here())load();
