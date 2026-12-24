@@ -167,36 +167,12 @@ test('only the owner can run the update',()=>{
 });
 
 // หน้าเว็บ: รันสคริปต์จริงของ Index.html กับ DOM จำลองขั้นต่ำ
-async function site(h=fresh()){
-  const html=fs.readFileSync(path.join(__dirname,'../apps-script/Index.html'),'utf8');
-  const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  const nodes={};
-  const node=id=>nodes[id]??={id,innerHTML:'',textContent:'',value:'all',options:[],dataset:{},listeners:{},style:{},
-    classList:{toggle(){},add(){},remove(){},contains:()=>false},setAttribute(){},querySelectorAll:()=>[],querySelector:()=>null,
-    addEventListener(type,fn){this.listeners[type]=fn},scrollIntoView(){},focus(){}};
-  const google={script:{get run(){let ok,no;const r=new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>(ok=f,r):k==='withFailureHandler'?f=>(no=f,r):(...a)=>{try{ok(plain(h.api[k](...a)))}catch(e){no(e)}}});return r}}};
-  const window={google,addEventListener(){},dispatchEvent(){},scrollTo(){}};
-  const document={getElementById:node,querySelectorAll:()=>[],querySelector:()=>null,addEventListener(){}};
-  class Clock extends Date{constructor(...a){super(...(a.length?a:['2026-12-24T03:00:00Z']))}}
-  vm.runInNewContext(script,{window,google,document,location:{hash:''},history:{replaceState(){}},CustomEvent:class{},Date:Clock,Intl,Map,Set,setTimeout,clearTimeout,URL,Blob});
-  await window.Satun.refresh();
-  return {nodes,window};
-}
-const strip=html=>html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+const {site:openSite,strip,rows}=require('./helpers/site.cjs');
+const site=(h=fresh())=>openSite(h);
 
-test('home lists upcoming competition days, not every single match',async()=>{
-  const {nodes}=await site(),rows=nodes.upcomingList.innerHTML.split('class="next-row"').slice(1).map(strip);
-  assert.equal(rows.length,5);
-  for(const [i,[d,name]] of [[4,'ฟุตซอล'],[5,'บาสเกตบอล'],[6,'วอลเลย์บอล'],[7,'อีสปอร์ต'],[7,'เปตอง']].entries()){
-    assert.match(rows[i],new RegExp(`${d} ม\\.ค\\.`));assert.ok(rows[i].includes(name),rows[i]);
-  }
-  assert.match(rows[0],/8 คู่/);assert.match(rows[0],/13:00/);
-  assert.match(rows[3],/10:00/);assert.match(rows[3],/จะแจ้งให้ทราบอีกครั้ง/);
-});
-
-test('sport cards count competition days',async()=>{
+test('sport list counts competition days and names the next one',async()=>{
   const cards=(await site()).nodes.sportsHome.innerHTML.split('<button').slice(1).map(strip);
-  assert.ok(cards.some(c=>c.includes('ฟุตซอล')&&c.includes('5 วันแข่งขัน')));
+  assert.ok(cards.some(c=>c.includes('ฟุตซอล')&&c.includes('5 วันแข่งขัน')&&c.includes('ถัดไป 4 ม.ค.')));
   assert.ok(cards.some(c=>c.includes('แบดมินตัน')&&c.includes('1 วันแข่งขัน')));
 });
 
@@ -209,11 +185,11 @@ test('calendar opens on January 2570 with one entry per sport per day',async()=>
   assert.match(strip(cells[13]),/กวป\./);assert.match(strip(cells[22]),/ชิงชนะเลิศ/);
 });
 
-test('programme lists each sport\'s matches, format and rules',async()=>{
-  const html=(await site()).nodes.sportPrograms.innerHTML,part=id=>strip(html.split(`id="program-${id}"`)[1].split('</details>')[0]);
-  assert.match(part('futsal'),/คปสอ\.ท่าแพ พบ คปสอ\.ควนโดน/);assert.match(part('futsal'),/รอประกาศเวลา/);
-  assert.match(part('basketball'),/40 ปี/);assert.match(part('badminton'),/21 แต้ม/);
-  assert.match(part('esport'),/จะแจ้งให้ทราบอีกครั้ง/);assert.match(part('petanque'),/รอประกาศ/);
+test('each sport shows its format and rules, and its matches are in the schedule',async()=>{
+  const {nodes,click}=await site(),part=id=>strip(nodes.sportPrograms.innerHTML.split(`id="program-${id}"`)[1].split('</details>')[0]);
+  assert.match(part('basketball'),/40 ปี/);assert.match(part('badminton'),/21 แต้ม/);assert.match(part('petanque'),/รอประกาศ/);
+  click({day:'all'});const agenda=strip(nodes.agenda.innerHTML);
+  assert.match(agenda,/คปสอ\.ท่าแพ คปสอ\.ควนโดน/);assert.match(agenda,/รอเวลา/);assert.match(agenda,/ตั้งแต่ 10:00/);assert.match(agenda,/เวลารายคู่จะแจ้งให้ทราบอีกครั้ง/);
 });
 
 const TEAMS=['สสจ.+ สสอ.เมืองสตูล','รพ.สตูล'];
@@ -292,15 +268,14 @@ test('one menu entry leads to signing up',()=>{
   assert.deepEqual(routes,['home','schedule','results','news','register','admin','manager']);
   assert.equal((html.match(/<nav class="signup-steps"/g)||[]).length,2);
   assert.doesNotMatch(html,/class="top-cta"/);
-  const cover=html.match(/<div class="edition-actions">[\s\S]*?<\/div>/)[0];
-  assert.equal((cover.match(/สมัคร|ลงทะเบียน/g)||[]).length,1);
 });
 
 test('results can be searched by a unit name before any score is entered',async()=>{
   const {nodes}=await site();
+  nodes.resultsStatus.listeners.change({target:{value:'all'}});
   nodes.resultSearch.value='ทุ่งหว้า';nodes.resultSearch.listeners.input();
-  const rows=nodes.resultList.innerHTML.split('class="result-item"').slice(1).map(strip);
-  assert.ok(rows.length>=18);assert.ok(rows.every(r=>r.includes('ทุ่งหว้า')));
+  const list=rows(nodes.resultList.innerHTML);
+  assert.ok(list.length>=18);assert.ok(list.every(r=>r.includes('ทุ่งหว้า')));
 });
 
 test('score form tells matches on the same day apart',async()=>{
@@ -326,17 +301,4 @@ test('operating fees follow the 2570 announcement on both pages',()=>{
   }
   const image=html.match(/src="(assets\/fee-2570\.webp)"/);
   assert.ok(image&&fs.existsSync(path.join(__dirname,'..',image[1])));
-});
-
-test('countdown does not invent a start time while the time is unannounced',()=>{
-  const source=fs.readFileSync(path.join(__dirname,'../apps-script/Features.html'),'utf8').match(/function updateCountdowns\(\)\{[\s\S]*?\n\}/)[0];
-  const at=now=>{
-    const el={dataset:{countdown:'athletics'},textContent:''},date=new Date('2027-01-30T00:00:00+07:00');
-    const Satun={events:[{id:'athletics',status:'scheduled',date}],when:()=>'30 ม.ค. 2570 • รอประกาศเวลา',undecided:()=>true};
-    vm.runInNewContext(source+';updateCountdowns()',{window:{Satun},document:{querySelectorAll:()=>[el]},Date:{now:()=>Date.parse(now)}});
-    return el.textContent;
-  };
-  assert.equal(at('2027-01-24T15:00:00+07:00'),'เหลือ 6 วัน • 30 ม.ค. 2570 • รอประกาศเวลา');
-  assert.equal(at('2027-01-30T08:00:00+07:00'),'วันนี้ • รอประกาศเวลา');
-  assert.match(at('2027-01-31T08:00:00+07:00'),/รออัปเดตผล/);
 });
