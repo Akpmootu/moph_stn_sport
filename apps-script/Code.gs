@@ -3,7 +3,7 @@ const TABLES = {
   CompetitionConfig:['sportId','sportName','type','minPlayers','maxPlayers','fee','quota','open'],
   TeamRegistrations:['id','actor','requestId','facultyColor','sportId','teamName','phone','players','consent','fee','status','created','updated'],
   Events:['eventKey','sport','startsAt','venue','status','label'],
-  Users:['id','lineName','picture','role','status','created','updated'],
+  Users:['id','lineName','picture','role','status','created','updated','fullName','agency','phone'],
   CoordinatorLog:['id','requestId','team','sport','contacts','created','action','actor'],
   AuditLog:['id','actor','action','target','created'],
   Sports: ['id','name','short','icon','color','dates'],
@@ -15,6 +15,11 @@ const TABLES = {
 function requireAdmin_() {
   if (typeof lineActor_!=='undefined' && lineActor_) { const user=lineUser_();if(user&&user.status==='active'&&['owner','manager'].includes(user.role))return;throw new Error('บัญชีนี้ยังไม่มีสิทธิ์ผู้จัดการ'); }
   if (Session.getActiveUser().getEmail().toLowerCase() !== OWNER_EMAIL) throw new Error('ต้องลงชื่อเข้าใช้ด้วยบัญชีผู้ดูแล '+OWNER_EMAIL);
+}
+// Approved scorers may read the programme and record results, nothing else.
+function requireScorer_() {
+  if (lineActor_) { const user=lineUser_(); if (user&&user.status==='active'&&user.role==='scorer') return; }
+  requireAdmin_();
 }
 function locked_(fn) {
   const lock = LockService.getScriptLock(); lock.waitLock(30000);
@@ -41,6 +46,11 @@ function appendAll_(name, objects) {
   const target = sheet.getRange(sheet.getLastRow()+1,1,objects.length,TABLES[name].length);
   target.setNumberFormat('@'); target.setValues(objects.map(obj=>cells_(name,obj)));
 }
+// Columns are only ever added at the end; name them in sheets made by an earlier version.
+function widen_(name) {
+  const headers=TABLES[name],range=db_().getSheetByName(name).getRange(1,1,1,headers.length),current=range.getValues()[0];
+  if (current.some(v=>v==='') && current.every((v,i)=>v===''||v===headers[i])) range.setValues([headers]);
+}
 function setupGoogleStorage() {
   requireAdmin_();
   return locked_(()=>{
@@ -65,6 +75,7 @@ function setupGoogleStorage() {
     for (const [name,headers] of Object.entries(TABLES)) {
       let sheet=ss.getSheetByName(name);
       if (!sheet) { sheet=ss.insertSheet(name); sheet.appendRow(headers); sheet.setFrozenRows(1); }
+      widen_(name);
       if (sheet.getRange(1,1,1,headers.length).getValues()[0].join('|')!==headers.join('|')) throw new Error('หัวตารางไม่ตรง: '+name);
     }
     if (!rows_('Sports').length) SEED_SPORTS.forEach(s=>append_('Sports',{...s,dates:JSON.stringify(s.dates)}));
@@ -182,8 +193,10 @@ function registerParticipant(data) {
   });
 }
 function getRegistrations() { requireAdmin_(); return rows_('Registrations'); }
+// `status` moves the match along with its score; pages that do not send it leave the match as it is.
 function saveScore(data) {
-  requireAdmin_();
+  requireScorer_();
+  if (data.status!==undefined&&!['live','final'].includes(data.status)) throw new Error('สถานะการแข่งขันไม่ถูกต้อง');
   const obj={eventKey:text_(data.eventKey,80),teamA:text_(data.teamA,120),teamB:text_(data.teamB,120)};
   const valid=publicEvents_().some(e=>e.eventKey===obj.eventKey);
   if (!valid) throw new Error('ไม่พบรายการแข่งขัน');
@@ -194,7 +207,27 @@ function saveScore(data) {
       const row=TABLES.Scores.map(k=>typeof obj[k]==='string'&&/^[=+@-]/.test(obj[k])?"'"+obj[k]:obj[k]);
       const range=db_().getSheetByName('Scores').getRange(existing+2,1,1,row.length);
       range.setNumberFormat('@');range.setValues([row]);
-    } else append_('Scores',obj); return {ok:true};
+    } else append_('Scores',obj);
+    if (data.status) setEventStatus_(obj.eventKey,data.status);
+    return {ok:true};
+  });
+}
+// Call inside locked_.
+function setEventStatus_(eventKey,status) {
+  if (!rows_('Events').length) appendAll_('Events',SEED_EVENTS);
+  const event=rows_('Events').find(e=>e.eventKey===eventKey);
+  if (event&&event.status!==status) upsert_('Events','eventKey',{...event,status});
+}
+function clearScore(data) {
+  requireScorer_();
+  const eventKey=text_(data.eventKey,80);
+  return locked_(()=>{
+    const sheet=db_().getSheetByName('Scores');
+    const index=sheet.getDataRange().getValues().findIndex((row,i)=>i>0&&row[0]===eventKey);
+    if (index<1) throw new Error('รายการนี้ยังไม่มีผลที่บันทึกไว้');
+    sheet.deleteRow(index+1);
+    setEventStatus_(eventKey,'scheduled');
+    return {ok:true};
   });
 }
 function publishNews(data) {

@@ -1,6 +1,6 @@
 const auth=require('../lib/auth.cjs');const {googleCall,competitionCall}=require('../lib/google.cjs');
 const competition=new Set(['registerTeam','getMyRegistrations','getTeamRegistrations','updateRegistrationStatus']);
-const allowed=new Set([...competition,'getManagementData','saveScore','publishNews','saveEvent','saveSport','updateNews','updateLineUser','updateCoordinator']);
+const allowed=new Set([...competition,'getManagementData','saveScore','clearScore','applyScorer','publishNews','saveEvent','saveSport','updateNews','updateLineUser','updateCoordinator']);
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({ok:false,error:'Method not allowed'});
  try{if(!auth.sameOrigin(req))return res.status(403).json({ok:false,error:'Invalid origin'})}catch{return res.status(503).json({ok:false,error:'ยังไม่ได้ตั้งค่า LINE Login'})}

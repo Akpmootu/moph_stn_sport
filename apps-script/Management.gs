@@ -109,13 +109,18 @@ function signedRequest_(envelope){
  try{
   if(request.method==='loginLineUser')return loginLineUser_(request.args[0]);
   if(request.method==='getLineUser')return lineUser_()||null;
-  requireAdmin_();
-  const methods={getManagementData,saveScore,publishNews,saveEvent,saveSport,updateNews,updateLineUser,updateCoordinator};
+  if(request.method==='applyScorer')return applyScorer_(request.args[0]);
+  if(['getManagementData','saveScore','clearScore'].includes(request.method))requireScorer_();else requireAdmin_();
+  const methods={getManagementData,saveScore,clearScore,publishNews,saveEvent,saveSport,updateNews,updateLineUser,updateCoordinator};
   if(!Object.prototype.hasOwnProperty.call(methods,request.method))throw new Error('Unsupported management operation');
   const result=methods[request.method](...request.args);
-  if(request.method!=='getManagementData')locked_(()=>audit_(request.method,String(request.args[0]?.id||request.args[0]?.eventKey||'content')));
+  if(request.method!=='getManagementData')locked_(()=>audit_(request.method,auditTarget_(request.method,request.args[0])));
   return result;
  }finally{lineActor_=null}
+}
+function auditTarget_(method,data){
+ const target=String(data?.id||data?.eventKey||'content');
+ return method==='saveScore'?`${target} | ${data.teamA} ${data.a}–${data.b} ${data.teamB}${data.status?' | '+data.status:''}`:target;
 }
 function consumeNonce_(request){
  const cache=CacheService.getScriptCache(),key='nonce:'+request.nonce;
@@ -245,14 +250,29 @@ function loginLineUser_(data){
  if(!data||data.id!==lineActor_)throw new Error('Identity mismatch');
  return locked_(()=>{
   const existing=lineUser_(),now=new Date().toISOString();
-  const user={id:lineActor_,lineName:text_(data.name,120),picture:text_(data.picture,1000,false),role:existing?.role||'viewer',status:existing?.status||'pending',created:existing?.created||now,updated:now};
+  const user={...existing,id:lineActor_,lineName:text_(data.name,120),picture:text_(data.picture,1000,false),role:existing?.role||'viewer',status:existing?.status||'pending',created:existing?.created||now,updated:now};
   upsert_('Users','id',user);return user;
  });
 }
-function getManagementData(){requireAdmin_();const user=lineActor_?lineUser_():{role:'owner',status:'active'};return {user,events:publicEvents_(),sports:rows_('Sports'),coordinators:rows_('CoordinatorLog'),users:user.role==='owner'?rows_('Users'):[],audit:user.role==='owner'?rows_('AuditLog').slice(-100).reverse():[]}}
+// A committee member asks to record results. The owner approves in updateLineUser; until then the account can do nothing.
+function applyScorer_(data){
+ if(!data||data.consent!==true)throw new Error('กรุณายินยอมให้เก็บข้อมูลเพื่อติดต่อกรรมการ');
+ const fields={fullName:text_(data.fullName,100),agency:text_(data.agency,120),phone:text_(data.phone,15)};
+ if(!/^[0-9+\- ]{9,15}$/.test(fields.phone)||fields.phone.replace(/\D/g,'').length<9)throw new Error('เบอร์โทรไม่ถูกต้อง');
+ return locked_(()=>{
+  const user=lineUser_();
+  if(!user)throw new Error('กรุณาเข้าสู่ระบบ LINE ใหม่อีกครั้ง');
+  if(user.status==='disabled')throw new Error('บัญชีนี้ถูกปิดการใช้งาน กรุณาติดต่อแอดมินหลัก');
+  if(!['viewer','scorer'].includes(user.role)||(user.role==='scorer'&&user.status==='active'))throw new Error('บัญชีนี้มีสิทธิ์อยู่แล้ว ไม่ต้องสมัครอีก');
+  widen_('Users');
+  const applied={...user,...fields,role:'scorer',status:'pending',updated:new Date().toISOString()};
+  upsert_('Users','id',applied);audit_('applyScorer',user.id);return applied;
+ });
+}
+function getManagementData(){requireScorer_();const user=lineActor_?lineUser_():{role:'owner',status:'active'};return {user,events:publicEvents_(),sports:rows_('Sports'),coordinators:user.role==='scorer'?[]:rows_('CoordinatorLog'),users:user.role==='owner'?rows_('Users'):[],audit:user.role==='owner'?rows_('AuditLog').slice(-100).reverse():[]}}
 function updateLineUser(data){
  requireOwner_();
- if(!data||!['owner','manager','viewer'].includes(data.role)||!['pending','active','disabled'].includes(data.status)||data.id===lineActor_)throw new Error('สิทธิ์ไม่ถูกต้อง หรือกำลังแก้บัญชีตัวเอง');
+ if(!data||!['owner','manager','scorer','viewer'].includes(data.role)||!['pending','active','disabled'].includes(data.status)||data.id===lineActor_)throw new Error('สิทธิ์ไม่ถูกต้อง หรือกำลังแก้บัญชีตัวเอง');
  return locked_(()=>{const user=rows_('Users').find(u=>u.id===data.id);if(!user)throw new Error('ไม่พบผู้ใช้');upsert_('Users','id',{...user,role:data.role,status:data.status,updated:new Date().toISOString()});return {ok:true}});
 }
 function saveEvent(data){
