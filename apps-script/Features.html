@@ -1697,3 +1697,262 @@ window.trLoadConfig=trLoadConfig;
 
 })();
 </script>
+
+<!-- ===== จดหมายข่าวหน้าเดียว ===== -->
+<style>
+.letter { display:grid; grid-template-columns:minmax(0,340px) minmax(0,1fr); grid-template-areas:'sports sports' 'edit page' 'tools page' '. page'; grid-template-rows:auto auto auto 1fr; gap:20px 36px; align-items:start; }
+.letter > .chips { grid-area:sports; margin:0; }
+.letter-edit { grid-area:edit; display:grid; gap:18px; }
+.letter-edit label, .letter-photo > span { display:block; font-weight:650; margin-bottom:6px; }
+.letter-edit select, .letter-edit input[type=text] { width:100%; min-height:48px; padding:10px 12px; border:1px solid #94a3b8; border-radius:8px; background:#fff; color:var(--ink); font:inherit; }
+.letter-hint { color:var(--muted); font-size:14px; margin-top:6px; }
+.letter-photo { display:flex; flex-wrap:wrap; gap:8px; }
+.letter-photo > span { flex:1 0 100%; margin:0; }
+.letter-photo input { position:absolute; width:1px; height:1px; opacity:0; }
+.letter-photo label { display:inline-flex; align-items:center; margin:0; cursor:pointer; }
+.letter-photo input:focus-visible + label { outline:3px solid var(--teal); outline-offset:2px; }
+.letter-photo .letter-hint { flex:1 0 100%; margin:0; }
+.letter-tools { grid-area:tools; display:flex; flex-wrap:wrap; gap:10px; }
+.letter .btn { min-height:48px; font-weight:650; }
+.letter-tools .btn { flex:1 1 140px; }
+.letter-tools [data-letter-save] { background:#272724; color:#fff; }
+.letter-page { grid-area:page; margin:0; }
+.letter-page canvas { display:block; width:100%; max-width:760px; height:auto; aspect-ratio:1240/1754; margin-inline:auto; background:#07090d; box-shadow:0 24px 60px -24px rgba(15,23,42,.55); }
+.letter-text { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.letter-links { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:16px 0; margin-bottom:12px; border-block:1px solid var(--border); }
+.letter-links .btn { min-height:44px; font-weight:650; }
+#letterPrint { display:none; }
+@media (max-width:830px) { .letter { grid-template-columns:minmax(0,1fr); grid-template-areas:'sports' 'page' 'tools' 'edit'; grid-template-rows:none; gap:16px; } }
+</style>
+<script>
+(function(){'use strict';
+const $=id=>document.getElementById(id),W=1240,H=1754,ART=900,WHITE='#ffffff',SOFT='rgba(255,255,255,.72)',FAINT='rgba(255,255,255,.56)',BASE=[7,9,13];
+const canvas=$('letterCanvas'),ctx=canvas.getContext('2d');
+let key='',sport='',photo=null,headline='',letter=null,drawing=0,timer,drawn='';
+const font=(size,weight=400)=>`${weight} ${size}px Prompt, "Noto Sans Thai", Tahoma, sans-serif`;
+const here=()=>location.hash.startsWith('#newsletter');
+const linear=hex=>[1,3,5].map(i=>Math.pow(parseInt(hex.slice(i,i+2),16)/255,2.2));
+const colour=(hex,fallback)=>/^#[a-f0-9]{6}$/i.test(hex||'')?hex:fallback;
+const load=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('โหลดภาพไม่สำเร็จ'));img.src=src});
+const cached=new Map(),asset=src=>{if(!cached.has(src))cached.set(src,load(src).catch(e=>{cached.delete(src);throw e}));return cached.get(src)};
+const short=name=>name.replace(/^คปสอ\.\s*/,'').replace(/^สสจ\.\s*\+\s*สสอ\./,'สสจ./');
+
+// ---- Light ----
+// Each picture holds three grey exposures: lit from the left, from the right and from behind.
+// Colouring the first two lights the same scene in the colours of the two teams. The winner's light is the stronger one.
+async function litArt(model){
+ const teams=model.lead?.teams||[],own=colour(model.sport.color,'#0d9488'),sides=[0,1].map(i=>colour(teams[i]?.color,own));
+ const power=[0,1].map(i=>teams[i]?.won?3:teams[1-i]?.won?1.7:2.4),id=['lit',model.sport.id,...sides,...power].join();
+ if(litArt.id===id)return litArt.canvas;
+ const img=await asset('/assets/cine-'+encodeURIComponent(model.sport.id)+'.webp'),out=document.createElement('canvas'),strip=document.createElement('canvas');
+ strip.width=out.width=W;strip.height=ART*3;out.height=ART;
+ const s=strip.getContext('2d',{willReadFrequently:true});s.drawImage(img,0,0);
+ const from=s.getImageData(0,0,W,ART*3).data,c=out.getContext('2d'),image=c.createImageData(W,ART),to=image.data,size=W*ART;
+ const energy=Float32Array.from({length:256},(_,v)=>-Math.log(1-Math.min((v/255)**2,.995))/1.6);
+ const film=Uint8ClampedArray.from({length:4096},(_,i)=>255*Math.pow(1-Math.exp(-.8*Math.pow(i/256,1.5)),1/2.2));
+ // A little white in each light keeps deep blues and reds from going black.
+ const [A,B]=sides.map((hex,i)=>linear(hex).map(v=>(v+.05)*power[i]*3.1));
+ for(let i=0;i<size;i++){
+  const a=energy[from[i*4]],b=energy[from[(i+size)*4]],w=energy[from[(i+size*2)*4]]*1.5;
+  // Fine grain, as on film; it also hides the steps between dark tones.
+  const grain=(Math.random()+Math.random()-1)*7;
+  for(let k=0;k<3;k++)to[i*4+k]=film[Math.min(4095,(a*A[k]+b*B[k]+w)*256|0)]+grain;
+  to[i*4+3]=255;
+ }
+ c.putImageData(image,0,0);litArt.id=id;litArt.canvas=out;return out;
+}
+function cover(source,sw,sh,h){const scale=Math.max(W/sw,h/sh),w=W/scale,hh=h/scale;ctx.drawImage(source,(sw-w)/2,(sh-hh)*.35,w,hh,0,0,W,h)}
+function fade(x0,y0,x1,y1,...stops){const g=ctx.createLinearGradient(x0,y0,x1,y1);stops.forEach(([at,c])=>g.addColorStop(at,c));return g}
+const base=alpha=>`rgba(${BASE},${alpha})`;
+const tint=(hex,alpha)=>hex+Math.round(alpha*255).toString(16).padStart(2,'0');
+
+// ---- Type ----
+function fit(text,size,weight,width,least=size*.62){
+ let s=size;for(ctx.font=font(s,weight);ctx.measureText(text).width>width&&s>least;ctx.font=font(s,weight))s-=1;
+ if(ctx.measureText(text).width<=width)return text;
+ const letters=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('th').segment(text)].map(p=>p.segment):[...text];
+ while(letters.length>1&&ctx.measureText(letters.join('')+'…').width>width)letters.pop();
+ return letters.join('')+'…';
+}
+function say(text,x,y,{size=30,weight=400,color=WHITE,align='left',width=0,least}={}){
+ ctx.textAlign=align;ctx.fillStyle=color;const shown=width?fit(text,size,weight,width,least):(ctx.font=font(size,weight),text);
+ ctx.fillText(shown,x,y);return ctx.measureText(shown).width;
+}
+// Breaks at spaces first; a single long phrase is broken between Thai words.
+function lines(text,width){
+ const words=text.split(/(\s+)/).flatMap(w=>ctx.measureText(w).width<=width?[w]:typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('th',{granularity:'word'}).segment(w)].map(p=>p.segment):[...w]);
+ const out=[''];for(const w of words){if(ctx.measureText(out.at(-1)+w).width>width&&out.at(-1).trim())out.push('');if(out.at(-1)||w.trim())out[out.length-1]+=w}
+ return out.map(l=>l.trim()).filter(Boolean);
+}
+function heading(text){
+ for(let size=88;;size-=4){ctx.font=font(size,700);const l=lines(text,W-140);if(l.length<=(size>72?1:2)||size<=48)return {size,list:l.slice(0,3)}}
+}
+
+// ---- Lower half ----
+const swatch=(hex,x,y,w,h)=>{ctx.fillStyle=colour(hex,'rgba(255,255,255,.35)');ctx.fillRect(x,y,w,h)};
+function group(rows){const by=new Map();for(const r of rows)by.set(r.category,(by.get(r.category)||[]).concat(r));return [...by]}
+// Blocks know their height at scale 1 and draw themselves at any scale.
+function resultBlock([category,rows]){
+ return {height:60+rows.length*50,draw(x,y,w,k){
+  say(category,x,y+30*k,{size:24*k,weight:600,color:FAINT,width:w});y+=46*k;
+  for(const row of rows){
+   const mid=x+w/2,gap=Math.max(62*k,(ctx.font=font(32*k,700),ctx.measureText(row.teams.map(t=>t.score).join(' – ')).width/2+16*k)),base=y+34*k,score=row.teams.map(t=>t.score).join(' – ');
+   say(score,mid,base,{size:32*k,weight:700,align:'center'});
+   row.teams.forEach((t,i)=>{const at=i?x+w:x,room=w/2-gap-18*k;swatch(t.color,i?x+w-6*k:x,y+10*k,6*k,28*k);say(short(t.name),i?at-18*k:at+18*k,base,{size:29*k,weight:t.won?700:400,color:row.teams[1-i].won?SOFT:WHITE,align:i?'right':'left',width:room})});
+   y+=50*k;
+  }
+ }};
+}
+function nextBlock(row,timed){
+ return {height:row.teams?74:60,draw(x,y,w,k){
+  const left=timed?112*k:0;
+  if(timed)say(row.live?'สด':row.time||'รอเวลา',x,y+33*k,{size:(row.time||row.live?31:22)*k,weight:700,color:row.live?'#ffb4a8':WHITE});
+  if(!row.teams)return say(row.label,x+left,y+33*k,{size:30*k,weight:600,width:w-left});
+  const names=row.teams.map(t=>short(t.name)).join('  พบ  ');
+  swatch(row.teams[0].color,x+left,y+8*k,6*k,16*k);swatch(row.teams[1].color,x+left,y+24*k,6*k,16*k);
+  say(names,x+left+20*k,y+33*k,{size:30*k,weight:600,width:w-left-20*k,least:17});
+  say([row.category,row.round].filter(Boolean).join(' • '),x+left+20*k,y+62*k,{size:22*k,color:FAINT,width:w-left-20*k});
+ }};
+}
+const honourBlock=h=>({height:h.third?178:140,draw(x,y,w,k){
+ say(h.category,x,y+30*k,{size:24*k,weight:600,color:FAINT,width:w});
+ say(short(h.champion),x,y+80*k,{size:44*k,weight:700,width:w*.72});say('ชนะเลิศ',x+w,y+78*k,{size:26*k,weight:600,color:'#ffd98a',align:'right'});
+ for(const [i,[name,place]] of [[h.runnerUp,'รองชนะเลิศ'],[h.third,'อันดับ 3']].filter(([n])=>n).entries()){say(short(name),x,y+(118+i*38)*k,{size:28*k,color:SOFT,width:w*.68});say(place,x+w,y+(118+i*38)*k,{size:24*k,color:FAINT,align:'right'})}
+}});
+const factBlock=text=>({height:92,draw(x,y,w,k){ctx.font=font(30*k);let at=y+32*k;for(const l of lines(text,w).slice(0,2)){say(l,x,at,{size:30*k,color:SOFT});at+=42*k}}});
+function sections(l){
+ const out=[],pair=rows=>rows.filter(r=>r.teams?.some(t=>!t.waiting)||!r.teams);
+ if(l.results.length)out.push({title:'ผลคู่อื่นวันเดียวกัน',note:l.waiting?`อีก ${l.waiting} คู่รอผล`:'',rows:l.results,most:9,more:n=>`และอีก ${n} คู่ ดูครบที่เว็บไซต์`,blocks:rows=>group(rows).map(resultBlock)});
+ if(l.next){
+  const rows=l.next.rows,timed=rows.some(r=>r.live||r.time&&!r.shared),wide=!l.results.length&&!l.honours.length;
+  const known=rows.length>8?pair(rows):rows;
+  out.push({title:'แมตช์ถัดไป',strong:true,note:[l.next.day,timed?'':rows[0].time?`เริ่ม ${rows[0].time} น.`:'รอประกาศเวลา',l.next.venue].filter(Boolean).join(' • ').replace('รอประกาศเวลา • รอประกาศสถานที่','รอประกาศเวลาและสถานที่'),rows:known,total:rows.length,tail:!timed&&rows[0].time?'เวลารายคู่จะแจ้งให้ทราบอีกครั้ง':'',most:wide?12:8,more:n=>`และอีก ${n} คู่ ดูครบที่เว็บไซต์`,blocks:list=>list.map(r=>nextBlock(r,timed))});
+ }else if(l.honours.length)out.push({title:'ทำเนียบผู้ชนะ',strong:true,note:l.finished?'แข่งครบทุกคู่แล้ว':'',rows:l.honours,most:3,more:()=>'',blocks:rows=>rows.map(honourBlock)});
+ else if(l.finished)out.push({title:'แข่งครบแล้ว',strong:true,note:'ขอบคุณนักกีฬา ทีมงาน และกองเชียร์ทุกคน',rows:[],most:0,more:()=>'',blocks:()=>[]});
+ if(!out.length&&l.facts.length)out.push({title:'รู้ก่อนแข่ง',note:'',rows:l.facts,most:4,more:()=>'',blocks:rows=>rows.map(factBlock)});
+ return out.map(s=>{const shown=s.rows.slice(0,s.most),left=(s.total??s.rows.length)-shown.length;return {...s,blocks:s.blocks(shown),more:[left>0?s.more(left):'',s.tail].filter(Boolean).join(' • ')}});
+}
+// Splits blocks into columns of near-equal height without changing their order.
+function columns(blocks,count){
+ const total=blocks.reduce((n,b)=>n+b.height,0),out=Array.from({length:count},()=>[]);let used=0;
+ for(const b of blocks){out[Math.min(count-1,Math.floor((used+b.height/2)/total*count))].push(b);used+=b.height}
+ return out;
+}
+function layout(l){
+ const list=sections(l),single=list.length===1,parts=list.map(s=>({...s,cols:columns(s.blocks,single&&s.blocks.length>3?2:1)}));
+ for(const s of parts)s.tall=Math.max(...s.cols.map(c=>c.reduce((n,b)=>n+b.height,0)))+(s.more?44:0);
+ const tall=Math.max(0,...parts.map(s=>s.tall));
+ return {parts,tall,head:parts.some(s=>s.note)?112:70};
+}
+
+// ---- Page ----
+async function draw(){
+ const id=++drawing;
+ letter=window.Satun.newsletter(sport,key);if(!letter)return;
+ const l=letter,title=headline.trim()||l.headline,teams=l.lead?.teams,scored=teams?.[0].score!==undefined;
+ await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 30px Prompt','กีฬา Aa 0'))).catch(()=>{});
+ const [art,logo]=await Promise.all([photo||litArt(l).catch(()=>null),asset('/assets/logo.webp').catch(()=>null)]);
+ if(id!==drawing)return;
+ const own=colour(l.sport.color,'#0d9488'),sides=[0,1].map(i=>colour(teams?.[i]?.color,own)),plan=layout(l);
+ canvas.width=W*2;canvas.height=H*2;ctx.setTransform(2,0,0,2,0,0);ctx.textBaseline='alphabetic';ctx.imageSmoothingQuality='high';
+ ctx.fillStyle=base(1);ctx.fillRect(0,0,W,H);
+ // The picture grows when there is little to list, so the page is never left half empty.
+ const head=heading(title||l.sport.name),textTop=(teams?168:20)+(l.lead?50:0)+head.list.length*head.size*1.24,foot=104;
+ const least=plan.parts.length?plan.head+plan.tall*1.12+70:0,heroEnd=Math.max(860,Math.min(1330,H-foot-least)),nameTop=heroEnd-textTop,artH=Math.max(ART*.86,nameTop+210);
+ if(art){
+  cover(art,art.width,art.height,artH);
+  if(photo){
+   ctx.globalCompositeOperation='soft-light';ctx.fillStyle=fade(0,0,W,0,[0,tint(sides[0],.75)],[.5,'rgba(20,24,34,.35)'],[1,tint(sides[1],.75)]);ctx.fillRect(0,0,W,artH);
+   ctx.globalCompositeOperation='multiply';ctx.fillStyle='rgb(206,210,220)';ctx.fillRect(0,0,W,artH);ctx.globalCompositeOperation='source-over';
+  }
+ }
+ ctx.fillStyle=fade(0,0,0,230,[0,base(.82)],[1,base(0)]);ctx.fillRect(0,0,W,230);
+ const vignette=ctx.createRadialGradient(W/2,artH*.46,W*.34,W/2,artH*.46,W*.86);vignette.addColorStop(0,base(0));vignette.addColorStop(1,base(.72));ctx.fillStyle=vignette;ctx.fillRect(0,0,W,artH);
+ ctx.fillStyle=fade(0,nameTop-220,0,artH,[0,base(0)],[.5,base(.72)],[1,base(1)]);ctx.fillRect(0,nameTop-220,W,artH-nameTop+221);
+ // The floor light carries on down the page.
+ for(const [x,hex] of [[0,sides[0]],[W,sides[1]]]){const g=ctx.createRadialGradient(x,heroEnd-40,0,x,heroEnd-40,620);g.addColorStop(0,tint(hex,.2));g.addColorStop(1,tint(hex,0));ctx.fillStyle=g;ctx.fillRect(0,heroEnd-660,W,1240)}
+
+ if(logo)ctx.drawImage(logo,62,40,88,88*logo.height/logo.width);
+ say('กีฬา สา’สุข สตูล 2570',168,82,{size:32,weight:700});say('จดหมายข่าว',168,118,{size:26,color:SOFT});
+ say(l.sport.name,W-66,82,{size:32,weight:700,align:'right'});if(l.lead)say(l.lead.day,W-66,118,{size:26,color:SOFT,align:'right'});
+
+ const scale=Math.max(1,artH/ART),middle=photo?nameTop+88:400*scale-Math.max(0,ART-artH)*.35;
+ if(teams){
+  const text=scored?teams.map(t=>t.score).join('\u2009–\u2009'):l.lead.live?'กำลังแข่ง':'พบ',room=photo?320:500*scale,size=photo?120:scored?230:150;
+  if(!photo){const g=ctx.createRadialGradient(W/2,middle,0,W/2,middle,330*scale);g.addColorStop(0,base(.62));g.addColorStop(.6,base(.34));g.addColorStop(1,base(0));ctx.fillStyle=g;ctx.fillRect(0,0,W,artH)}
+  ctx.shadowColor='rgba(0,0,0,.6)';ctx.shadowBlur=40;fit(text,size,700,room,50);const box=ctx.measureText(text);
+  ctx.textAlign='center';ctx.fillStyle=WHITE;ctx.fillText(text,W/2,middle+(box.actualBoundingBoxAscent-box.actualBoundingBoxDescent)/2);ctx.shadowBlur=0;
+  if(!scored&&!l.lead.live)say(l.lead.time&&!l.lead.shared?l.lead.time+' น.':'',W/2,middle+130*(photo?.8:1),{size:44,weight:600,align:'center'});
+  teams.forEach((t,i)=>{
+   const x=i?W-70:70,align=i?'right':'left',width=photo?360:520;
+   swatch(t.color,i?x-76:x,nameTop,76,10);
+   say(t.name,x,nameTop+66,{size:48,weight:t.won?700:600,color:t.won||!teams[1-i].won?WHITE:SOFT,align,width,least:32});
+   say([t.team,t.won?'ชนะ':''].filter(Boolean).join(' • '),x,nameTop+106,{size:28,weight:t.won?600:400,color:t.won?WHITE:SOFT,align,width});
+  });
+ }
+ let y=nameTop+(teams?168:20);
+ if(l.lead){y+=30;say([l.lead.category,l.lead.round,l.lead.no?'คู่ที่ '+l.lead.no:'',l.kind==='preview'?l.lead.venue:''].filter(Boolean).join(' • '),70,y,{size:30,weight:600,color:SOFT,width:W-140});y+=20}
+ for(const line of head.list){y+=head.size*1.16;say(line,70,y,{size:head.size,weight:700});y+=head.size*.08}
+
+ // Lower half
+ const top=heroEnd+64,room=H-foot-top-plan.head,both=plan.parts.length===2,mid=60;
+ plan.parts.forEach((s,i)=>{
+  // A short list is set larger than a long one beside it.
+  const width=both?(W-140-mid)/2:W-140,x=70+i*(width+mid),k=Math.max(.8,Math.min(1.45,room/Math.max(1,s.tall)));
+  ctx.fillStyle=s.strong?WHITE:'rgba(255,255,255,.3)';ctx.fillRect(x,top-14,width,s.strong?3:1);
+  say(s.title,x,top+38,{size:40,weight:700,width});if(s.note)say(s.note,x,top+78,{size:26,weight:s.strong?600:400,color:s.strong?WHITE:SOFT,width,least:19});
+  const cw=(width-(s.cols.length-1)*mid)/s.cols.length;let end=0;
+  s.cols.forEach((blocks,c)=>{let at=top+plan.head;for(const b of blocks){b.draw(x+c*(cw+mid),at,cw,k);at+=b.height*k}end=Math.max(end,at)});
+  if(s.more)say(s.more,x,end+28*k,{size:24*k,color:SOFT,width});
+ });
+
+ ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(70,H-84,W-140,1);
+ say('ดูผลและตารางแข่งทั้งหมดที่ '+location.host,70,H-42,{size:26,weight:600});
+ say('ข้อมูล ณ '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})+' น.',W-70,H-42,{size:24,color:SOFT,align:'right'});
+ canvas.setAttribute('aria-label',`จดหมายข่าว${l.sport.name}: ${title}`);
+ $('letterText').textContent=[title,l.lead?.day,teams?.map(t=>t.name+(t.score===undefined?'':' '+t.score)).join(' พบ '),...plan.parts.flatMap(s=>[s.title,s.note,...s.rows.map(r=>r.teams?r.teams.map(t=>t.name+(t.score===undefined?'':' '+t.score)).join(' พบ '):r.label||r.champion||r)])].filter(Boolean).join(' • ');
+ document.querySelectorAll('.letter-tools button').forEach(b=>b.disabled=false);
+}
+
+// ---- Controls ----
+const esc=v=>window.Satun.escapeHTML(v);
+function refresh(){
+ if(!here()||!window.Satun.sports.length)return;
+ if(sport!==window.Satun.letterSport){sport=window.Satun.letterSport;key='';headline='';photo=null;$('letterHeadline').value='';$('letterPhotoClear').hidden=true}
+ let l=window.Satun.newsletter(sport,key);if(!l)return;
+ if(key&&l.lead?.key!==key)key='';
+ const state=JSON.stringify([sport,l]);if(state===drawn)return;drawn=state;
+ $('letterSports').innerHTML=window.Satun.sports.map(s=>`<button type="button" data-letter="${esc(s.id)}" aria-pressed="${s.id===sport}"><span aria-hidden="true">${esc(s.icon)}</span> ${esc(s.name)}</button>`).join('');
+ const on=$('letterSports').querySelector('[aria-pressed="true"]');$('letterSports').scrollLeft=on.offsetLeft-($('letterSports').clientWidth-on.offsetWidth)/2;
+ $('letterMatch').innerHTML=l.choices.map(g=>`<optgroup label="${esc(g.title)}">${g.items.map(i=>`<option value="${esc(i.key)}"${i.key===l.lead?.key?' selected':''}>${esc(i.label)}</option>`).join('')}</optgroup>`).join('')||'<option>ยังไม่มีคู่แข่งขัน</option>';
+ $('letterMatch').disabled=!l.choices.length;$('letterHeadline').placeholder=l.headline;
+ paint();
+}
+const paint=()=>draw().catch(e=>window.Satun.toast('สร้างจดหมายข่าวไม่สำเร็จ: '+e.message));
+const file=async()=>{
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));if(!blob)throw Error('สร้างภาพไม่สำเร็จ');
+ return new File([blob],`satun-newsletter-${letter.lead?.key||sport}.jpg`.replace(/[^\w.-]/g,'-'),{type:'image/jpeg'});
+};
+async function use(button,work){button.disabled=true;try{await work(await file())}catch(e){if(e?.name!=='AbortError')window.Satun.toast('ไม่สำเร็จ: '+e.message)}finally{button.disabled=false}}
+function keep(f){const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);window.Satun.toast('บันทึกภาพจดหมายข่าวแล้ว')}
+const canShare=()=>{try{return navigator.canShare?.({files:[new File([''],'a.jpg',{type:'image/jpeg'})]})}catch{return false}};
+document.querySelector('[data-letter-share]').hidden=!canShare();
+document.querySelector('[data-letter-share]').onclick=e=>use(e.currentTarget,f=>navigator.share({files:[f],title:letter.headline}));
+document.querySelector('[data-letter-save]').onclick=e=>use(e.currentTarget,async f=>keep(f));
+document.querySelector('[data-letter-print]').onclick=e=>use(e.currentTarget,async f=>{
+ const url=URL.createObjectURL(f),img=await load(url),box=$('letterPrint'),style=document.createElement('style');
+ style.textContent='@media print{@page{size:A4;margin:0}html,body{margin:0!important;background:#fff!important}body>*:not(#letterPrint){display:none!important}#letterPrint{display:block!important}#letterPrint img{display:block;width:210mm;height:296.5mm;object-fit:contain}}';
+ box.replaceChildren(img);document.body.append(box);document.head.append(style);
+ window.addEventListener('afterprint',()=>{style.remove();box.replaceChildren();URL.revokeObjectURL(url)},{once:true});window.print();
+});
+$('letterMatch').onchange=e=>{key=e.target.value;headline='';$('letterHeadline').value='';refresh()};
+$('letterHeadline').oninput=e=>{headline=e.target.value;clearTimeout(timer);timer=setTimeout(paint,250)};
+$('letterPhoto').onchange=async e=>{
+ const chosen=e.target.files[0];e.target.value='';if(!chosen)return;
+ const url=URL.createObjectURL(chosen);
+ try{photo=await load(url);$('letterPhotoClear').hidden=false;paint()}catch{window.Satun.toast('เปิดรูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG')}finally{URL.revokeObjectURL(url)}
+};
+$('letterPhotoClear').onclick=()=>{photo=null;$('letterPhotoClear').hidden=true;paint();$('letterPhoto').focus()};
+window.addEventListener('satun:data',refresh);window.addEventListener('satun:route',refresh);
+})();
+</script>
