@@ -867,15 +867,14 @@ if(here())load();
 /* ---- รายชื่อนักกีฬา ---- */
 #view-team-reg .tr-player-row {
   display: grid;
-  grid-template-columns: 2fr 1.4fr auto;
-  gap: 10px; align-items: end; padding: 12px 0;
-  border-bottom: 1px solid var(--tr-line);
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 10px; align-items: end; padding: 6px 0;
 }
 #view-team-reg .tr-player-row label { display: grid; gap: 5px; font-size:.88rem; font-weight:600; color:var(--tr-ink); }
 #view-team-reg .tr-player-row input {
   background: var(--tr-white); border: 1px solid #94a3b8;
   border-radius: 5px; padding: 10px 11px; font: inherit;
-  font-size:.93rem; color: var(--tr-ink); min-height: 44px; width:100%;
+  font-size:1rem; color: var(--tr-ink); min-height: 48px; width:100%;
 }
 #view-team-reg .tr-player-row input:focus { outline: 2px solid var(--tr-teal); outline-offset:1px; }
 #view-team-reg .tr-player-row .tr-btn-remove {
@@ -895,7 +894,7 @@ if(here())load();
 #view-team-reg .tr-contact-row input {
   background: var(--tr-white); border: 1px solid #94a3b8;
   border-radius:5px; padding:10px 11px; font:inherit;
-  font-size:.93rem; color:var(--tr-ink); min-height:44px; width:100%;
+  font-size:1rem; color:var(--tr-ink); min-height:44px; width:100%;
 }
 #view-team-reg .tr-contact-row input:focus { outline:2px solid var(--tr-teal); outline-offset:1px; }
 
@@ -967,6 +966,10 @@ if(here())load();
   border-top: 3px solid var(--tr-teal); border-radius:7px;
   padding: clamp(18px,3vw,36px); max-width:800px;
 }
+#view-team-reg #trReceiptPane, #view-team-reg #trRegPane { scroll-margin-top: 90px; }
+#view-team-reg .tr-player-row input, #view-team-reg .tr-contact-row input { font-weight: 400; }
+#view-team-reg .tr-tab-badge[hidden] { display: none; }
+#view-team-reg .tr-receipt-names { margin: 0 0 16px; padding-left: 26px; line-height: 1.9; }
 #view-team-reg .tr-receipt h3 { color: var(--tr-teal-dk); font-size:1.3rem; margin:0 0 6px; }
 #view-team-reg .tr-receipt code {
   font-family: "Prompt",sans-serif; font-size:.85rem;
@@ -1057,15 +1060,15 @@ if(here())load();
   }
   #view-team-reg .tr-step-index { position:static; padding:0; }
   #view-team-reg .tr-step-list {
-    grid-template-columns: repeat(4,minmax(0,1fr)); gap:3px;
+    grid-template-columns: repeat(3,minmax(0,1fr)); gap:3px;
   }
   #view-team-reg .tr-step-list button {
     display:grid; justify-items:start; align-content:start;
     gap:1px; height:100%; padding:5px; font-size:.7rem; line-height:1.3;
   }
   #view-team-reg .tr-choice-grid { grid-template-columns:minmax(0,1fr); }
-  #view-team-reg .tr-player-row { grid-template-columns: 1fr auto; }
-  #view-team-reg .tr-player-row label:last-of-type { grid-column:1; }
+  #view-team-reg #trSportGrid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  #view-team-reg #trSportGrid .tr-choice { flex-direction:column; align-items:flex-start; gap:4px; padding:12px; }
   #view-team-reg .tr-contact-row { grid-template-columns: minmax(0,1fr); }
   #view-team-reg .tr-actions .tr-btn { flex:1 1 auto; }
 }
@@ -1092,7 +1095,7 @@ const TR = {
     tab: 'form',         // 'form' | 'status' | 'list'
     team: '',            // facultyColor id ที่เลือก
     sport: '',           // sportId ที่เลือก
-    step: 0,             // 0=เลือกทีม 1=เลือกกีฬา 2=กรอกข้อมูล 3=ตรวจสอบ
+    step: 0,             // 0=เลือกทีม 1=เลือกกีฬา 2=ใส่ชื่อและส่ง
   },
 
   form: {
@@ -1124,13 +1127,13 @@ function teamColor(id){
 /* ---- error code → ข้อความและพฤติกรรม ---- */
 function trErrorUI(code, message){
   const map = {
-    INVALID_INPUT:        {msg: message || 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบและแก้ไขก่อนส่งอีกครั้ง', retry: false, lockForm: false},
-    QUOTA_FULL:           {msg: 'ทีมนี้สมัครครบจำนวนแล้ว ไม่สามารถส่งใบสมัครได้', retry: false, lockForm: true},
-    REQUEST_ID_CONFLICT:  {msg: 'ข้อมูลไม่ตรงกับที่เคยส่ง กรุณาตรวจสอบ ไม่สามารถแก้ไขใบสมัครที่ส่งแล้วได้', retry: false, lockForm: false},
-    REGISTRATION_CLOSED:  {msg: 'ปิดรับสมัครประเภทนี้แล้ว', retry: false, lockForm: true},
-    SERVICE_BUSY:         {msg: 'ระบบไม่ว่างชั่วคราว ข้อมูลยังอยู่ กรุณากด "ลองส่งอีกครั้ง"', retry: true, lockForm: false},
+    INVALID_INPUT:        {msg: message || 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบและแก้ไขก่อนส่งอีกครั้ง', retry: false},
+    QUOTA_FULL:           {msg: 'ทีมนี้ส่งกีฬานี้ครบจำนวนแล้ว เลือกกีฬาอื่นหรือติดต่อผู้จัด', retry: false},
+    REQUEST_ID_CONFLICT:  {msg: 'ข้อมูลไม่ตรงกับที่เคยส่ง กรุณาตรวจสอบ ไม่สามารถแก้ไขใบสมัครที่ส่งแล้วได้', retry: false},
+    REGISTRATION_CLOSED:  {msg: 'ปิดรับสมัครกีฬานี้แล้ว', retry: false},
+    SERVICE_BUSY:         {msg: 'ระบบไม่ว่างชั่วคราว ข้อมูลยังอยู่ กรุณากด "ลองส่งอีกครั้ง"', retry: true},
   };
-  return map[code] || {msg: message || 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง', retry: true, lockForm: false};
+  return map[code] || {msg: message || 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง', retry: true};
 }
 
 /* ---- โหลด getCompetitionConfig ---- */
@@ -1187,7 +1190,7 @@ function trRenderConfigState(){
   }
   if(TR.configEmpty){
     el.hidden = false; el.className='tr-notice warn';
-    el.innerHTML = '<span>ℹ️</span><span><strong>ยังไม่เปิดรับรายชื่อนักกีฬา</strong><br>ตอนนี้แจ้งผู้รับผิดชอบทีมไว้ก่อนได้ และติดตามประกาศในหน้าข่าว<br><button type="button" class="tr-btn tr-btn-primary" style="margin-top:10px" data-route="register">แจ้งผู้รับผิดชอบทีม</button></span>';
+    el.innerHTML = '<span>ℹ️</span><span><strong>ยังไม่เปิดรับรายชื่อผู้เข้าแข่งขัน</strong><br>ตอนนี้แจ้งผู้รับผิดชอบทีมไว้ก่อนได้ และติดตามประกาศในหน้าข่าว<br><button type="button" class="tr-btn tr-btn-primary" style="margin-top:10px" data-route="register">แจ้งผู้รับผิดชอบทีม</button></span>';
     return;
   }
   el.hidden = true;
@@ -1196,28 +1199,26 @@ function trRenderConfigState(){
 /* ---- Tab switching ---- */
 function trSwitchTab(tab){
   TR.sel.tab = tab;
-  ['form','status','list'].forEach(t=>{
+  ['form','list'].forEach(t=>{
     $('trTab-'+t)?.setAttribute('aria-selected', String(t===tab));
     $('trPane-'+t)?.toggleAttribute('hidden', t!==tab);
   });
-  if(tab==='status') trLoadMyRegistrations();
   if(tab==='list') trLoadPublicTeams();
 }
 
 /* ---- Render wizard step index ---- */
 function trUpdateStepIndex(step){
-  const labels = ['เลือกทีมสี','เลือกกีฬา','ข้อมูลทีม','ตรวจสอบ'];
-  labels.forEach((label,i)=>{
+  [0,1,2].forEach(i=>{
     const btn = $('trStep-'+i);
     if(!btn) return;
-    btn.disabled = TR.locked || (i>0 && !TR.sel.team) || (i>1 && !TR.sel.sport) || (i>2 && !TR.form.requestId);
+    btn.disabled = TR.locked || (i>0 && !TR.sel.team) || (i>1 && !TR.sel.sport);
     if(i===step) btn.setAttribute('aria-current','step'); else btn.removeAttribute('aria-current');
   });
 }
 
 function trShowStep(step, scroll=true){
   TR.sel.step = step;
-  ['trStepTeam','trStepSport','trStepPlayers','trStepSummary'].forEach((id,i)=>{
+  ['trStepTeam','trStepSport','trStepPlayers'].forEach((id,i)=>{
     $(id)?.toggleAttribute('hidden', i!==step);
   });
   trUpdateStepIndex(step);
@@ -1262,6 +1263,8 @@ function hexLuminance(hex){
 function trRenderSportStep(){
   const grid = $('trSportGrid');
   if(!grid) return;
+  const context=$('trSportContext');
+  if(context) context.textContent=TR.sel.team?`ทีม${teamColor(TR.sel.team).name} ${teamColor(TR.sel.team).agency||''}`:'';
   if(!TR.config){
     grid.innerHTML='<div class="tr-skeleton" style="height:100px"></div>';
     return;
@@ -1277,8 +1280,8 @@ function trRenderSportStep(){
       ${closed?'disabled':''}>
       <span class="tr-sport-icon">${sport_icon}</span>
       <span>
-        <strong>${trEsc(s.sportName)} — ${trEsc(s.type)}</strong>
-        <small>${closed?'ปิดรับสมัคร':'ทีมสูงสุด '+s.quota+' ทีมต่อสี'+(s.fee>0?' · '+s.fee+' '+feeUnit(s.sportId):' · ฟรี')}</small>
+        <strong>${trEsc(s.sportName)} ${trEsc(s.type)}</strong>
+        <small>${closed?'ปิดรับสมัคร':s.fee>0?s.fee+' '+feeUnit(s.sportId):'ไม่มีค่าใช้จ่าย'}</small>
       </span>
     </button>`;
   }).join('');
@@ -1293,7 +1296,7 @@ function feeUnit(sportId){
 function sportIcon(sportId){
   const icons = {
     basketball:'🏀', futsal:'⚽', badminton:'🏸',
-    esport:'🎮', volleyball:'🏐', esport_rov:'🎮',
+    esport:'🎮', volleyball:'🏐', esport_rov:'🎮', petanque:'🎯',
     'basketball-m':'🏀','basketball-f':'🏀',
     'futsal-m':'⚽','futsal-f':'⚽',
     'badminton-m':'🏸','badminton-f':'🏸',
@@ -1308,10 +1311,9 @@ function sportIcon(sportId){
 function trRenderPlayersStep(){
   const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
   const h2 = $('trPlayersTitle');
-  if(h2 && sport) h2.textContent = sport.sportName+' — '+sport.type;
+  if(h2 && sport) h2.textContent = `ใครลงแข่ง${sport.sportName} ${sport.type}`;
   const hint = $('trPlayersHint');
-  if(hint && sport) hint.textContent =
-    `กรอกรายชื่อนักกีฬา ${sport.minPlayers}–${sport.maxPlayers} คน ต้องมีอย่างน้อย ${sport.minPlayers} คนจึงส่งได้`;
+  if(hint && sport) hint.textContent = `ทีม${teamColor(TR.sel.team).name} ใส่ชื่อทีละคน หรือวางรายชื่อหลายบรรทัดได้เลย`;
   trSyncAddPlayerBtn();
 }
 
@@ -1319,27 +1321,45 @@ function trPlayerRows(){
   return [...document.querySelectorAll('#trPlayerRows .tr-player-row')]
     .map(row=>({
       name: row.querySelector('.tr-player-name')?.value?.trim()||'',
-      position: row.querySelector('.tr-player-position')?.value?.trim()||'',
+      position: '', // ระบบหลังบ้านยังมีช่องนี้ แต่ฟอร์มไม่ถามแล้ว
     }));
 }
 
-function trAddPlayerRow(name='',position=''){
-  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
-  const max = sport?.maxPlayers || 15;
+function trMaxPlayers(){
+  return TR.config?.sports.find(s=>s.sportId===TR.sel.sport)?.maxPlayers || 15;
+}
+
+function trAddPlayerRow(name=''){
   const rows = $('trPlayerRows');
-  if(!rows || rows.children.length >= max) return;
-  const idx = rows.children.length+1;
+  if(!rows || rows.children.length >= trMaxPlayers()) return null;
   const div = document.createElement('div');
   div.className='tr-player-row';
-  div.innerHTML=`<label>ชื่อ–นามสกุล นักกีฬาคนที่ ${idx}
-      <input class="tr-player-name" placeholder="ชื่อ นามสกุล" required maxlength="100" autocomplete="off" value="${trEsc(name)}">
+  div.innerHTML=`<label><span class="tr-player-no"></span>
+      <input class="tr-player-name" placeholder="ชื่อ นามสกุล" maxlength="100" autocomplete="off" enterkeyhint="next">
     </label>
-    <label>ตำแหน่ง/หน่วยงาน
-      <input class="tr-player-position" placeholder="ตำแหน่งหรือหน่วยงาน" maxlength="80" autocomplete="off" value="${trEsc(position)}">
-    </label>
-    <button type="button" class="tr-btn-remove" aria-label="ลบนักกีฬาคนที่ ${idx}">ลบ</button>`;
+    <button type="button" class="tr-btn-remove">ลบ</button>`;
+  const input = div.querySelector('.tr-player-name');
+  input.value = name;
   rows.appendChild(div);
   trSyncAddPlayerBtn();
+  return input;
+}
+
+/* วางรายชื่อหลายบรรทัดจาก LINE, Word หรือ Excel แล้วแยกเป็นคนละแถว */
+function trPastePlayers(target, text){
+  const names = text.split(/[\r\n]+/).map(line=>line.replace(/^\s*\d+\s*[.)\-:]?\s*/,'').replace(/\s+/g,' ').trim().slice(0,100)).filter(Boolean);
+  if(names.length<2) return false;
+  const empty = [...document.querySelectorAll('#trPlayerRows .tr-player-row')].map(row=>row.querySelector('.tr-player-name')).filter(input=>!input.value.trim());
+  if(empty.includes(target)) empty.unshift(...empty.splice(empty.indexOf(target),1));
+  let left = 0;
+  names.forEach(name=>{
+    const input = empty.shift();
+    if(input) input.value = name;
+    else if(!trAddPlayerRow(name)) left++;
+  });
+  TR.form.requestId = null;
+  if(left) trShowError(`ส่งได้ครั้งละไม่เกิน ${trMaxPlayers()} คน เหลืออีก ${left} คน ให้ส่งเพิ่มอีกครั้งหลังส่งชุดนี้`);
+  return true;
 }
 
 function trSyncAddPlayerBtn(){
@@ -1353,35 +1373,12 @@ function trSyncAddPlayerBtn(){
   document.querySelectorAll('#trPlayerRows .tr-btn-remove')
     .forEach(b=>b.disabled = TR.locked || count<=min);
   const counter = $('trPlayerCounter');
-  if(counter) counter.textContent = `${count}/${max} คน (ขั้นต่ำ ${min} คน)`;
-}
-
-/* ---- Render step 3: สรุปและยืนยัน ---- */
-function trRenderSummary(){
-  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
-  const satunData = window._satunPublicData;
-  const teamData = (satunData?.teams||[]).find(t=>t.id===TR.sel.team);
-  const players = trPlayerRows();
-  const teamName = $('trTeamName')?.value?.trim()||'';
-  const phone = $('trPhone')?.value?.trim()||'';
-
-  const el = $('trSummaryContent');
-  if(!el) return;
-  el.innerHTML = `
-    <ul class="tr-summary-list">
-      <li><span>ทีม</span><span>${trEsc(teamData?.name||TR.sel.team)}</span></li>
-      <li><span>กีฬา</span><span>${trEsc(sport?.sportName||'')} — ${trEsc(sport?.type||'')}</span></li>
-      <li><span>ชื่อทีม</span><span>${trEsc(teamName)}</span></li>
-      <li><span>เบอร์ติดต่อ</span><span>${trEsc(phone)}</span></li>
-      <li><span>จำนวนนักกีฬา</span><span>${players.length} คน</span></li>
-      ${sport?.fee>0?`<li><span>ค่าดำเนินการ</span><span>${sport.fee} ${feeUnit(sport.sportId)}</span></li>`:''}
-    </ul>
-    <details>
-      <summary style="cursor:pointer;color:var(--tr-muted);font-size:.88rem">รายชื่อนักกีฬา (${players.length} คน)</summary>
-      <ol style="margin:8px 0 0 18px;font-size:.88rem;color:var(--tr-muted)">
-        ${players.map(p=>`<li>${trEsc(p.name)}${p.position?' — '+trEsc(p.position):''}</li>`).join('')}
-      </ol>
-    </details>`;
+  if(counter) counter.textContent = min>1 ? `ต้องมีอย่างน้อย ${min} คน ไม่เกิน ${max} คน` : `ส่งได้ครั้งละไม่เกิน ${max} คน`;
+  document.querySelectorAll('#trPlayerRows .tr-player-row').forEach((row,i)=>{
+    const label = row.querySelector('.tr-player-no');
+    if(label) label.textContent = `คนที่ ${i+1}`;
+    row.querySelector('.tr-btn-remove')?.setAttribute?.('aria-label', `ลบคนที่ ${i+1}`);
+  });
 }
 
 /* ---- ส่งใบสมัคร ---- */
@@ -1393,23 +1390,21 @@ function trRequestId(){
 async function trSubmitRegistration(){
   if(TR.locked) return;
   const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
-  const teamName = $('trTeamName')?.value?.trim()||'';
+  const teamName = $('trTeamName')?.value?.trim()||teamColor(TR.sel.team).name;
   const phone = $('trPhone')?.value?.trim()||'';
   const players = trPlayerRows();
   const consent = $('trConsent')?.checked||false;
 
-  // ตรวจ client-side ก่อน
-  if(!consent){
-    trShowError('กรุณาทำเครื่องหมายยินยอมก่อนส่งใบสมัคร'); return;
-  }
-  if(!teamName){ trShowError('กรุณากรอกชื่อทีม'); return; }
-  if(!phone){ trShowError('กรุณากรอกเบอร์ติดต่อ'); return; }
+  // ตรวจตามลำดับที่กรอก แล้วพาไปที่ช่องที่ต้องแก้
   const minP = sport?.minPlayers||1;
   const validPlayers = players.filter(p=>p.name);
+  const stop = (message, input) => { trShowError(message); input?.focus?.(); };
   if(validPlayers.length < minP){
-    trShowError(`กรุณากรอกรายชื่อนักกีฬาอย่างน้อย ${minP} คน (กรอกแล้ว ${validPlayers.length} คน)`);
-    return;
+    const blank = [...document.querySelectorAll('#trPlayerRows .tr-player-row')].map(row=>row.querySelector('.tr-player-name')).find(input=>!input.value.trim());
+    return stop(minP>1 ? `กรุณาใส่ชื่ออย่างน้อย ${minP} คน (ใส่แล้ว ${validPlayers.length} คน)` : 'กรุณาใส่ชื่อผู้เข้าแข่งขันอย่างน้อย 1 คน', blank);
   }
+  if(!/^[0-9+\- ]{9,15}$/.test(phone) || phone.replace(/\D/g,'').length<9) return stop('กรุณาใส่เบอร์โทรให้ครบ เช่น 0812345678', $('trPhone'));
+  if(!consent) return stop('กรุณาทำเครื่องหมายยินยอมก่อนส่งรายชื่อ', $('trConsent'));
 
   const pending = TR.retryPayload;
   TR.form.requestId = trRequestId();
@@ -1426,7 +1421,7 @@ async function trSubmitRegistration(){
 
   // ทั้งสองปุ่มสร้าง payload จากฟอร์มปัจจุบันตามลำดับฟิลด์เดียวกันเสมอ
   if(pending && JSON.stringify(payload)!==JSON.stringify(pending)){
-    trShowError('ยังไม่ทราบผลการส่งครั้งก่อน กรุณาตรวจสอบสถานะใบสมัคร หรือเปลี่ยนข้อมูลกลับให้ตรงกับครั้งก่อนแล้วกดยืนยันอีกครั้ง');
+    trShowError('ยังไม่ทราบผลการส่งครั้งก่อน กรุณาดูที่แท็บ “ส่งแล้ว” หรือเปลี่ยนข้อมูลกลับให้ตรงกับครั้งก่อนแล้วกดส่งอีกครั้ง');
     return;
   }
   TR.retryPayload = payload;
@@ -1435,27 +1430,19 @@ async function trSubmitRegistration(){
   trClearError();
 
   try{
-    const result = await manage('registerTeam', payload);
+    const result = await trSend('registerTeam', payload);
     TR.receipt = result;
     TR.retryPayload = null;
     TR.locked = false;
     trFreezeForm(false);
-    trShowReceipt(result, sport);
+    trShowReceipt(result, sport, payload);
   }catch(err){
     TR.locked = false;
-    if(err.httpStatus===401 || err.code==='UNAUTHORIZED'){
-      TR.retryPayload = pending; // การเข้า LINE ไม่ได้ยืนยันผลคำขอก่อนหน้า
-      trShowError('กรุณาเข้าสู่ระบบด้วย LINE ก่อนส่งใบสมัคร');
-      const el=$('trFormError');
-      if(el) el.innerHTML+=` <a href="/api/auth/line?return_to=team-reg" class="tr-btn tr-btn-primary" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;margin-top:8px">เข้าสู่ระบบด้วย LINE</a>`;
-      trFreezeForm(false);
-      return;
-    }
     const code = err.code || (err.httpStatus===503 || err.message?.includes('503')?'SERVICE_BUSY':null);
     const ui = trErrorUI(code, err.message);
     if(!ui.retry) TR.retryPayload = null;
     trShowError(ui.msg, ui.retry);
-    trFreezeForm(ui.lockForm, ui.lockForm);
+    trFreezeForm(false);
   }
 }
 
@@ -1463,19 +1450,26 @@ async function trRetrySubmit(){
   if(TR.retryPayload) return trSubmitRegistration();
 }
 
-function trFreezeForm(frozen, permanent=false){
+function trFreezeForm(frozen){
   document.querySelectorAll('#trRegPane input, #trRegPane button, #trRegPane textarea')
-    .forEach(el=>{ if(!permanent || el.id!=='trRetryBtn') el.disabled=frozen; });
-  if(!frozen) trSyncAddPlayerBtn();
+    .forEach(el=>{ el.disabled=frozen; });
+  const send = $('trBtnSubmit');
+  if(send) send.textContent = frozen ? 'กำลังส่ง…' : 'ส่งรายชื่อ';
+  if(!frozen){
+    trRenderSportStep(); // กีฬาที่ปิดรับต้องยังกดไม่ได้
+    trUpdateStepIndex(TR.sel.step);
+    trSyncAddPlayerBtn();
+  }
 }
-
 
 function trShowError(msg, canRetry=false){
   const el=$('trFormError');
   if(!el) return;
   el.hidden=false; el.className='tr-notice error';
+  el.setAttribute('role','alert');
   el.innerHTML=`<span>⚠️</span><span>${trEsc(msg)}</span>`
     +(canRetry?`<button id="trRetryBtn" class="tr-btn tr-btn-secondary" style="margin-left:auto;padding:0 16px;min-height:44px;min-width:44px" onclick="trRetrySubmit()">ลองส่งอีกครั้ง</button>`:'');
+  el.scrollIntoView({behavior:'smooth', block:'center'});
 }
 
 function trClearError(){
@@ -1484,98 +1478,53 @@ function trClearError(){
 }
 
 /* ---- แสดงใบรับรอง ---- */
-function trShowReceipt(result, sport){
-  const satunData=window._satunPublicData;
-  const teamData=(satunData?.teams||[]).find(t=>t.id===TR.sel.team);
+function trShowReceipt(result, sport, sent){
+  const team = teamColor(sent.facultyColor);
   $('trRegPane').hidden=true;
   const el=$('trReceiptPane');
   if(!el) return;
   el.hidden=false;
-  const statusLabel = {pending:'รอตรวจสอบ',approved:'ยืนยันแล้ว'}[result.status]||result.status;
   el.innerHTML=`
     <div class="tr-receipt">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
-        <span style="font-size:2rem">✅</span>
-        <div>
-          <h3>ส่งใบสมัครสำเร็จ</h3>
-          <p style="color:var(--tr-muted);margin:0;font-size:.9rem">เลขอ้างอิง: <code>${trEsc(result.id)}</code></p>
-        </div>
-      </div>
+      <h3 tabindex="-1">ส่งรายชื่อแล้ว ${sent.players.length} คน</h3>
+      <p class="tr-hint">ผู้จัดได้รับข้อมูลแล้ว บันทึกภาพหน้านี้ไว้เป็นหลักฐานได้</p>
       <ul class="tr-summary-list">
-        <li><span>ทีม</span><span>${trEsc(teamData?.name||TR.sel.team)}</span></li>
-        <li><span>กีฬา</span><span>${trEsc(sport?.sportName||'')} — ${trEsc(sport?.type||'')}</span></li>
-        <li><span>สถานะ</span><span class="tr-status-badge ${trEsc(result.status)}">${trEsc(statusLabel)}</span></li>
+        <li><span>ทีม</span><span>${trEsc(team.name)}${sent.teamName!==team.name?' ('+trEsc(sent.teamName)+')':''}</span></li>
+        <li><span>กีฬา</span><span>${trEsc(sport?.sportName||'')} ${trEsc(sport?.type||'')}</span></li>
+        <li><span>เบอร์โทร</span><span>${trEsc(sent.phone)}</span></li>
+        <li><span>เลขอ้างอิง</span><span><code>${trEsc(result.id)}</code></span></li>
       </ul>
-      <p style="font-size:.85rem;color:var(--tr-muted)">บันทึกเลขอ้างอิงไว้สำหรับตรวจสอบสถานะภายหลัง</p>
+      <ol class="tr-receipt-names">${sent.players.map(p=>`<li>${trEsc(p.name)}</li>`).join('')}</ol>
+      <p class="tr-hint">ใส่ชื่อผิดหรือต้องการเปลี่ยนตัว กรุณาติดต่อผู้จัดพร้อมเลขอ้างอิง</p>
     </div>
     <div class="tr-actions" style="justify-content:flex-start;margin-top:18px">
-      <button class="tr-btn tr-btn-secondary" onclick="trNewRegistration()">สมัครรายการใหม่</button>
-      <button class="tr-btn tr-btn-secondary" onclick="trSwitchTab('status')">ตรวจสอบสถานะ</button>
+      <button type="button" class="tr-btn tr-btn-primary" onclick="trNewRegistration(true)">ลงกีฬาอื่นของทีม${trEsc(team.name)}</button>
+      <button type="button" class="tr-btn tr-btn-secondary" onclick="trNewRegistration()">ลงชื่อให้ทีมอื่น</button>
     </div>`;
+  el.scrollIntoView?.({behavior:'smooth', block:'start'});
 }
 
-function trNewRegistration(){
-  // ล้าง state ทั้งหมด
-  TR.sel.team=''; TR.sel.sport=''; TR.sel.step=0;
-  TR.form.requestId=null; TR.form.teamName=''; TR.form.phone='';
-  TR.form.players=[]; TR.form.consent=false;
+/* sameTeam = เก็บทีม ชื่อทีม และเบอร์เดิมไว้ แล้วไปเลือกกีฬาถัดไป */
+function trNewRegistration(sameTeam=false){
+  if(!sameTeam) TR.sel.team='';
+  TR.sel.sport='';
+  TR.form.requestId=null;
   TR.receipt=null; TR.retryPayload=null; TR.locked=false;
 
-  // ล้าง DOM ส่วนตัว + consent ด้วย
   const teamNameEl=$('trTeamName'), phoneEl=$('trPhone'), consentEl=$('trConsent');
-  if(teamNameEl) teamNameEl.value='';
-  if(phoneEl) phoneEl.value='';
+  if(teamNameEl && !sameTeam) teamNameEl.value='';
+  if(phoneEl && !sameTeam) phoneEl.value='';
   if(consentEl) consentEl.checked=false;
   const rows=$('trPlayerRows');
   if(rows) rows.innerHTML='';
-  const summary=$('trSummaryContent'); // จุด 3: ล้างสรุปใบสมัครเดิม
-  if(summary) summary.innerHTML='';
 
   $('trReceiptPane').hidden=true;
   $('trReceiptPane').innerHTML='';
   $('trRegPane').hidden=false;
   trFreezeForm(false);
   trRenderTeamStep();
-  trShowStep(0);
+  trShowStep(sameTeam?1:0);
   trClearError();
-}
-
-/* ---- Tab: ตรวจสอบสถานะ ---- */
-async function trLoadMyRegistrations(){
-  const el=$('trStatusList');
-  if(!el) return;
-  el.innerHTML='<div class="tr-skeleton" style="height:80px"></div>';
-  try{
-    // ต้องการ LINE session — ถ้าไม่มีแสดง login
-    if(!window.SATUN_VERCEL){
-      el.innerHTML='<p class="tr-hint">ตรวจสอบสถานะได้ที่เว็บไซต์หลัก <a href="https://mophstnsport.vercel.app/#register" class="tr-btn tr-btn-secondary" style="display:inline-flex;align-items:center">เปิดเว็บไซต์หลัก</a></p>';
-      return;
-    }
-    const result = await manage('getMyRegistrations');
-    const teams = result?.teams||[];
-    if(!teams.length){
-      el.innerHTML='<p class="tr-hint">ยังไม่มีใบสมัครของคุณ</p>';
-      return;
-    }
-    el.innerHTML = teams.map(r=>{
-      const sport = TR.config?.sports.find(s=>s.sportId===r.sportId);
-      const statusLabel = {pending:'รอตรวจสอบ',approved:'ยืนยันแล้ว',rejected:'ไม่ผ่าน',cancelled:'ยกเลิก'}[r.status]||r.status;
-      return `<div class="tr-status-row">
-        <div style="flex:1;min-width:0">
-          <strong>${trEsc(r.teamName||r.sportId)}</strong>
-          <div style="font-size:.85rem;color:var(--tr-muted)">${trEsc(sport?.sportName||r.sportId)} — ${trEsc(r.facultyColor)}</div>
-          <code style="font-size:.78rem;color:var(--tr-muted)">${trEsc(r.id)}</code>
-        </div>
-        <span class="tr-status-badge ${trEsc(r.status)}">${trEsc(statusLabel)}</span>
-      </div>`;
-    }).join('');
-  }catch(err){
-    if(err.httpStatus===401 || err.code==='UNAUTHORIZED'){
-      el.innerHTML=`<p class="tr-hint">กรุณา <a href="/api/auth/line?return_to=team-reg" class="tr-btn tr-btn-primary" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px">เข้าสู่ระบบด้วย LINE</a> เพื่อดูสถานะใบสมัคร</p>`;
-    } else {
-      el.innerHTML=`<p class="tr-hint" style="color:var(--tr-err)">${trEsc(err.message)}</p>`;
-    }
-  }
 }
 
 /* ---- Tab: รายชื่อทีมสาธารณะ ---- */
@@ -1587,9 +1536,9 @@ async function trLoadPublicTeams(){
     const result = await window.Satun.rpc('getRegisteredTeams');
     const teams = result?.teams||[];
     const badge=$('trTeamsBadge');
-    if(badge) badge.textContent=String(teams.length);
+    if(badge){ badge.textContent=String(teams.length); badge.hidden=false; }
     if(!teams.length){
-      el.innerHTML='<p class="tr-hint">ยังไม่มีทีมที่ลงทะเบียน</p>';
+      el.innerHTML='<p class="tr-hint">ยังไม่มีทีมที่ส่งรายชื่อ</p>';
       return;
     }
     // จัดกลุ่มตาม sportId
@@ -1599,8 +1548,8 @@ async function trLoadPublicTeams(){
       const sport = TR.config?.sports.find(s=>s.sportId===sportId);
       return `<div style="margin-bottom:20px">
         <h4 style="font-size:.9rem;color:var(--tr-muted);margin:0 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">
-          ${trEsc(sport?.sportName||sportId)} — ${trEsc(sport?.type||'')}
-          <span style="background:#e0f2f1;color:var(--tr-teal-dk);border-radius:20px;padding:1px 8px;font-size:.75rem">${list.length} ทีม</span>
+          ${trEsc(sport?.sportName||sportId)} ${trEsc(sport?.type||'')}
+          <span style="background:#e0f2f1;color:var(--tr-teal-dk);border-radius:20px;padding:1px 8px;font-size:.75rem">${list.length} รายการ</span>
         </h4>
         ${list.map(t=>{
           const tData=(window._satunPublicData?.teams||[]).find(x=>x.id===t.facultyColor);
@@ -1610,7 +1559,7 @@ async function trLoadPublicTeams(){
           const statusLabel={pending:'รอตรวจสอบ',approved:'ยืนยันแล้ว',rejected:'ไม่ผ่าน',cancelled:'ยกเลิก'}[t.status]||t.status;
           return `<div class="tr-teams-row">
             <span class="tr-color-pill" style="background:${trEsc(color)};color:${ink}">${trEsc(tData?.name||t.facultyColor)}</span>
-            <strong style="font-size:.9rem">${trEsc(t.teamName)}</strong>
+            ${t.teamName===tData?.name?'':`<strong style="font-size:.9rem">${trEsc(t.teamName)}</strong>`}
             <span class="tr-status-badge ${trEsc(t.status)}">${trEsc(statusLabel)}</span>
           </div>`;
         }).join('')}
@@ -1621,24 +1570,13 @@ async function trLoadPublicTeams(){
   }
 }
 
-/* ---- เรียก /api/manage ---- */
-async function manage(method,...args){
-  const response = await fetch('/api/manage',{
+/* ---- ส่งรายชื่อ ไม่ต้องเข้าสู่ระบบ ---- */
+async function trSend(method,...args){
+  const response = await fetch('/api/google',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
     body: JSON.stringify({method,args}),
   });
-  // ตรวจ HTTP status ก่อน parse JSON — 401 → LINE login, 403 → ไม่มีสิทธิ์
-  if(response.status===401){
-    const err = new Error('Unauthorized');
-    err.httpStatus = 401; err.code = 'UNAUTHORIZED';
-    throw err;
-  }
-  if(response.status===403){
-    const err = new Error('Forbidden');
-    err.httpStatus = 403; err.code = 'FORBIDDEN';
-    throw err;
-  }
   const result = await response.json();
   if(!result.ok){
     const err = new Error(result.error||'เกิดข้อผิดพลาด');
@@ -1670,6 +1608,7 @@ function trWireEvents(){
     TR.sel.team=btn.dataset.trTeam;
     TR.sel.sport='';
     TR.form.requestId=null;
+    trClearError();
     trRenderTeamStep();
     trRenderSportStep();
     trShowStep(1);
@@ -1683,20 +1622,27 @@ function trWireEvents(){
     TR.form.requestId=null;
     trRenderSportStep();
     trRenderPlayersStep();
-    // เพิ่มแถวนักกีฬาตาม minPlayers
     const sport=TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
     const rows=$('trPlayerRows');
-    if(rows){
-      rows.innerHTML='';
-      const min=sport?.minPlayers||3;
-      for(let i=0;i<min;i++) trAddPlayerRow();
-    }
+    // เปลี่ยนกีฬาแล้วชื่อที่ใส่ไว้ต้องยังอยู่
+    for(let i=rows.children.length;i<(sport?.minPlayers||1);i++) trAddPlayerRow();
+    trSyncAddPlayerBtn();
     trShowStep(2);
   });
 
   // Add/remove player
   $('trAddPlayer')?.addEventListener('click',()=>{
-    if(!TR.locked) trAddPlayerRow();
+    if(!TR.locked) trAddPlayerRow()?.focus?.();
+  });
+  $('trPlayerRows')?.addEventListener('keydown',e=>{
+    if(e.key!=='Enter' || e.isComposing || !e.target.closest('.tr-player-name')) return;
+    e.preventDefault();
+    const names=[...document.querySelectorAll('#trPlayerRows .tr-player-name')];
+    (names[names.indexOf(e.target)+1] || trAddPlayerRow())?.focus?.();
+  });
+  $('trPlayerRows')?.addEventListener('paste',e=>{
+    if(TR.locked || !e.target.closest('.tr-player-name')) return;
+    if(trPastePlayers(e.target, e.clipboardData?.getData('text')||'')) e.preventDefault();
   });
   $('trPlayerRows')?.addEventListener('click',e=>{
     const btn=e.target.closest('.tr-btn-remove');
@@ -1712,18 +1658,7 @@ function trWireEvents(){
   $('trTeamName')?.addEventListener('input',()=>{ TR.form.requestId=null; });
   $('trPhone')?.addEventListener('input',()=>{ TR.form.requestId=null; });
 
-  // Proceed to summary
-  $('trBtnToSummary')?.addEventListener('click',()=>{
-    const form=$('trPlayersForm');
-    if(form && !form.reportValidity()) return;
-    TR.form.requestId = trRequestId();
-    trRenderSummary();
-    trShowStep(3);
-  });
-
-  // Back buttons
   $('trBtnBackToSport')?.addEventListener('click',()=>trShowStep(1));
-  $('trBtnBackToPlayers')?.addEventListener('click',()=>trShowStep(2));
 
   // Submit
   $('trBtnSubmit')?.addEventListener('click',()=>trSubmitRegistration());

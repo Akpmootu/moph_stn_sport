@@ -325,19 +325,15 @@ test('[QA-TC-17] Vercel proxy อนุญาต getCompetitionConfig โดย�
   assert.notEqual(r.code, 403, 'getCompetitionConfig ห้ามบังคับ auth');
 });
 
-test('[QA-TC-18] Vercel google.js ปฏิเสธ registerTeam ที่ไม่ใช่ ALLOWED method', async (t) => {
-  // registerTeam ต้องใช้เส้นทาง /api/manage (LINE session) ไม่ใช่ /api/google
-  // ตรวจว่า google.js บล็อก registerTeam เสมอ (ทั้งก่อนและหลัง @stn-api แก้)
-  process.env.GOOGLE_APPS_SCRIPT_URL = MOCK_GAS_URL;
-  t.mock.method(global, 'fetch', async () => ({ ok: true, json: async () => ({ ok: true, data: {} }) }));
-
+test('[QA-TC-18] google.js รับ registerTeam โดยไม่ต้องล็อกอิน แต่ปฏิเสธเว็บไซต์อื่น', async (t) => {
+  // รายละเอียดการบันทึกจริงอยู่ใน open-registration.test.cjs
+  Object.assign(process.env, { GOOGLE_APPS_SCRIPT_URL: MOCK_GAS_URL, LINE_CHANNEL_ID: 'mock-channel-id',
+    LINE_CHANNEL_SECRET: 'mock-channel-secret', SESSION_SECRET: 'x'.repeat(40), APP_BASE_URL: 'https://moph.vercel.app' });
+  const fetch = t.mock.method(global, 'fetch', async () => { throw new Error('must not reach Google'); });
   const r = mockRes();
-  await googleHandler(
-    mockReq({ body: { method: 'registerTeam', args: [MOCK_TEAM_REG] } }),
-    r,
-  );
-  // google.js public proxy ต้องไม่อนุญาต registerTeam (ต้องผ่าน manage.js ที่ตรวจ LINE session)
-  assert.notEqual(r.code, 200, 'registerTeam ห้ามผ่าน /api/google');
+  await googleHandler(mockReq({ headers: { origin: 'https://outside.test' }, body: { method: 'registerTeam', args: [MOCK_TEAM_REG] } }), r);
+  assert.equal(r.code, 403);
+  assert.equal(fetch.mock.callCount(), 0);
 });
 
 test('[QA-TC-18b] Vercel manage.js ปฏิเสธ registerTeam ที่ไม่มี LINE session (401) และ origin ไม่ตรง (403)', async (t) => {
@@ -506,13 +502,12 @@ async function registrationUI(...responses) {
   };
   async function fetch(url, options) {
     requests.push(JSON.parse(options.body));
-    assert.equal(url, '/api/manage');
+    assert.equal(url, '/api/google');
     const status = responses.shift();
     if (status === 'offline') throw new Error('offline');
-    if (status === 401) return new Response(null, { status });
     return Response.json(status === 200
       ? { ok: true, data: { id: 'receipt-demo', status: 'pending' } }
-      : { ok: false, code: 'SERVICE_BUSY' }, { status });
+      : { ok: false, code: status === 409 ? 'QUOTA_FULL' : 'SERVICE_BUSY' }, { status });
   }
   vm.runInNewContext(script, { window, document, crypto, fetch }, { filename: 'Features.html' });
   ready();
@@ -523,7 +518,6 @@ async function registrationUI(...responses) {
   dom.trPlayerRows.children[0].querySelector('.tr-player-name').value = 'ผู้เล่นสมมติ';
   dom.trTeamName.input('ทีมทดสอบ');
   dom.trPhone.input('0800000000');
-  dom.trBtnToSummary.click();
   dom.trConsent.checked = true;
   return { dom, window, requests, submit: () => dom.trBtnSubmit.click() };
 }
@@ -537,15 +531,11 @@ test('[QA-TC-23a] offline → แก้เบอร์ห้ามส่งข�
   assert.equal(first.method, 'registerTeam');
   assert.ok(first.args[0].requestId);
   assert.equal(first.args[0].phone, '0800000000');
-  dom.trBtnBackToPlayers.click();
   dom.trPhone.input('0800000001');
-  dom.trBtnToSummary.click();
   await window.trRetrySubmit();
   await submit();
   assert.equal(requests.length, 1);
-  dom.trBtnBackToPlayers.click();
   dom.trPhone.input('0800000000');
-  dom.trBtnToSummary.click();
   await submit();
   assert.equal(requests.length, 2);
   assert.deepEqual(requests[1], first);
@@ -555,10 +545,8 @@ test('[QA-TC-23a] offline → แก้เบอร์ห้ามส่งข�
 test('[QA-TC-23a] offline → แก้เบอร์แล้วเปลี่ยนกลับทันที → ยืนยันปกติไม่ผ่าน retry', async () => {
   const { dom, requests, submit } = await registrationUI('offline', 200);
   await submit();
-  dom.trBtnBackToPlayers.click();
   dom.trPhone.input('0800000001');
   dom.trPhone.input('0800000000');
-  dom.trBtnToSummary.click();
   assert.equal(requests.length, 1);
   assert.ok(requests[0].args[0].requestId);
   await submit();
@@ -583,14 +571,14 @@ test('[QA-TC-23b] 503 → ถอนยินยอมไม่ส่งซ้ำ
   assert.deepEqual(requests[1], requests[0]);
 });
 
-test('[QA-TC-23c] สมัครใหม่ล้าง summary และ receipt รวมส่วนที่ซ่อน', async () => {
+test('[QA-TC-23c] สมัครใหม่ล้างฟอร์มและ receipt รวมส่วนที่ซ่อน', async () => {
   const { dom, window, requests, submit } = await registrationUI(200);
   await submit();
-  assert.match(dom.trSummaryContent.innerHTML, /0800000000/);
+  assert.match(dom.trReceiptPane.innerHTML, /0800000000/);
+  assert.match(dom.trReceiptPane.innerHTML, /ผู้เล่นสมมติ/);
   assert.match(dom.trReceiptPane.innerHTML, /receipt-demo/);
   window.trNewRegistration();
   assert.equal(requests.length, 1);
-  assert.equal(dom.trSummaryContent.innerHTML, '');
   assert.equal(dom.trReceiptPane.innerHTML, '');
   assert.equal(dom.trReceiptPane.hidden, true);
   assert.equal(dom.trRegPane.hidden, false);
@@ -621,35 +609,53 @@ test('[QA-TC-23e] ค่าดำเนินการพับไว้ ไม�
   assert.match(summary || '', /4 มกราคม 2570/);
 });
 
-function assertTeamLogin(el) {
-  assert.notEqual(el.hidden, true);
-  assert.equal(el.innerHTML.match(/<a\b[^>]*\bhref="([^"]+)"/)?.[1], '/api/auth/line?return_to=team-reg');
-  assert.doesNotMatch(el.innerHTML, /trRetryBtn|trRetrySubmit/);
-}
+test('[QA-TC-24] หน้าลงชื่อไม่มีการเข้าสู่ระบบ และเหลือ 3 ขั้น', () => {
+  const read = name => require('node:fs').readFileSync(require('node:path').join(__dirname, '../apps-script', name), 'utf8');
+  const [, page] = read('Index.html').match(/<section class="view" id="view-team-reg">([\s\S]*?)<section class="view" id="view-manager">/);
+  assert.doesNotMatch(page, /LINE ก่อน|บัญชี LINE|เข้าสู่ระบบด้วย/);
+  assert.match(page, /ไม่ต้องเข้าสู่ระบบ/);
+  assert.equal(page.match(/data-tr-step=/g).length, 3);
+  assert.doesNotMatch(read('Features.html'), /return_to=team-reg/);
+});
 
-for (const retry of [false, true]) {
-  test(`[QA-TC-24] 401 ตอน ${retry ? 'retry' : 'submit'} แสดง LINE ไม่แสดง retry`, async () => {
-    const { dom, window, requests, submit } = await registrationUI(...(retry ? [503, 401] : [401]));
-    await submit();
-    assert.equal(requests.length, 1);
-    assert.equal(requests[0].method, 'registerTeam');
-    if (retry) {
-      assert.match(dom.trFormError.innerHTML, /trRetryBtn/);
-      await window.trRetrySubmit();
-      assert.equal(requests.length, 2);
-      assert.deepEqual(requests[1], requests[0]);
-    }
-    assertTeamLogin(dom.trFormError);
-  });
-}
+test('[QA-TC-24b] ไม่ใส่ชื่อทีมใช้ชื่อสีแทน และแถวว่างไม่ถูกส่ง', async () => {
+  const { dom, requests, submit } = await registrationUI(200);
+  dom.trTeamName.input('');
+  dom.trAddPlayer.click();
+  await submit();
+  assert.equal(requests[0].args[0].teamName, 'ส้ม');
+  assert.deepEqual(requests[0].args[0].players, [{ name: 'ผู้เล่นสมมติ', position: '' }]);
+});
 
-test('[QA-TC-24] 401 ที่แท็บสถานะแสดง LINE กลับหน้าสมัคร', async () => {
-  const { dom, window, requests } = await registrationUI(401);
-  window.trSwitchTab('status');
-  await new Promise(resolve => setImmediate(resolve));
-  assert.deepEqual(requests, [{ method: 'getMyRegistrations', args: [] }]);
-  assert.equal(dom['trPane-status'].hidden, false);
-  assertTeamLogin(dom.trStatusList);
+test('[QA-TC-24c] วางรายชื่อหลายบรรทัด แยกเป็นคนละแถว ตัดเลขลำดับ และไม่เกินจำนวนสูงสุด', async () => {
+  const { dom, requests, submit } = await registrationUI(200);
+  const target = dom.trPlayerRows.children[0].querySelector('.tr-player-name');
+  target.value = ''; target.closest = () => target;
+  let stopped = 0;
+  dom.trPlayerRows.listeners.paste({ target, preventDefault: () => stopped++,
+    clipboardData: { getData: () => '1. สมมติ หนึ่ง\r\n2) สมมติ สอง\n\n3 สมมติ สาม' } });
+  assert.equal(stopped, 1);
+  assert.match(dom.trFormError.innerHTML, /ไม่เกิน 2 คน/);
+  await submit();
+  assert.deepEqual(requests[0].args[0].players.map(p => p.name), ['สมมติ หนึ่ง', 'สมมติ สอง']);
+});
+
+test('[QA-TC-24d] ลงกีฬาอื่นของทีมเดิมต่อได้ทันที ไม่ต้องกรอกเบอร์ใหม่', async () => {
+  const { dom, window, submit } = await registrationUI(200);
+  await submit();
+  window.trNewRegistration(true);
+  assert.equal(dom.trPhone.value, '0800000000');
+  assert.equal(dom.trStepSport.hidden, false);
+  assert.equal(dom.trPlayerRows.children.length, 0);
+  assert.equal(dom.trConsent.checked, false);
+});
+
+test('[QA-TC-24e] กีฬาเต็มแล้วยังเลือกกีฬาอื่นต่อได้ ฟอร์มไม่ค้าง', async () => {
+  const { dom, submit } = await registrationUI(409);
+  await submit();
+  assert.match(dom.trFormError.innerHTML, /ครบจำนวน/);
+  assert.doesNotMatch(dom.trFormError.innerHTML, /trRetryBtn/);
+  assert.equal(dom.trBtnSubmit.disabled, false);
 });
 
 // =========================================================
