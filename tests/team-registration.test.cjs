@@ -600,6 +600,27 @@ test('[QA-TC-23c] สมัครใหม่ล้าง summary และ rece
   assert.equal(dom.trPlayerRows.children.length, 0);
 });
 
+test('[QA-TC-23d] ยังไม่เปิดรับสมัคร → ซ่อนฟอร์มและชี้ทางไปแจ้งผู้รับผิดชอบทีม → เปิดแล้วฟอร์มกลับมา', async () => {
+  const { dom, window } = await registrationUI();
+  const open = window.Satun.rpc;
+  window.Satun.rpc = async () => ({ sports: [] });
+  await window.trLoadConfig(true);
+  assert.equal(dom.trRegPane.hidden, true);
+  assert.match(dom.trConfigError.innerHTML, /ยังไม่เปิดรับ/);
+  assert.match(dom.trConfigError.innerHTML, /data-route="register"/);
+  window.Satun.rpc = open;
+  await window.trLoadConfig(true);
+  assert.equal(dom.trRegPane.hidden, false);
+  assert.equal(dom.trConfigError.hidden, true);
+});
+
+test('[QA-TC-23e] ค่าดำเนินการพับไว้ ไม่บังฟอร์ม แต่ยังเห็นยอดรวมและกำหนดชำระ', () => {
+  const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '../apps-script/Index.html'), 'utf8');
+  const [, summary] = page.match(/<details class="tr-fee-card">\s*<summary[^>]*>([\s\S]*?)<\/summary>/) || [];
+  assert.match(summary || '', /5,600 บาท/);
+  assert.match(summary || '', /4 มกราคม 2570/);
+});
+
 function assertTeamLogin(el) {
   assert.notEqual(el.hidden, true);
   assert.equal(el.innerHTML.match(/<a\b[^>]*\bhref="([^"]+)"/)?.[1], '/api/auth/line?return_to=team-reg');
