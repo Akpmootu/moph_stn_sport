@@ -606,7 +606,7 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
     <h2 id="managerTitle">สำหรับผู้จัดการทีม</h2>
     <div class="todo-grid">
       <div class="todo"><h3>แจ้งผู้รับผิดชอบทีม</h3><p>ระบุหัวหน้าทีมและทีมงานของแต่ละกีฬา</p><p id="coordinatorStatus"></p><button type="button" class="btn todo-main" data-route="register">แจ้งผู้รับผิดชอบ</button></div>
-      <div class="todo"><h3>ส่งรายชื่อนักกีฬา</h3><p>ส่งรายชื่อ ตรวจสถานะ และดูประเภทที่เปิดรับ</p><button type="button" class="btn btn-outline" data-route="team-reg">ไปหน้ารายชื่อนักกีฬา</button></div>
+      <div class="todo"><h3>ลงชื่อผู้เข้าแข่งขัน</h3><p>ใส่ชื่อแล้วส่งได้เลย ลงแทนคนอื่นหรือทั้งทีมก็ได้ ไม่ต้องเข้าสู่ระบบ</p><button type="button" class="btn btn-outline" data-route="team-reg">ลงชื่อเลย</button></div>
       <div class="todo"><h3>ชำระค่าดำเนินการ</h3><p><strong>ภายในวันที่ 4 มกราคม 2570</strong><br>ครบทุกรายการ 5,600 บาทต่อสี</p><p>ติดต่อ นายพีรพล สอนอำไพ<br><a href="tel:0988858630">โทร. 098-885-8630</a></p>
         <details class="fee-details"><summary>ดูค่าดำเนินการแต่ละกีฬา</summary>
           <ul class="home-fee-list" aria-label="ค่าดำเนินการแยกตามชนิดกีฬา">
@@ -636,7 +636,7 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 <section class="view" id="view-results"><div class="pagehead"><h1>ผลและสายการแข่งขัน</h1><p>เลือกกีฬาและประเภท ทีมที่ชนะจะเลื่อนไปรอบถัดไปเมื่อผู้จัดบันทึกผล</p></div><div class="chips chips-scroll" id="bracketSports" role="group" aria-label="เลือกกีฬา"></div><div class="chips" id="bracketCategories" role="group" aria-label="เลือกประเภท"></div><div id="bracketView"></div><h2 id="resultListTitle">ผลการแข่งขันรายคู่</h2><p class="day-note" id="resultCount"></p><div class="tool-row"><select id="resultsFilter" class="filter" aria-label="เลือกชนิดกีฬา"><option value="all">ทุกประเภทกีฬา</option></select><select id="resultsStatus" class="filter" aria-label="เลือกสถานะ"><option value="completed" selected>ประกาศผลแล้ว</option><option value="live">กำลังแข่งขัน</option><option value="pending">รอบันทึกผล</option><option value="postponed">เลื่อนการแข่งขัน</option><option value="cancelled">ยกเลิก</option><option value="all">ทุกสถานะ</option></select><input id="resultSearch" class="filter" placeholder="ค้นหาหน่วยงาน หรือประเภทกีฬา" aria-label="ค้นหาผลการแข่งขัน"></div><ul class="match-list" id="resultList"></ul></section>
 <section class="view" id="view-news"><div class="pagehead"><div class="eyebrow">NEWS & ACTIVITY REPORTS</div><h1>ข่าวและกิจกรรม</h1><p>ศูนย์ประชาสัมพันธ์ ข่าวกิจกรรม รายงานการแข่งขัน และประกาศจากฝ่ายจัดการแข่งขัน</p></div><div class="tool-row"><div class="seg" id="newsFilters"><button data-newstype="all" class="sel">ทั้งหมด</button><button data-newstype="ข่าว">ข่าวกิจกรรม</button><button data-newstype="ประกาศ">ประกาศ</button><button data-newstype="รายงาน">รายงานกิจกรรม</button></div></div><div class="news-layout" id="newsList"></div></section>
 <section class="view" id="view-register">
-<header class="pagehead reg-header"><h1 id="regPageTitle">แจ้งผู้รับผิดชอบทีม</h1><p id="regPageIntro">เลือกทีม เลือกกีฬา แล้วใส่ชื่อกับเบอร์โทรหัวหน้าทีม ไม่ต้องเข้าสู่ระบบ</p><nav class="signup-steps" aria-label="เลือกประเภทการสมัคร"><button type="button" data-route="register" aria-current="page"><strong>1. แจ้งผู้รับผิดชอบทีม</strong><small>หัวหน้าทีมของแต่ละกีฬา</small></button><button type="button" data-route="team-reg"><strong>2. ส่งรายชื่อนักกีฬา</strong><small>ใช้บัญชี LINE</small></button></nav></header>
+<header class="pagehead reg-header"><h1 id="regPageTitle">แจ้งผู้รับผิดชอบทีม</h1><p id="regPageIntro">เลือกทีม เลือกกีฬา แล้วใส่ชื่อกับเบอร์โทรหัวหน้าทีม ไม่ต้องเข้าสู่ระบบ</p><nav class="signup-steps" aria-label="เลือกประเภทการสมัคร"><button type="button" data-route="register" aria-current="page"><strong>1. แจ้งผู้รับผิดชอบทีม</strong><small>หัวหน้าทีมของแต่ละกีฬา</small></button><button type="button" data-route="team-reg"><strong>2. ลงชื่อผู้เข้าแข่งขัน</strong><small>ลงแทนกันได้</small></button></nav></header>
 <div id="legacyRegistration" hidden><div class="form-shell"><div class="form-card"><h2>ข้อมูลการสมัคร</h2><p class="help">ข้อมูลจะส่งให้ฝ่ายจัดการแข่งขันและจัดเก็บใน Google Sheets ของผู้จัด</p><form id="registrationForm"><div class="fields"><div class="field full"><label for="regSport">ประเภทกีฬา <span>*</span></label><select id="regSport" required><option value="">เลือกประเภทกีฬา</option></select></div><div class="field"><label for="regType">รูปแบบสมัคร <span>*</span></label><select id="regType" required><option value="">เลือกรูปแบบ</option><option value="ทีม">สมัครแบบทีม</option><option value="บุคคล">สมัครแบบบุคคล</option></select></div><div class="field"><label for="regAgency">หน่วยงาน / สังกัด <span>*</span></label><input id="regAgency" placeholder="เช่น สสอ. / รพ. / สสจ." required maxlength="120"></div><div class="field"><label for="regName">ชื่อผู้ประสานงาน <span>*</span></label><input id="regName" placeholder="ชื่อ - นามสกุล" required maxlength="100"></div><div class="field"><label for="regPhone">เบอร์ติดต่อ <span>*</span></label><input id="regPhone" type="tel" inputmode="tel" placeholder="0xxxxxxxxx" required pattern="[0-9+\- ]{9,15}"></div><div class="field"><label for="regTeam">ชื่อทีมหรือชื่อผู้เข้าแข่งขัน</label><input id="regTeam" placeholder="ระบุชื่อทีม / นักกีฬา" maxlength="120"></div><div class="field"><label for="regEmail">อีเมล (ถ้ามี)</label><input id="regEmail" type="email" placeholder="name@example.com" maxlength="120"></div><div class="field full"><label for="regNote">หมายเหตุถึงฝ่ายจัดการแข่งขัน</label><textarea id="regNote" rows="3" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)" maxlength="800"></textarea></div></div><div class="form-note">🔒 ข้อมูลติดต่อใช้เพื่อประสานงานการแข่งขัน ผู้ดูแล dh.satun@gmail.com เข้าถึงข้อมูลใบสมัครได้ กรุณาติดต่อผู้จัดเพื่อแก้ไขหรือลบข้อมูล</div><label class="consent"><input type="checkbox" id="regConsent" required><span>ยินยอมให้ผู้จัดเก็บข้อมูลใน Google Sheets เพื่อประสานงานการแข่งขัน</span></label><div class="submitting"><button class="btn btn-sky" type="submit">ส่งใบสมัคร ➜</button><span class="submit-msg">รับเลขอ้างอิงหลังบันทึกสำเร็จ</span></div></form></div><aside class="reg-legacy-index"><div class="reg-label">ในแบบฟอร์มนี้</div><a href="#regSport" data-legacy-field="regSport"><b>01</b> รายการสมัคร</a><a href="#regName" data-legacy-field="regName"><b>02</b> ข้อมูลผู้ประสานงาน</a><a href="#regConsent" data-legacy-field="regConsent"><b>03</b> ยืนยันการสมัคร</a></aside></div></div>
 <div id="coordinatorWizard" hidden>
 <ol class="wizard-progress" aria-label="ขั้นตอนการลงทะเบียน">
@@ -652,9 +652,9 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 <section id="receiptStep" hidden><div id="registrationReceipt" class="receipt-card"></div><div class="submitting"><button type="button" id="sameTeam" class="btn btn-lime"></button><button type="button" id="savePng" class="btn btn-outline">บันทึกภาพ PNG</button><button type="button" id="saveJpg" class="btn btn-outline">บันทึกภาพ JPG</button><button type="button" id="newCoordinator" class="btn btn-outline">แจ้งของทีมอื่น</button></div><p class="help">ภาพยืนยันมีเบอร์โทรหัวหน้าทีม โปรดตรวจสอบผู้รับก่อนแชร์</p></section></section>
 <section class="view" id="view-team-reg">
 <header class="tr-header">
-  <h1>ส่งรายชื่อนักกีฬา</h1>
-  <p>เลือกทีม เลือกกีฬา แล้วกรอกรายชื่อนักกีฬา ต้องเข้าสู่ระบบด้วย LINE ก่อนส่ง</p>
-  <nav class="signup-steps" aria-label="เลือกประเภทการสมัคร"><button type="button" data-route="register"><strong>1. แจ้งผู้รับผิดชอบทีม</strong><small>หัวหน้าทีมของแต่ละกีฬา</small></button><button type="button" data-route="team-reg" aria-current="page"><strong>2. ส่งรายชื่อนักกีฬา</strong><small>ใช้บัญชี LINE</small></button></nav>
+  <h1>ลงชื่อผู้เข้าแข่งขัน</h1>
+  <p>เลือกทีม เลือกกีฬา ใส่ชื่อ แล้วกดส่ง ใครลงให้ก็ได้ คนเดียวส่งแทนทั้งทีมได้เลย ไม่ต้องเข้าสู่ระบบ</p>
+  <nav class="signup-steps" aria-label="เลือกประเภทการสมัคร"><button type="button" data-route="register"><strong>1. แจ้งผู้รับผิดชอบทีม</strong><small>หัวหน้าทีมของแต่ละกีฬา</small></button><button type="button" data-route="team-reg" aria-current="page"><strong>2. ลงชื่อผู้เข้าแข่งขัน</strong><small>ลงแทนกันได้</small></button></nav>
 </header>
 
 <!-- ข้อผิดพลาดโหลด config -->
@@ -685,16 +685,12 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 <div class="tr-tabs" role="tablist" aria-label="หน้าระบบสมัครนักกีฬา">
   <button id="trTab-form" class="tr-tab" role="tab" aria-selected="true" aria-controls="trPane-form"
     onclick="trSwitchTab('form')">
-    ส่งรายชื่อ
-  </button>
-  <button id="trTab-status" class="tr-tab" role="tab" aria-selected="false" aria-controls="trPane-status"
-    onclick="trSwitchTab('status')">
-    ตรวจสถานะ
+    ลงชื่อ
   </button>
   <button id="trTab-list" class="tr-tab" role="tab" aria-selected="false" aria-controls="trPane-list"
     onclick="trSwitchTab('list')">
-    ทีมที่สมัครแล้ว
-    <span id="trTeamsBadge" class="tr-tab-badge">0</span>
+    ส่งแล้ว
+    <span id="trTeamsBadge" class="tr-tab-badge" hidden></span>
   </button>
 </div>
 
@@ -707,10 +703,6 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
   <!-- ฟอร์ม wizard -->
   <div id="trRegPane">
     <div class="tr-card">
-      <div class="tr-banner">
-        <h2>แบบฟอร์มรายชื่อนักกีฬา</h2>
-        <p>เลือกทีม ชนิดกีฬา ประเภท และกรอกรายชื่อนักกีฬาให้ครบถ้วน</p>
-      </div>
       <div class="tr-body">
         <!-- error banner -->
         <div id="trFormError" class="tr-notice error" hidden></div>
@@ -724,13 +716,10 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
                 <span class="tr-step-num">01</span>ทีมสี
               </button></li>
               <li><button type="button" id="trStep-1" data-tr-step="1" disabled>
-                <span class="tr-step-num">02</span>ชนิดกีฬา
+                <span class="tr-step-num">02</span>กีฬา
               </button></li>
               <li><button type="button" id="trStep-2" data-tr-step="2" disabled>
-                <span class="tr-step-num">03</span>ข้อมูลทีม
-              </button></li>
-              <li><button type="button" id="trStep-3" data-tr-step="3" disabled>
-                <span class="tr-step-num">04</span>ตรวจสอบ
+                <span class="tr-step-num">03</span>ใส่ชื่อ
               </button></li>
             </ol>
           </nav>
@@ -747,8 +736,8 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 
             <!-- Step 1: เลือกชนิดกีฬา -->
             <section id="trStepSport" hidden>
-              <h2 tabindex="-1">เลือกชนิดกีฬา</h2>
-              <p class="tr-hint">กีฬาที่ปิดรับสมัครจะแสดงสีจาง ไม่สามารถเลือกได้</p>
+              <h2 tabindex="-1">ลงกีฬาอะไร</h2>
+              <p id="trSportContext" class="tr-hint"></p>
               <div id="trSportGrid" class="tr-choice-grid"></div>
             </section>
 
@@ -757,40 +746,27 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
               <h2 id="trPlayersTitle" tabindex="-1">กรอกข้อมูลทีม</h2>
               <p id="trPlayersHint" class="tr-hint"></p>
               <form id="trPlayersForm" novalidate>
+                <div id="trPlayerRows"></div>
+                <button type="button" id="trAddPlayer" class="tr-btn-add">＋ เพิ่มอีกคน</button>
+                <p id="trPlayerCounter" class="tr-hint"></p>
                 <div class="tr-contact-row">
-                  <label>ชื่อทีม <span aria-hidden="true">*</span>
-                    <input id="trTeamName" placeholder="ชื่อทีมที่จะแสดง" required maxlength="100" autocomplete="off">
-                  </label>
-                  <label>เบอร์ติดต่อ <span aria-hidden="true">*</span>
+                  <label>เบอร์โทรผู้ส่งรายชื่อ
                     <input id="trPhone" type="tel" inputmode="tel" placeholder="0xxxxxxxxx" required
                       pattern="[0-9+\- ]{9,15}" maxlength="15" autocomplete="tel">
                   </label>
+                  <label>ชื่อทีม (ไม่ใส่ก็ได้)
+                    <input id="trTeamName" placeholder="ถ้าไม่ใส่ จะใช้ชื่อสี" maxlength="100" autocomplete="off">
+                  </label>
                 </div>
-                <div style="display:flex;align-items:center;justify-content:space-between;margin:18px 0 6px">
-                  <strong style="font-size:.9rem">รายชื่อนักกีฬา</strong>
-                  <span id="trPlayerCounter" style="font-size:.82rem;color:var(--tr-muted)"></span>
-                </div>
-                <div id="trPlayerRows"></div>
-                <button type="button" id="trAddPlayer" class="tr-btn-add">＋ เพิ่มนักกีฬา</button>
+                <label class="tr-consent">
+                  <input type="checkbox" id="trConsent" required>
+                  <span>ข้อมูลถูกต้อง เจ้าของชื่อรับทราบแล้ว และยินยอมให้ผู้จัดเก็บรายชื่อกับเบอร์โทรใน Google Sheets เพื่อจัดการแข่งขัน มีเพียงผู้จัดที่เห็นรายชื่อและเบอร์โทร</span>
+                </label>
                 <div class="tr-actions">
-                  <button type="button" id="trBtnBackToSport" class="tr-btn tr-btn-secondary">← ย้อนกลับ</button>
-                  <button type="button" id="trBtnToSummary" class="tr-btn tr-btn-primary">ตรวจสอบข้อมูล →</button>
+                  <button type="button" id="trBtnBackToSport" class="tr-btn tr-btn-secondary">เปลี่ยนกีฬา</button>
+                  <button type="button" id="trBtnSubmit" class="tr-btn tr-btn-primary">ส่งรายชื่อ</button>
                 </div>
               </form>
-            </section>
-
-            <!-- Step 3: ตรวจสอบและยืนยัน -->
-            <section id="trStepSummary" hidden>
-              <h2 tabindex="-1">ตรวจสอบและยืนยัน</h2>
-              <div id="trSummaryContent"></div>
-              <label class="tr-consent">
-                <input type="checkbox" id="trConsent" required>
-                <span>ข้าพเจ้าตรวจสอบข้อมูลถูกต้องแล้ว และยินยอมให้ผู้จัดเก็บข้อมูลใน Google Sheets เพื่อประสานงานการแข่งขัน</span>
-              </label>
-              <div class="tr-actions">
-                <button type="button" id="trBtnBackToPlayers" class="tr-btn tr-btn-secondary">← แก้ไขข้อมูล</button>
-                <button type="button" id="trBtnSubmit" class="tr-btn tr-btn-primary">ยืนยันส่งใบสมัคร ✓</button>
-              </div>
             </section>
 
           </div><!-- /trFormInner -->
@@ -800,28 +776,15 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
   </div><!-- /trRegPane -->
 </div><!-- /trPane-form -->
 
-<!-- === Tab: ตรวจสอบสถานะ === -->
-<div id="trPane-status" role="tabpanel" aria-labelledby="trTab-status" hidden>
-  <div class="tr-card" style="margin-top:4px">
-    <div class="tr-banner">
-      <h2>🔍 ตรวจสอบสถานะใบสมัคร</h2>
-      <p>ดูสถานะใบสมัครของคุณ — ต้องเข้าสู่ระบบด้วย LINE</p>
-    </div>
-    <div class="tr-body">
-      <div id="trStatusList"><p class="tr-hint">กรุณาเลือกแท็บตรวจสอบสถานะ</p></div>
-    </div>
-  </div>
-</div>
-
 <!-- === Tab: รายชื่อทั้งหมด === -->
 <div id="trPane-list" role="tabpanel" aria-labelledby="trTab-list" hidden>
   <div class="tr-card" style="margin-top:4px">
     <div class="tr-banner">
-      <h2>📋 รายชื่อทีมที่ลงทะเบียน</h2>
-      <p>ข้อมูลทีมและสถานะ — ไม่แสดงรายชื่อนักกีฬาหรือเบอร์โทร</p>
+      <h2>รายการที่ส่งแล้ว</h2>
+      <p>ดูว่าทีมและกีฬาของคุณส่งแล้วหรือยัง ไม่แสดงชื่อผู้แข่งขันและเบอร์โทร</p>
     </div>
     <div class="tr-body">
-      <div id="trTeamsList"><p class="tr-hint">กรุณาเลือกแท็บรายชื่อทั้งหมด</p></div>
+      <div id="trTeamsList"><p class="tr-hint">กำลังโหลด…</p></div>
     </div>
   </div>
 </div>
@@ -843,7 +806,7 @@ async function refresh(){const data=await rpc('getPublicData');teams=data.teams|
 function saving(form,fn){const button=form.querySelector('[type="submit"]');button.disabled=true;return fn().catch(e=>toast('ไม่สำเร็จ: '+e.message)).finally(()=>button.disabled=false)}
 let currentYear=2027,currentMonth=1,currentCalendarSport='all',currentResultSport='all',currentResultStatus='completed',currentNewsType='all';
 const THMONTH={1:'มกราคม',2:'กุมภาพันธ์',3:'มีนาคม',4:'เมษายน',5:'พฤษภาคม',6:'มิถุนายน',7:'กรกฎาคม',8:'สิงหาคม',9:'กันยายน',10:'ตุลาคม',11:'พฤศจิกายน',12:'ธันวาคม'};const fmt=(month,day)=>`${day} ${THMONTH[month]} ${currentYear+543}`;const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const eventColor=e=>e.color;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),4200)}
-function setRoute(route){const valid=['home','schedule','results','news','register','team-reg','admin','manager'];route=String(route).split('?')[0];if(!valid.includes(route))route='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+route));document.body?.classList.toggle('admin-mode',route==='manager');document.querySelectorAll('[data-route]').forEach(el=>el.classList.toggle('active',el.dataset.route===(route==='team-reg'?'register':route)));document.getElementById('mainNav').classList.remove('open');document.getElementById('menuToggle').setAttribute('aria-expanded','false');const from=location.hash.slice(1).split('?')[0];history[valid.includes(from)&&from!==route?'pushState':'replaceState']({},'',address(route));document.title=(route==='home'?'กีฬา สา’สุข สตูล 2570':({schedule:'ตารางแข่งขัน',results:'ผลและสายการแข่งขัน',news:'ข่าวและกิจกรรม',register:'สมัครแข่งขัน','team-reg':'ส่งรายชื่อนักกีฬา',admin:'จัดการข้อมูล',manager:'ผู้จัดการเว็บไซต์'}[route]+' | กีฬา สา’สุข สตูล 2570'));document.getElementById('currentPageName').textContent=document.querySelector('.view.active h1')?.textContent||'';window.scrollTo({top:0,behavior:'instant'});if(route==='schedule'){drawCalendar();reveal('dayStrip')}if(route==='results'){drawBracket();drawResults();reveal('bracketSports')}if(route==='news')drawNews();if(route==='admin'){rpc('getRegistrations').then(regs=>{state.registrations=regs;drawAdmin()}).catch(e=>{state.registrations=[];drawAdmin();toast(e.message)})}window.dispatchEvent(new CustomEvent('satun:route',{detail:route}))}
+function setRoute(route){const valid=['home','schedule','results','news','register','team-reg','admin','manager'];route=String(route).split('?')[0];if(!valid.includes(route))route='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+route));document.body?.classList.toggle('admin-mode',route==='manager');document.querySelectorAll('[data-route]').forEach(el=>el.classList.toggle('active',el.dataset.route===(route==='team-reg'?'register':route)));document.getElementById('mainNav').classList.remove('open');document.getElementById('menuToggle').setAttribute('aria-expanded','false');const from=location.hash.slice(1).split('?')[0];history[valid.includes(from)&&from!==route?'pushState':'replaceState']({},'',address(route));document.title=(route==='home'?'กีฬา สา’สุข สตูล 2570':({schedule:'ตารางแข่งขัน',results:'ผลและสายการแข่งขัน',news:'ข่าวและกิจกรรม',register:'สมัครแข่งขัน','team-reg':'ลงชื่อผู้เข้าแข่งขัน',admin:'จัดการข้อมูล',manager:'ผู้จัดการเว็บไซต์'}[route]+' | กีฬา สา’สุข สตูล 2570'));document.getElementById('currentPageName').textContent=document.querySelector('.view.active h1')?.textContent||'';window.scrollTo({top:0,behavior:'instant'});if(route==='schedule'){drawCalendar();reveal('dayStrip')}if(route==='results'){drawBracket();drawResults();reveal('bracketSports')}if(route==='news')drawNews();if(route==='admin'){rpc('getRegistrations').then(regs=>{state.registrations=regs;drawAdmin()}).catch(e=>{state.registrations=[];drawAdmin();toast(e.message)})}window.dispatchEvent(new CustomEvent('satun:route',{detail:route}))}
 document.addEventListener('click',e=>{const target=e.target.closest('[data-route]');if(target){e.preventDefault();setRoute(target.dataset.route)}});document.getElementById('menuToggle').addEventListener('click',()=>{let n=document.getElementById('mainNav');n.classList.toggle('open');document.getElementById('menuToggle').setAttribute('aria-expanded',String(n.classList.contains('open')))});window.addEventListener('hashchange',()=>{readTeamLink();if(linkedTeam&&teams.length){applyTeam();drawFollow()}setRoute(location.hash.slice(1))});
 // An older backend sends only month/day pairs; the season runs November 2026 to January 2027.
 function legacyDate(month,day){const year=month>6?2026:2027,startsAt=`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}T13:00:00+07:00`;return {year,startsAt,date:new Date(startsAt)}}
