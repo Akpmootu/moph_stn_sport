@@ -27,16 +27,34 @@ function publicEvents_(){
  if(sheet&&sheet.getLastRow()>1)return rows_('Events');
  return SEED_EVENTS;
 }
-// Owner runs this once from the Apps Script editor: setup never touches rows that already exist.
-// Replaces the Nov-Dec 2569 programme, keeps rows managers added or edited, and is safe to run again.
+// วันแข่งที่ขึ้นเว็บก่อนผู้จัดแก้ปฏิทินเมื่อ 24 ธ.ค. 2569 รูปแบบ {วันใหม่:วันเดิม} วันที่ไม่ได้ระบุคือไม่เปลี่ยน
+const FORMER_DAYS={futsal:{8:11,11:18,18:25,23:30},basketball:{15:19,19:26,23:30},volleyball:{22:27,23:30},petanque:{7:28},athletics:{23:30}};
+const FORMER_NEWS={
+ n1:'แข่งขันระหว่างวันที่ 4–30 มกราคม 2570\nฟุตซอล 4, 11, 18, 25 ม.ค. • บาสเกตบอล 5, 12, 19, 26 ม.ค. • วอลเลย์บอล 6, 13, 20, 27 ม.ค. เริ่ม 13.00 น. เป็นต้นไป\nROV 7 ม.ค. • แบดมินตัน 21 ม.ค. • เปตอง 28 ม.ค. เริ่ม 10.00 น. เป็นต้นไป\nเวลาอาจเปลี่ยนแปลง จะแจ้งให้ทราบอีกครั้ง',
+ n3:'วันเสาร์ที่ 30 มกราคม 2570 ชิงชนะเลิศกีฬาประเภททีม พร้อมกรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์ เวลาและสถานที่จะประกาศอีกครั้ง'
+};
+// Rows to move to the revised calendar: only matches still on the day first published.
+// Sports.dates changes in the same run, so a later run leaves days managers picked since then alone.
+function revisedDays_(events){
+ const pad=n=>String(n).padStart(2,'0'),dates=new Map(rows_('Sports').map(s=>[s.id,s.dates]));
+ const pending=new Set(SEED_SPORTS.filter(s=>FORMER_DAYS[s.id]&&dates.get(s.id)===JSON.stringify(s.dates.map(([m,d])=>[m,FORMER_DAYS[s.id][d]||d]))).map(s=>s.id));
+ const seeds=new Map(SEED_EVENTS.map(e=>[e.eventKey,e]));
+ return events.map(e=>{
+  const seed=pending.has(e.sport)&&seeds.get(e.eventKey);if(!seed)return e;
+  const day=Number(seed.startsAt.slice(8,10)),former=FORMER_DAYS[e.sport][day];
+  return former&&Date.parse(e.startsAt)===Date.parse(seed.startsAt.replace('-'+pad(day)+'T','-'+pad(former)+'T'))?{...e,startsAt:seed.startsAt}:e;
+ });
+}
+// Owner runs this once per calendar change from the Apps Script editor: setup never touches rows that already exist.
+// Brings a live sheet to the current programme, keeps rows managers added or edited, and is safe to run again.
 function updateSchedule2570(){
  requireAdmin_();
  return locked_(()=>{
   const old=/^(esport|petanque|badminton|volleyball|basketball|futsal|athletics)-1[12]-\d{1,2}$/;
   if(rows_('Scores').some(s=>old.test(s.eventKey)))throw new Error('มีผลคะแนนผูกกับโปรแกรมเดิม กรุณาตรวจชีต Scores ก่อน ยังไม่มีการเปลี่ยนข้อมูล');
-  const current=rows_('Events'),kept=current.filter(e=>!old.test(e.eventKey)),keys=new Set(kept.map(e=>e.eventKey));
-  const added=SEED_EVENTS.filter(e=>!keys.has(e.eventKey)),removed=current.length-kept.length;
-  if(added.length||removed){
+  const current=rows_('Events'),before=current.filter(e=>!old.test(e.eventKey)),kept=revisedDays_(before),keys=new Set(kept.map(e=>e.eventKey));
+  const added=SEED_EVENTS.filter(e=>!keys.has(e.eventKey)),removed=current.length-kept.length,moved=kept.filter((e,i)=>e!==before[i]).length;
+  if(added.length||removed||moved){
    const sheet=db_().getSheetByName('Events'),width=TABLES.Events.length;
    const values=kept.concat(added).map(e=>cells_('Events',e));
    // One write covers every old row, so a failure cannot leave half a schedule.
@@ -45,17 +63,23 @@ function updateSchedule2570(){
   }
   const seeds=new Map(SEED_SPORTS.map(s=>[s.id,JSON.stringify(s.dates)]));
   rows_('Sports').filter(s=>seeds.has(s.id)&&s.dates!==seeds.get(s.id)).forEach(s=>upsert_('Sports','id',{...s,dates:seeds.get(s.id)}));
-  // Only announcements that still carry their original headline are replaced.
+  // Only announcements that still carry their original text are replaced.
   const headlines={n1:'แจ้งปรับโปรแกรมการแข่งขันกีฬา ประจำปี 2569',n2:'งดการแข่งขันระหว่างวันที่ 14–19 ธันวาคม 2569',n3:'26 ธันวาคม — วันกิจกรรมใหญ่ กีฬา สา’สุข สตูล'};
-  const stale=rows_('News').filter(n=>headlines[n.id]===n.title);
+  const stale=rows_('News').filter(n=>headlines[n.id]===n.title||FORMER_NEWS[n.id]===n.body);
   stale.forEach(n=>upsert_('News','id',SEED_NEWS.find(s=>s.id===n.id)));
-  const result={removed,added:added.length,kept:kept.length,news:stale.length};
+  const result={removed,moved,added:added.length,kept:kept.length,news:stale.length};
   console.log(JSON.stringify(result));return result;
  });
 }
 function contacts_(contacts){
  if(!Array.isArray(contacts)||contacts.length<1||contacts.length>10)throw new Error('กรุณาระบุผู้รับผิดชอบ 1–10 คน');
- return contacts.map(contact=>{const name=text_(contact.name,100),phone=text_(contact.phone,15);if(!/^[0-9+\- ]{9,15}$/.test(phone)||phone.replace(/\D/g,'').length<9)throw new Error('เบอร์โทรไม่ถูกต้อง');return {name,phone}});
+ // The first person leads the team and is the one organisers call; everyone else is listed by name.
+ return contacts.map((contact,i)=>{
+  const name=text_(contact.name,100),phone=text_(contact.phone??'',15,false);
+  if(!phone&&i===0)throw new Error('กรุณาระบุเบอร์โทรหัวหน้าทีม');
+  if(phone&&(!/^[0-9+\- ]{9,15}$/.test(phone)||phone.replace(/\D/g,'').length<9))throw new Error('เบอร์โทรไม่ถูกต้อง');
+  return {name,phone};
+ });
 }
 function registerCoordinator(data){
  if(!data||data.consent!==true)throw new Error('กรุณายืนยันข้อมูลและยินยอมให้เก็บข้อมูลเพื่อประสานงาน');
