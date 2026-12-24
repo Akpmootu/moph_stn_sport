@@ -1,7 +1,7 @@
 const vm=require('node:vm');const fs=require('node:fs');
 function harness(){
   const sheets=new Map(),props=new Map(),files=new Map(),cache=new Map();let email='dh.satun@gmail.com',counter=0;
-  function sheet(){const rows=[];return {rows,appendRow:r=>rows.push(r),setFrozenRows:()=>{},getLastRow:()=>rows.length,getDataRange:()=>({getValues:()=>rows.map(r=>[...r])}),getRange:(r,c,h,w)=>({getValues:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>rows[r-1+i]?.[c-1+j]??'')),setNumberFormat:()=>{},setValues:values=>values.forEach((row,i)=>{rows[r-1+i]=[...row]})})}}
+  function sheet(){const rows=[];return {rows,appendRow:r=>rows.push(r),deleteRow:n=>rows.splice(n-1,1),setFrozenRows:()=>{},getLastRow:()=>rows.length,getDataRange:()=>({getValues:()=>rows.map(r=>[...r])}),getRange:(r,c,h,w)=>({getValues:()=>Array.from({length:h},(_,i)=>Array.from({length:w},(_,j)=>rows[r-1+i]?.[c-1+j]??'')),setNumberFormat:()=>{},setValues:values=>values.forEach((row,i)=>{rows[r-1+i]=[...row]})})}}
   const ss={getSheetByName:n=>sheets.get(n),insertSheet:n=>{const s=sheet();sheets.set(n,s);return s},getId:()=> 'sheet1',getUrl:()=> 'https://docs.google.com/spreadsheets/d/sheet1'};
   function file(blob){const id='file'+ ++counter;const f={getId:()=>id,getName:()=>blob.name,getBlob:()=>blob,moveTo:()=>{},setTrashed:()=>files.delete(id)};files.set(id,f);return f}
   const folder={getId:()=> 'folder1',createFile:file};
