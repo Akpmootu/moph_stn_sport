@@ -126,20 +126,6 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),esc=value=>window.Satun.escapeHTML(value);let data=null,selectedTeam='',selectedSport='',receipt=null,requestId=null,locked=false,manager=null;
 const dateLabel=value=>new Date(value).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'long',timeStyle:'short'});
-function updateCountdowns(){
- const events=window.Satun.events,now=Date.now();
- document.querySelectorAll('[data-countdown]').forEach(el=>{
-  const list=events.filter(e=>e.id===el.dataset.countdown),live=list.find(e=>e.status==='live');
-  if(live){el.textContent='● กำลังแข่งขัน • '+(live.venue||'ติดตามผลการแข่งขัน');return}
-  // Midnight means the day is known but the time is not, so the event stays upcoming all that day.
-  const next=list.find(e=>e.date.getTime()+(window.Satun.undecided(e)?864e5:0)>now&&!['cancelled','postponed','final'].includes(e.status));
-  if(next&&window.Satun.undecided(next)){const days=Math.ceil((next.date.getTime()-now)/864e5);el.textContent=days>0?'เหลือ '+days+' วัน • '+window.Satun.when(next):'วันนี้ • รอประกาศเวลา';return}
-  if(next){const total=Math.max(0,Math.floor((next.date-now)/1000)),days=Math.floor(total/86400),hours=String(Math.floor(total%86400/3600)).padStart(2,'0'),minutes=String(Math.floor(total%3600/60)).padStart(2,'0'),seconds=String(total%60).padStart(2,'0');el.textContent='เหลือ '+days+' วัน '+hours+':'+minutes+':'+seconds+' • '+window.Satun.when(next);return}
-  el.textContent=list.some(e=>e.status==='postponed')?'เลื่อนการแข่งขัน • รอประกาศวันใหม่':list.some(e=>!['cancelled','final'].includes(e.status))?'ถึงเวลาแข่งขันแล้ว • รออัปเดตผล':list.length?'สิ้นสุดรายการแข่งขัน':'รอประกาศกำหนดการ';
- });
-}
-$('registrationForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.target;if(!form.reportValidity())return;const button=form.querySelector('[type=submit]');button.disabled=true;try{const obj={sport:$('regSport').value,type:$('regType').value,agency:$('regAgency').value.trim(),name:$('regName').value.trim(),phone:$('regPhone').value.trim(),team:$('regTeam').value.trim(),email:$('regEmail').value.trim(),note:$('regNote').value.trim(),consent:$('regConsent').checked};const result=await window.Satun.rpc('registerParticipant',obj);form.reset();window.Satun.toast('ส่งใบสมัครแล้ว เลขอ้างอิง: '+result.id)}catch(error){window.Satun.toast(error.message)}finally{button.disabled=false}});
-function selected(collection,id){return (collection||[]).find(x=>x.id===id)}
 function assignment(sport){return (data?.coordinatorAssignments||[]).find(row=>row.team===selectedTeam&&row.sport===sport)}
 function teamInk(color){
  const rgb=color.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
@@ -318,12 +304,12 @@ function renderManager(content){
   $('auditList').innerHTML=content.audit.map(row=>`<p class="log-row">${esc(dateLabel(row.created))} • ${esc(row.action)} • ${esc(row.actor)} • ${esc(row.target)}</p>`).join('')||'<p>ยังไม่มีประวัติ</p>';
  }
 }
-const syncStatus=document.createElement('p');syncStatus.id='lastSync';syncStatus.className='help';$('upcomingList').before(syncStatus);
-const calendarPicker=document.createElement('input');calendarPicker.type='month';calendarPicker.value='2027-01';calendarPicker.setAttribute('aria-label','เลือกเดือนและปีปฏิทิน');calendarPicker.className='filter';$('calendarTitle').after(calendarPicker);calendarPicker.onchange=()=>{if(calendarPicker.value){const [year,month]=calendarPicker.value.split('-').map(Number);window.Satun.setCalendar(year,month)}};
-window.addEventListener('satun:data',event=>{data=event.detail;$('lastSync').textContent='ข้อมูลล่าสุด: '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})+' • อัปเดตอัตโนมัติทุก 60 วินาที';renderChoices();updateCountdowns();if(location.hash.startsWith('#manager')&&$('managerContent').hidden)loadManager()});
+// The month picker is only needed once matches fall outside the opening month.
+const calendarPicker=document.createElement('input');calendarPicker.type='month';calendarPicker.value='2027-01';calendarPicker.hidden=true;calendarPicker.setAttribute('aria-label','เลือกเดือนและปีปฏิทิน');calendarPicker.className='filter';$('calendarTitle').after(calendarPicker);calendarPicker.onchange=()=>{if(calendarPicker.value){const [year,month]=calendarPicker.value.split('-').map(Number);window.Satun.setCalendar(year,month)}};
+window.addEventListener('satun:data',event=>{data=event.detail;$('lastSync').textContent='ข้อมูลล่าสุดเวลา '+new Date().toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'})+' น. • อัปเดตเองทุก 1 นาที';calendarPicker.hidden=!window.Satun.events?.some(e=>e.year!==2027||e.month!==1);renderChoices();if(location.hash.startsWith('#manager')&&$('managerContent').hidden)loadManager()});
 window.addEventListener('satun:route',event=>{if(event.detail==='manager')loadManager()});
 window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#manager'))loadManager()});
-setInterval(updateCountdowns,1000);setInterval(()=>{if(!document.hidden)window.Satun.refresh().catch(()=>{})},60000);
+setInterval(()=>{if(!document.hidden)window.Satun.refresh().catch(()=>{})},60000);
 if(location.hash.startsWith('#manager'))loadManager();
 })();
 </script>
