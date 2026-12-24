@@ -23,7 +23,13 @@
 #managerIdentity details summary { cursor:pointer; }
 #managerContent .status-summary { margin:12px 0 24px; gap:16px; }
 #managerContent .status-summary span { background:transparent; padding:0; color:#57645b; font-size:.875rem; }
-#managerError:empty { display:none; }
+#managerError:empty,#teamRegistrationsError:empty { display:none; }
+#teamRegistrations .team-status { margin-inline-start:8px; font-size:.8rem; border-radius:6px; padding:3px 8px; color:#525750; background:#ededeb; }
+#teamRegistrations .team-status.pending { color:#854d0e; background:#fef3c7; }
+#teamRegistrations .team-status.approved { color:#184b37; background:#e1eae2; }
+#teamRegistrations summary { cursor:pointer; min-height:44px; line-height:44px; }
+#teamRegistrations ol { margin:0 0 12px; padding-inline-start:24px; }
+#teamRegistrations select,#teamRegistrations button { min-height:44px; }
 @media (prefers-reduced-motion:no-preference) { .workspace-pane:not([hidden]) { animation:workspace-in 250ms cubic-bezier(.22,1,.36,1); } @keyframes workspace-in { from { opacity:.65; transform:translateY(4px); } } }
 @media(max-width:760px) {
  .workspace { grid-template-columns:minmax(0,1fr); gap:14px; }
@@ -125,8 +131,10 @@ function updateCountdowns(){
  document.querySelectorAll('[data-countdown]').forEach(el=>{
   const list=events.filter(e=>e.id===el.dataset.countdown),live=list.find(e=>e.status==='live');
   if(live){el.textContent='● กำลังแข่งขัน • '+(live.venue||'ติดตามผลการแข่งขัน');return}
-  const next=list.find(e=>e.date.getTime()>now&&!['cancelled','postponed','final'].includes(e.status));
-  if(next){const total=Math.max(0,Math.floor((next.date-now)/1000)),days=Math.floor(total/86400),hours=String(Math.floor(total%86400/3600)).padStart(2,'0'),minutes=String(Math.floor(total%3600/60)).padStart(2,'0'),seconds=String(total%60).padStart(2,'0');el.textContent='เหลือ '+days+' วัน '+hours+':'+minutes+':'+seconds+' • '+dateLabel(next.date);return}
+  // Midnight means the day is known but the time is not, so the event stays upcoming all that day.
+  const next=list.find(e=>e.date.getTime()+(window.Satun.undecided(e)?864e5:0)>now&&!['cancelled','postponed','final'].includes(e.status));
+  if(next&&window.Satun.undecided(next)){const days=Math.ceil((next.date.getTime()-now)/864e5);el.textContent=days>0?'เหลือ '+days+' วัน • '+window.Satun.when(next):'วันนี้ • รอประกาศเวลา';return}
+  if(next){const total=Math.max(0,Math.floor((next.date-now)/1000)),days=Math.floor(total/86400),hours=String(Math.floor(total%86400/3600)).padStart(2,'0'),minutes=String(Math.floor(total%3600/60)).padStart(2,'0'),seconds=String(total%60).padStart(2,'0');el.textContent='เหลือ '+days+' วัน '+hours+':'+minutes+':'+seconds+' • '+window.Satun.when(next);return}
   el.textContent=list.some(e=>e.status==='postponed')?'เลื่อนการแข่งขัน • รอประกาศวันใหม่':list.some(e=>!['cancelled','final'].includes(e.status))?'ถึงเวลาแข่งขันแล้ว • รออัปเดตผล':list.length?'สิ้นสุดรายการแข่งขัน':'รอประกาศกำหนดการ';
  });
 }
@@ -220,6 +228,7 @@ let activeManagerTab='eventEditor';
 function organizeManagerPanels(root) {
  const sections=[
   ['eventEditor','โปรแกรมแข่งขัน'], ['sportEditor','ข้อมูลกีฬา'], ['scoreForm','ผลการแข่งขัน'],
+  ['teamRegistrations','ใบสมัครทีม'],
   ['newsForm','ข่าวและประกาศ','existingNewsEditor'], ['coordinatorLogs','ผู้รับผิดชอบกีฬา'],
   ['lineUsers','ผู้ใช้งาน LINE'], ['auditList','ประวัติการจัดการ']
  ].filter(([id])=>$(id));
@@ -287,9 +296,10 @@ function renderManager(content){
  const root=$('managerContent');const oldScore=$('scoreForm').closest('.panel'),oldNews=$('newsForm').closest('.panel');
  // Keep the existing forms and their event listeners when refreshing the manager view.
  oldScore.remove();oldNews.remove();
- root.innerHTML=`<div class="status-summary"><span>${content.events.length} รายการแข่ง</span><span>${content.coordinators.filter(r=>r.action==='create').length} ใบลงทะเบียน</span><span>${content.coordinators.length} ประวัติการลงทะเบียน/แก้ไข</span></div><p id="managerError" class="manager-error" role="alert"></p><div class="manage-grid"><div class="panel"><h2>โปรแกรมแข่งขัน</h2><form id="eventEditor" class="manage-form"><label>เลือกรายการ / เพิ่มใหม่<select id="manageEvent"><option value="">＋ เพิ่มรายการ</option>${content.events.map(e=>`<option value="${esc(e.eventKey)}">${esc(e.label)} • ${esc(dateLabel(e.startsAt))}</option>`).join('')}</select></label><label>รหัสรายการ (a-z, 0-9, -)<input name="eventKey" required pattern="[a-zA-Z0-9_-]+" maxlength="80"></label><label>กีฬา<select name="sport">${data.sports.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label>ชื่อรายการ / รอบแข่งขัน<input name="label" required maxlength="120"></label><label>วันเวลาแข่งขัน (ประเทศไทย)<input name="startsAt" type="datetime-local" required></label><label>สถานที่<input name="venue" maxlength="200"></label><label>สถานะ<select name="status">${['scheduled','live','final','postponed','cancelled'].map(s=>`<option value="${s}">${statusText(s)}</option>`).join('')}</select></label><button type="submit" class="btn btn-lime">บันทึกรายการแข่ง</button></form></div><div class="panel"><h2>ข้อมูลกีฬา</h2><form id="sportEditor" class="manage-form"><label>กีฬา<select name="id">${data.sports.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label>ชื่อกีฬา<input name="name" maxlength="100" required></label><label>ชื่อย่อ<input name="short" maxlength="40" required></label><button type="submit" class="btn btn-sky">บันทึกข้อมูลกีฬา</button></form></div></div><div id="scoreNewsEditors" class="manage-grid"></div><div class="panel"><h2>แก้ไขข่าว/ประกาศที่เผยแพร่</h2><form id="existingNewsEditor" class="manage-form"><label>เลือกข่าว<select name="id">${data.articles.map(n=>`<option value="${esc(n.id)}">${esc(n.title)}</option>`).join('')}</select></label><label>หมวด<select name="type"><option>ข่าว</option><option>ประกาศ</option><option>รายงานกิจกรรม</option></select></label><label>หัวข้อ<input name="title" required maxlength="200"></label><label>รายละเอียด<textarea name="body" rows="4" required maxlength="10000"></textarea></label><button type="submit" class="btn btn-outline">บันทึกแก้ไขข่าว</button></form></div><div class="panel"><h2>ประวัติลงทะเบียนผู้รับผิดชอบ</h2><p>ส่งซ้ำได้ ทุกการส่งและแก้ไขจะเพิ่ม log ใหม่ ไม่มีการทับประวัติ</p><div id="coordinatorLogs"></div></div>${manager.role==='owner'?'<div class="panel"><h2>จัดการผู้ใช้งาน LINE</h2><p>อนุมัติเฉพาะบุคคลที่ทราบตัวตนจริง ชื่อ LINE เปลี่ยนได้ ให้ตรวจ LINE User ID ประกอบ</p><div id="lineUsers"></div></div><div class="panel"><h2>ประวัติจัดการเว็บไซต์</h2><div id="auditList"></div></div>':''}`;
+ root.innerHTML=`<div class="status-summary"><span>${content.events.length} รายการแข่ง</span><span>${content.coordinators.filter(r=>r.action==='create').length} ใบลงทะเบียน</span><span>${content.coordinators.length} ประวัติการลงทะเบียน/แก้ไข</span></div><p id="managerError" class="manager-error" role="alert"></p><div class="manage-grid"><div class="panel"><h2>โปรแกรมแข่งขัน</h2><form id="eventEditor" class="manage-form"><label>เลือกรายการ / เพิ่มใหม่<select id="manageEvent"><option value="">＋ เพิ่มรายการ</option>${content.events.map(e=>`<option value="${esc(e.eventKey)}">${esc(e.label)} • ${esc(dateLabel(e.startsAt))}</option>`).join('')}</select></label><label>รหัสรายการ (a-z, 0-9, -)<input name="eventKey" required pattern="[a-zA-Z0-9_-]+" maxlength="80"></label><label>กีฬา<select name="sport">${data.sports.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label>ชื่อรายการ / รอบแข่งขัน<input name="label" required maxlength="120"></label><label>วันเวลาแข่งขัน (ประเทศไทย)<input name="startsAt" type="datetime-local" required></label><label>สถานที่<input name="venue" maxlength="200"></label><label>สถานะ<select name="status">${['scheduled','live','final','postponed','cancelled'].map(s=>`<option value="${s}">${statusText(s)}</option>`).join('')}</select></label><button type="submit" class="btn btn-lime">บันทึกรายการแข่ง</button></form></div><div class="panel"><h2>ข้อมูลกีฬา</h2><form id="sportEditor" class="manage-form"><label>กีฬา<select name="id">${data.sports.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label>ชื่อกีฬา<input name="name" maxlength="100" required></label><label>ชื่อย่อ<input name="short" maxlength="40" required></label><button type="submit" class="btn btn-sky">บันทึกข้อมูลกีฬา</button></form></div></div><div id="scoreNewsEditors" class="manage-grid"></div><div class="panel"><h2>แก้ไขข่าว/ประกาศที่เผยแพร่</h2><form id="existingNewsEditor" class="manage-form"><label>เลือกข่าว<select name="id">${data.articles.map(n=>`<option value="${esc(n.id)}">${esc(n.title)}</option>`).join('')}</select></label><label>หมวด<select name="type"><option>ข่าว</option><option>ประกาศ</option><option>รายงานกิจกรรม</option></select></label><label>หัวข้อ<input name="title" required maxlength="200"></label><label>รายละเอียด<textarea name="body" rows="4" required maxlength="10000"></textarea></label><button type="submit" class="btn btn-outline">บันทึกแก้ไขข่าว</button></form></div><div class="panel"><h2>ใบสมัครทีม</h2><p>“รอตรวจสอบ” และ “ยืนยันแล้ว” นับรวมในโควตาของสี ส่วน “ไม่ผ่าน” และ “ยกเลิก” คืนโควตาให้ทีมอื่นสมัครได้ทันที</p><p id="teamRegistrationsError" class="manager-error" role="alert"></p><div id="teamRegistrations"></div></div><div class="panel"><h2>ประวัติลงทะเบียนผู้รับผิดชอบ</h2><p>ส่งซ้ำได้ ทุกการส่งและแก้ไขจะเพิ่ม log ใหม่ ไม่มีการทับประวัติ</p><div id="coordinatorLogs"></div></div>${manager.role==='owner'?'<div class="panel"><h2>จัดการผู้ใช้งาน LINE</h2><p>อนุมัติเฉพาะบุคคลที่ทราบตัวตนจริง ชื่อ LINE เปลี่ยนได้ ให้ตรวจ LINE User ID ประกอบ</p><div id="lineUsers"></div></div><div class="panel"><h2>ประวัติจัดการเว็บไซต์</h2><div id="auditList"></div></div>':''}`;
  $('scoreNewsEditors').append(oldScore,oldNews);
  organizeManagerPanels(root);
+ window.showTeamRegistrations({list:$('teamRegistrations'),alert:$('teamRegistrationsError'),manage,teams:data.teams});
  const form=$('eventEditor');$('manageEvent').onchange=()=>{const e=content.events.find(e=>e.eventKey===$('manageEvent').value);for(const key of ['eventKey','sport','label','venue','status'])form.elements[key].value=e?.[key]|| (key==='status'?'scheduled':key==='sport'?data.sports[0].id:'');form.elements.eventKey.readOnly=!!e;form.elements.startsAt.value=e?localDate(e.startsAt):''};
  const sportForm=$('sportEditor');const loadSport=()=>{const s=data.sports.find(s=>s.id===sportForm.elements.id.value);sportForm.elements.name.value=s.name;sportForm.elements.short.value=s.short};sportForm.elements.id.onchange=loadSport;loadSport();
  async function submit(form,method,payload){const button=form.querySelector('[type=submit]');button.disabled=true;$('managerError').textContent='';try{await manage(method,payload);await window.Satun.refresh();window.Satun.toast('บันทึกข้อมูลแล้ว');await loadManager()}catch(error){$('managerError').textContent=error.message}finally{button.disabled=false}}
@@ -306,12 +316,58 @@ function renderManager(content){
  }
 }
 const syncStatus=document.createElement('p');syncStatus.id='lastSync';syncStatus.className='help';$('upcomingList').before(syncStatus);
-const calendarPicker=document.createElement('input');calendarPicker.type='month';calendarPicker.value='2026-11';calendarPicker.setAttribute('aria-label','เลือกเดือนและปีปฏิทิน');calendarPicker.className='filter';$('calendarTitle').after(calendarPicker);calendarPicker.onchange=()=>{if(calendarPicker.value){const [year,month]=calendarPicker.value.split('-').map(Number);window.Satun.setCalendar(year,month)}};
+const calendarPicker=document.createElement('input');calendarPicker.type='month';calendarPicker.value='2027-01';calendarPicker.setAttribute('aria-label','เลือกเดือนและปีปฏิทิน');calendarPicker.className='filter';$('calendarTitle').after(calendarPicker);calendarPicker.onchange=()=>{if(calendarPicker.value){const [year,month]=calendarPicker.value.split('-').map(Number);window.Satun.setCalendar(year,month)}};
 window.addEventListener('satun:data',event=>{data=event.detail;$('lastSync').textContent='ข้อมูลล่าสุด: '+new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok'})+' • อัปเดตอัตโนมัติทุก 60 วินาที';renderChoices();updateCountdowns();if(location.hash.startsWith('#manager')&&$('managerContent').hidden)loadManager()});
 window.addEventListener('satun:route',event=>{if(event.detail==='manager')loadManager()});
 window.addEventListener('hashchange',()=>{if(location.hash.startsWith('#manager'))loadManager()});
 setInterval(updateCountdowns,1000);setInterval(()=>{if(!document.hidden)window.Satun.refresh().catch(()=>{})},60000);
 if(location.hash.startsWith('#manager'))loadManager();
+})();
+</script>
+<script>
+(()=>{'use strict';
+// ใบสมัครทีมสำหรับผู้จัดการ แสดงข้อมูลติดต่อ จึงเรียกผ่าน /api/manage ที่ตรวจสิทธิ์แล้วเท่านั้น
+const labels={pending:'รอตรวจสอบ',approved:'ยืนยันแล้ว',rejected:'ไม่ผ่าน',cancelled:'ยกเลิก'};
+window.showTeamRegistrations=async function({list,alert,manage,teams}){
+ const esc=value=>window.Satun.escapeHTML(value??'');
+ function row(team,sports){
+  const sport=sports.get(team.sportId),color=(teams||[]).find(t=>t.id===team.facultyColor);
+  const title=(color?.name||team.facultyColor)+' • '+(sport?sport.sportName+' '+sport.type:team.sportId);
+  const created=new Date(team.created);
+  const players=team.players.map(p=>'<li>'+esc(p.name)+(p.position?' • '+esc(p.position):'')+(p.jerseyNo?' • เบอร์ '+esc(p.jerseyNo):'')+'</li>').join('');
+  return `<div class="user-row"><strong>${esc(team.teamName)}</strong><span class="team-status ${esc(team.status)}">${labels[team.status]}</span>
+   <p>${esc(title)}<br>โทร ${esc(team.phone)}${Number.isNaN(created.getTime())?'':'<br>สมัครเมื่อ '+esc(created.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}))}</p>
+   ${players?`<details><summary>รายชื่อนักกีฬา ${team.players.length} คน</summary><ol>${players}</ol></details>`:'<p>อ่านรายชื่อนักกีฬาไม่ได้ กรุณาตรวจในชีต</p>'}
+   <form data-id="${esc(team.id)}"><select name="status" aria-label="สถานะ ${esc(team.teamName)}">${Object.entries(labels).map(([value,label])=>`<option value="${value}"${value===team.status?' selected':''}>${label}</option>`).join('')}</select><button type="submit" class="btn btn-outline">บันทึกสถานะ</button></form></div>`;
+ }
+ async function load(){
+  try{
+   // Names are a convenience: the list must still open if the sport settings cannot be read.
+   const [result,config]=await Promise.all([manage('getTeamRegistrations'),window.Satun.rpc('getCompetitionConfig').catch(()=>({sports:[]}))]);
+   const sports=new Map(config.sports.map(s=>[s.sportId,s]));
+   const waiting=t=>t.status==='pending'?0:1;
+   const rows=[...result.teams].sort((a,b)=>waiting(a)-waiting(b)||String(b.created).localeCompare(String(a.created)));
+   list.innerHTML=rows.map(team=>row(team,sports)).join('')||'<p>ยังไม่มีใบสมัครทีม</p>';
+  }catch(error){
+   list.innerHTML='<p class="manager-error">โหลดใบสมัครไม่สำเร็จ: '+esc(error.message)+'</p><button type="button" class="btn btn-outline" data-retry>ลองใหม่</button>';
+  }
+ }
+ list.onclick=event=>{if(event.target.closest('[data-retry]')){list.innerHTML='<p>กำลังโหลดใบสมัคร…</p>';load()}};
+ list.onsubmit=async event=>{
+  event.preventDefault();
+  const form=event.target,id=form.dataset.id,button=form.querySelector('[type=submit]');
+  button.disabled=true;alert.textContent='';
+  try{
+   await manage('updateRegistrationStatus',{id,status:form.elements.status.value});
+   window.Satun.toast('บันทึกสถานะแล้ว');
+  }catch(error){alert.textContent='เปลี่ยนสถานะไม่สำเร็จ: '+error.message;window.Satun.toast(alert.textContent)}
+  // Reload after a failure too: the sheet, not the dropdown, says what the status is.
+  await load();
+  [...list.querySelectorAll('form')].find(f=>f.dataset.id===id)?.elements.status.focus();
+ };
+ list.innerHTML='<p>กำลังโหลดใบสมัคร…</p>';
+ await load();
+};
 })();
 </script>
 
@@ -604,7 +660,7 @@ if(location.hash.startsWith('#manager'))loadManager();
   accent-color:var(--tr-teal); margin-top:3px; min-width:18px;
 }
 
-/* ---- การ์ดค่าสมัคร ---- */
+/* ---- การ์ดค่าดำเนินการ ---- */
 #view-team-reg .tr-fee-card {
   background: var(--tr-white); border: 1px solid #99f6e4;
   border-left: 4px solid var(--tr-teal); border-radius: 10px;
@@ -966,7 +1022,7 @@ function trRenderSummary(){
       <li><span>ชื่อทีม</span><span>${trEsc(teamName)}</span></li>
       <li><span>เบอร์ติดต่อ</span><span>${trEsc(phone)}</span></li>
       <li><span>จำนวนนักกีฬา</span><span>${players.length} คน</span></li>
-      ${sport?.fee>0?`<li><span>ค่าลงทะเบียน</span><span>${sport.fee} ${feeUnit(sport.sportId)}</span></li>`:''}
+      ${sport?.fee>0?`<li><span>ค่าดำเนินการ</span><span>${sport.fee} ${feeUnit(sport.sportId)}</span></li>`:''}
     </ul>
     <details>
       <summary style="cursor:pointer;color:var(--tr-muted);font-size:.88rem">รายชื่อนักกีฬา (${players.length} คน)</summary>

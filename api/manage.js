@@ -1,5 +1,5 @@
 const auth=require('../lib/auth.cjs');const {googleCall,competitionCall}=require('../lib/google.cjs');
-const competition=new Set(['registerTeam','getMyRegistrations','updateRegistrationStatus']);
+const competition=new Set(['registerTeam','getMyRegistrations','getTeamRegistrations','updateRegistrationStatus']);
 const allowed=new Set([...competition,'getManagementData','saveScore','publishNews','saveEvent','saveSport','updateNews','updateLineUser','updateCoordinator']);
 module.exports=async(req,res)=>{
  res.setHeader('Cache-Control','no-store');if(req.method!=='POST')return res.status(405).json({ok:false,error:'Method not allowed'});

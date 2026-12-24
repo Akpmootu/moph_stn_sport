@@ -29,14 +29,17 @@ function rows_(name) {
   const values = db_().getSheetByName(name).getDataRange().getValues();
   return values.slice(1).filter(row=>row.some(v=>v!=='')).map(row=>Object.fromEntries(TABLES[name].map((k,i)=>[k, String(row[i] ?? '').replace(/^'(?=[=+@-])/, '')])));
 }
-function append_(name, obj) {
-  const sheet = db_().getSheetByName(name);
-  const row = TABLES[name].map(k=>{
+function cells_(name, obj) {
+  return TABLES[name].map(k=>{
     const v = obj[k] ?? '';
     return typeof v === 'string' && /^[=+@-]/.test(v) ? "'"+v : v;
   });
-  const target = sheet.getRange(sheet.getLastRow()+1,1,1,row.length);
-  target.setNumberFormat('@'); target.setValues([row]);
+}
+function append_(name, obj) { appendAll_(name,[obj]); }
+function appendAll_(name, objects) {
+  const sheet = db_().getSheetByName(name);
+  const target = sheet.getRange(sheet.getLastRow()+1,1,objects.length,TABLES[name].length);
+  target.setNumberFormat('@'); target.setValues(objects.map(obj=>cells_(name,obj)));
 }
 function setupGoogleStorage() {
   requireAdmin_();
@@ -66,7 +69,7 @@ function setupGoogleStorage() {
     }
     if (!rows_('Sports').length) SEED_SPORTS.forEach(s=>append_('Sports',{...s,dates:JSON.stringify(s.dates)}));
     if (!rows_('News').length) SEED_NEWS.forEach(n=>append_('News',n));
-    if(!rows_('Events').length)publicEvents_().forEach(e=>append_('Events',e));
+    if(!rows_('Events').length)appendAll_('Events',SEED_EVENTS);
     console.log(JSON.stringify({spreadsheet:ss.getUrl(),folder:'https://drive.google.com/drive/folders/'+props.getProperty('DRIVE_FOLDER_ID')}));
     return {spreadsheet:ss.getUrl()};
   });
