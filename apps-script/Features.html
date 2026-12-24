@@ -126,6 +126,8 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),esc=value=>window.Satun.escapeHTML(value);let data=null,selectedTeam='',selectedSport='',receipt=null,requestId=null,locked=false,manager=null;
 const dateLabel=value=>new Date(value).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'long',timeStyle:'short'});
+$('registrationForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.target;if(!form.reportValidity())return;const button=form.querySelector('[type=submit]');button.disabled=true;try{const obj={sport:$('regSport').value,type:$('regType').value,agency:$('regAgency').value.trim(),name:$('regName').value.trim(),phone:$('regPhone').value.trim(),team:$('regTeam').value.trim(),email:$('regEmail').value.trim(),note:$('regNote').value.trim(),consent:$('regConsent').checked};const result=await window.Satun.rpc('registerParticipant',obj);form.reset();window.Satun.toast('ส่งใบสมัครแล้ว เลขอ้างอิง: '+result.id)}catch(error){window.Satun.toast(error.message)}finally{button.disabled=false}});
+function selected(collection,id){return (collection||[]).find(x=>x.id===id)}
 function assignment(sport){return (data?.coordinatorAssignments||[]).find(row=>row.team===selectedTeam&&row.sport===sport)}
 function teamInk(color){
  const rgb=color.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
@@ -172,7 +174,7 @@ function freeze(value){locked=value;document.querySelectorAll('#coordinatorWizar
 $('confirmCoordinator').addEventListener('submit',async event=>{
  event.preventDefault();if(locked||!requestId||!event.target.reportValidity()||!$('coordinatorConsent').checked)return;
  const payload={team:selectedTeam,sport:selectedSport,contacts:contacts(),consent:true,requestId};freeze(true);$('registrationError').textContent='';
- try{receipt=await window.Satun.rpc('registerCoordinator',payload);data.coordinatorAssignments=(data.coordinatorAssignments||[]).concat({team:receipt.team,sport:receipt.sport,names:receipt.contacts.map(c=>c.name)});$('coordinatorWizard').hidden=true;const team=selected(data.teams,receipt.team);$('registrationReceipt').style.setProperty('--team-color',team.color);const mascot=document.querySelector('.hero-mascot').src;$('registrationReceipt').innerHTML=`<img class="receipt-mascot" src="${esc(mascot)}" alt="มาสคอตกีฬา"><div class="eyebrow">SATUN SPORTS 2570</div><h2>ลงทะเบียนสำเร็จ ✓</h2>${summaryMarkup(receipt)}<p>${esc(dateLabel(receipt.created))}</p><small>เลขอ้างอิง <span class="receipt-code">${esc(receipt.id)}</span></small>`;$('receiptStep').hidden=false;$('receiptStep').scrollIntoView({behavior:'smooth',block:'start'});}
+ try{receipt=await window.Satun.rpc('registerCoordinator',payload);data.coordinatorAssignments=(data.coordinatorAssignments||[]).concat({team:receipt.team,sport:receipt.sport,names:receipt.contacts.map(c=>c.name)});$('coordinatorWizard').hidden=true;const team=selected(data.teams,receipt.team);$('registrationReceipt').style.setProperty('--team-color',team.color);$('registrationReceipt').innerHTML=`<img class="receipt-mascot" src="assets/mascot.webp" alt="มาสคอตกีฬา"><div class="eyebrow">SATUN SPORTS 2570</div><h2>ลงทะเบียนสำเร็จ ✓</h2>${summaryMarkup(receipt)}<p>${esc(dateLabel(receipt.created))}</p><small>เลขอ้างอิง <span class="receipt-code">${esc(receipt.id)}</span></small>`;$('receiptStep').hidden=false;$('receiptStep').scrollIntoView({behavior:'smooth',block:'start'});}
  catch(error){window.Satun.refresh().catch(()=>{});$('registrationError').textContent=error.message+' — ข้อมูลยังอยู่ สามารถลองส่งอีกครั้งได้';}
  finally{freeze(false)}
 });
@@ -188,7 +190,7 @@ async function saveReceipt(type){
   canvas.height=750+contactLines.reduce((n,lines)=>n+lines.length*50+25,0);
   const gradient=ctx.createLinearGradient(0,0,1600,canvas.height);gradient.addColorStop(0,'#143a65');gradient.addColorStop(1,'#06162d');ctx.fillStyle=gradient;ctx.fillRect(0,0,canvas.width,canvas.height);
   const team=selected(data.teams,receipt.team),sport=selected(data.sports,receipt.sport);ctx.fillStyle=team.color;ctx.fillRect(0,0,1600,24);ctx.fillStyle='#c4ff68';ctx.font='bold 34px sans-serif';ctx.fillText('SATUN SPORTS 2570',80,100);
-  const mascot=document.querySelector('.hero-mascot');await mascot.decode();ctx.drawImage(mascot,1200,70,300,300*mascot.naturalHeight/mascot.naturalWidth);
+  const mascot=$('registrationReceipt').querySelector('.receipt-mascot');await mascot.decode();ctx.drawImage(mascot,1200,70,300,300*mascot.naturalHeight/mascot.naturalWidth);
   ctx.fillStyle='white';ctx.font='bold 64px sans-serif';ctx.fillText('ลงทะเบียนผู้รับผิดชอบกีฬา',80,205);ctx.font='bold 60px sans-serif';ctx.fillText(team.name+' • '+sport.name,80,305);ctx.font='32px sans-serif';ctx.fillStyle='#d0daeb';ctx.fillText(team.agency,80,375);
   ctx.fillStyle='#c4ff68';ctx.font='bold 40px sans-serif';ctx.fillText('บันทึกข้อมูลสำเร็จ',80,470);ctx.font='36px sans-serif';ctx.fillStyle='white';let y=550;
   contactLines.forEach(lines=>{lines.forEach(line=>{ctx.fillText(line,80,y);y+=50});y+=25});
