@@ -69,6 +69,7 @@
 #view-register #sportChoices .choice-card { min-height:62px; }
 #view-register .contact-row { padding:14px 0; border-bottom:1px solid var(--reg-line); margin:0 0 10px; }
 #view-register .contact-row label { font-size:.9rem; }
+#view-register .remove-contact { justify-self:start; min-height:44px; }
 #view-register .contact-row input,#view-register .field :is(input,select,textarea) { background:white; border:1px solid #aaa9a2; border-radius:4px; min-height:44px; font-size:1rem; color:var(--reg-ink); }
 #view-register .reg-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; padding-top:18px; border-top:1px solid var(--reg-line); margin-top:22px; }
 #view-register .btn { min-height:44px; border-radius:4px; }
@@ -100,7 +101,6 @@
  #view-register .reg-sheet h2 { scroll-margin-top:85px; }
  #legacyRegistration .form-card { grid-area:auto; }
  #view-register .contact-row { grid-template-columns:minmax(0,1fr); }
- #view-register .remove-contact { justify-self:start; }
  #view-register .reg-actions .btn { flex:1 1 auto; }
  #view-register #receiptStep .submitting { flex-wrap:wrap; justify-content:start; }
 }
@@ -156,6 +156,7 @@ function renderChoices(){
 
 }
 function showRegistrationStep(index){
+ $('regStepCount').textContent='ขั้นตอน 0'+(index+1)+' / 04';
  ['teamStep','sportStep','contactsStep','summaryStep'].forEach((id,i)=>$(id).hidden=i!==index);
  document.querySelectorAll('[data-reg-step]').forEach(button=>{
   const step=Number(button.dataset.regStep);
@@ -167,17 +168,19 @@ function showRegistrationStep(index){
 function invalidateSummary(){requestId=null;$('summaryStep').hidden=true;$('coordinatorConsent').checked=false;}
 $('teamChoices').addEventListener('click',event=>{const button=event.target.closest('[data-team]');if(!button||locked)return;selectedTeam=button.dataset.team;selectedSport='';$('sportStep').hidden=false;$('contactsStep').hidden=true;invalidateSummary();renderChoices();showRegistrationStep(1);$('sportStep').scrollIntoView({behavior:'smooth',block:'start'})});
 $('sportChoices').addEventListener('click',event=>{const button=event.target.closest('[data-coordinator-sport]');if(!button||locked||button.disabled||assignment(button.dataset.coordinatorSport))return;selectedSport=button.dataset.coordinatorSport;$('contactsStep').hidden=false;$('contactsTitle').textContent='3. ผู้รับผิดชอบกีฬา '+selected(data.sports,selectedSport).name;invalidateSummary();renderChoices();showRegistrationStep(2);$('contactsStep').scrollIntoView({behavior:'smooth',block:'start'})});
-function addContact(name='',phone=''){
+// The first row is the team lead, the only person whose phone number is collected.
+function addContact(){
+ const lead=!$('contactRows').children.length;
  if($('contactRows').children.length>=10)return;
- const row=document.createElement('div');row.className='contact-row';row.innerHTML=`<label>ชื่อ–นามสกุลผู้รับผิดชอบ<input class="contact-name" autocomplete="name" maxlength="100" required value="${esc(name)}"></label><label>เบอร์โทรติดต่อ<input class="contact-phone" type="tel" inputmode="tel" autocomplete="tel" pattern="[0-9+\\- ]{9,15}" maxlength="15" required value="${esc(phone)}"></label><button type="button" class="btn btn-outline remove-contact" aria-label="ลบผู้รับผิดชอบคนนี้">ลบ</button>`;$('contactRows').append(row);syncContactButtons();
+ const row=document.createElement('div');row.className='contact-row';row.innerHTML=lead?'<label>ชื่อ–นามสกุลหัวหน้าทีม<input class="contact-name" autocomplete="name" maxlength="100" required></label><label>เบอร์โทรหัวหน้าทีม<input class="contact-phone" type="tel" inputmode="tel" autocomplete="tel" pattern="[0-9+\\- ]{9,15}" maxlength="15" required></label>':'<label>ชื่อ–นามสกุล<input class="contact-name" autocomplete="off" maxlength="100" required></label><button type="button" class="btn btn-outline remove-contact" aria-label="ลบคนนี้">ลบ</button>';$('contactRows').append(row);syncContactButtons();
 }
-function syncContactButtons(){$('addContact').disabled=$('contactRows').children.length>=10;document.querySelectorAll('.remove-contact').forEach(b=>b.disabled=$('contactRows').children.length===1)}
+function syncContactButtons(){$('addContact').disabled=$('contactRows').children.length>=10}
 $('addContact').addEventListener('click',()=>{if(!locked){addContact();invalidateSummary()}});
-$('contactRows').addEventListener('click',event=>{if(event.target.closest('.remove-contact')&&!locked&&$('contactRows').children.length>1){event.target.closest('.contact-row').remove();syncContactButtons();invalidateSummary()}});
+$('contactRows').addEventListener('click',event=>{if(event.target.closest('.remove-contact')&&!locked){event.target.closest('.contact-row').remove();syncContactButtons();invalidateSummary()}});
 $('contactRows').addEventListener('input',()=>{if(!locked)invalidateSummary()});addContact();
-function contacts(){return [...document.querySelectorAll('#contactRows .contact-row')].map(row=>({name:row.querySelector('.contact-name').value.trim(),phone:row.querySelector('.contact-phone').value.trim()}))}
-function summaryMarkup(value){const team=selected(data.teams,value.team),sport=selected(data.sports,value.sport);return `<h3>${esc(team.name)} • ${esc(sport.name)}</h3><p>${esc(team.agency)}</p><ul>${value.contacts.map(c=>`<li><strong>${esc(c.name)}</strong> — ${esc(c.phone)}</li>`).join('')}</ul>`}
-$('coordinatorForm').addEventListener('submit',event=>{event.preventDefault();if(locked||!selectedTeam||!selectedSport||!event.target.reportValidity())return;if(contacts().some(c=>!c.name||!c.phone))return;requestId=requestId||crypto.randomUUID();$('registrationSummary').innerHTML=summaryMarkup({team:selectedTeam,sport:selectedSport,contacts:contacts()});$('summaryStep').hidden=false;$('coordinatorConsent').checked=false;showRegistrationStep(3);$('summaryStep').scrollIntoView({behavior:'smooth',block:'start'})});
+function contacts(){return [...document.querySelectorAll('#contactRows .contact-row')].map(row=>({name:row.querySelector('.contact-name').value.trim(),phone:row.querySelector('.contact-phone')?.value.trim()||''}))}
+function summaryMarkup(value){const team=selected(data.teams,value.team),sport=selected(data.sports,value.sport);return `<h3>${esc(team.name)} • ${esc(sport.name)}</h3><p>${esc(team.agency)}</p><ul>${value.contacts.map(c=>`<li><strong>${esc(c.name)}</strong>${c.phone?' — '+esc(c.phone):''}</li>`).join('')}</ul>`}
+$('coordinatorForm').addEventListener('submit',event=>{event.preventDefault();if(locked||!selectedTeam||!selectedSport||!event.target.reportValidity())return;if(contacts().some((c,i)=>!c.name||(i===0&&!c.phone)))return;requestId=requestId||crypto.randomUUID();$('registrationSummary').innerHTML=summaryMarkup({team:selectedTeam,sport:selectedSport,contacts:contacts()});$('summaryStep').hidden=false;$('coordinatorConsent').checked=false;showRegistrationStep(3);$('summaryStep').scrollIntoView({behavior:'smooth',block:'start'})});
 $('editCoordinator').addEventListener('click',()=>{if(!locked){invalidateSummary();showRegistrationStep(2);$('contactsStep').scrollIntoView({behavior:'smooth'})}});
 function freeze(value){locked=value;document.querySelectorAll('#coordinatorWizard button,#coordinatorWizard input').forEach(el=>el.disabled=value);if(!value)syncContactButtons()}
 $('confirmCoordinator').addEventListener('submit',async event=>{
@@ -195,7 +198,7 @@ async function saveReceipt(type){
   const canvas=document.createElement('canvas');canvas.width=1600;
   const ctx=canvas.getContext('2d');ctx.font='36px sans-serif';
   const wrap=(text,width)=>{const lines=[];let line='';for(const char of String(text)){if(ctx.measureText(line+char).width>width&&line){lines.push(line);line=''}line+=char}if(line)lines.push(line);return lines};
-  const contactLines=receipt.contacts.map(c=>wrap(c.name+' • '+c.phone,1400));
+  const contactLines=receipt.contacts.map(c=>wrap(c.name+(c.phone?' • '+c.phone:''),1400));
   canvas.height=750+contactLines.reduce((n,lines)=>n+lines.length*50+25,0);
   const gradient=ctx.createLinearGradient(0,0,1600,canvas.height);gradient.addColorStop(0,'#143a65');gradient.addColorStop(1,'#06162d');ctx.fillStyle=gradient;ctx.fillRect(0,0,canvas.width,canvas.height);
   const team=selected(data.teams,receipt.team),sport=selected(data.sports,receipt.sport);ctx.fillStyle=team.color;ctx.fillRect(0,0,1600,24);ctx.fillStyle='#c4ff68';ctx.font='bold 34px sans-serif';ctx.fillText('SATUN SPORTS 2570',80,100);
@@ -307,8 +310,8 @@ function renderManager(content){
  const newsForm=$('existingNewsEditor');const loadNews=()=>{const n=data.articles.find(n=>n.id===newsForm.elements.id.value);if(n){for(const key of ['type','title','body'])newsForm.elements[key].value=n[key]}newsForm.querySelector('[type=submit]').disabled=!n};newsForm.elements.id.onchange=loadNews;loadNews();newsForm.onsubmit=e=>{e.preventDefault();submit(newsForm,'updateNews',Object.fromEntries(new FormData(newsForm)))};
  sportForm.onsubmit=e=>{e.preventDefault();submit(sportForm,'saveSport',Object.fromEntries(new FormData(sportForm)))};
  const latest=new Map();content.coordinators.forEach(row=>latest.set(row.id,row));
- $('coordinatorLogs').innerHTML=content.coordinators.slice().reverse().map(row=>{let contacts=[];try{contacts=JSON.parse(row.contacts)}catch{}const team=selected(data.teams,row.team),sport=selected(data.sports,row.sport);return `<div class="log-row"><strong>${esc(team?.name||row.team)} • ${esc(sport?.name||row.sport)}</strong><p>${contacts.map(c=>esc(c.name)+' '+esc(c.phone)).join('<br>')}</p><small>${esc(row.id)} • ${esc(row.action)} • ${esc(dateLabel(row.created))} • ${esc(row.actor)}</small>${latest.get(row.id)===row?`<details><summary>แก้ไขผู้รับผิดชอบ (เพิ่ม log ใหม่)</summary><form class="manage-form coordinator-edit" data-id="${esc(row.id)}"><label>หนึ่งคนต่อบรรทัด: ชื่อ | เบอร์โทร<textarea name="contacts" rows="4" required>${contacts.map(c=>esc(c.name)+' | '+esc(c.phone)).join('\n')}</textarea></label><button type="submit" class="btn btn-outline">บันทึกแก้ไข</button></form></details>`:''}</div>`}).join('')||'<p>ยังไม่มีรายการลงทะเบียน</p>';
- document.querySelectorAll('.coordinator-edit').forEach(f=>f.onsubmit=e=>{e.preventDefault();const contacts=f.elements.contacts.value.split('\n').filter(l=>l.trim()).map(line=>{const [name,phone]=line.split('|').map(s=>s.trim());return {name,phone}});submit(f,'updateCoordinator',{id:f.dataset.id,contacts})});
+ $('coordinatorLogs').innerHTML=content.coordinators.slice().reverse().map(row=>{let contacts=[];try{contacts=JSON.parse(row.contacts)}catch{}const team=selected(data.teams,row.team),sport=selected(data.sports,row.sport);return `<div class="log-row"><strong>${esc(team?.name||row.team)} • ${esc(sport?.name||row.sport)}</strong><p>${contacts.map(c=>esc(c.name)+' '+esc(c.phone)).join('<br>')}</p><small>${esc(row.id)} • ${esc(row.action)} • ${esc(dateLabel(row.created))} • ${esc(row.actor)}</small>${latest.get(row.id)===row?`<details><summary>แก้ไขผู้รับผิดชอบ (เพิ่ม log ใหม่)</summary><form class="manage-form coordinator-edit" data-id="${esc(row.id)}"><label>หนึ่งคนต่อบรรทัด คนแรกคือหัวหน้าทีม: ชื่อ | เบอร์โทร คนอื่นใส่แค่ชื่อ<textarea name="contacts" rows="4" required>${contacts.map(c=>esc(c.name)+(c.phone?' | '+esc(c.phone):'')).join('\n')}</textarea></label><button type="submit" class="btn btn-outline">บันทึกแก้ไข</button></form></details>`:''}</div>`}).join('')||'<p>ยังไม่มีรายการลงทะเบียน</p>';
+ document.querySelectorAll('.coordinator-edit').forEach(f=>f.onsubmit=e=>{e.preventDefault();const contacts=f.elements.contacts.value.split('\n').filter(l=>l.trim()).map(line=>{const [name,phone='']=line.split('|').map(s=>s.trim());return {name,phone}});submit(f,'updateCoordinator',{id:f.dataset.id,contacts})});
  if(manager.role==='owner'){
   $('lineUsers').innerHTML=content.users.map(u=>`<div class="user-row"><strong>${esc(u.lineName)}</strong><p>${esc(u.id)}</p><form class="user-editor" data-user="${esc(u.id)}"><select name="role" aria-label="สิทธิ์ ${esc(u.lineName)}">${['viewer','manager','owner'].map(r=>`<option value="${r}" ${r===u.role?'selected':''}>${r}</option>`).join('')}</select><select name="status" aria-label="สถานะ ${esc(u.lineName)}">${['pending','active','disabled'].map(s=>`<option value="${s}" ${s===u.status?'selected':''}>${s}</option>`).join('')}</select><button type="submit" class="btn btn-outline" ${u.id===manager.id?'disabled':''}>บันทึกสิทธิ์</button></form></div>`).join('');
   document.querySelectorAll('.user-editor').forEach(f=>f.onsubmit=e=>{e.preventDefault();submit(f,'updateLineUser',{id:f.dataset.user,...Object.fromEntries(new FormData(f))})});
