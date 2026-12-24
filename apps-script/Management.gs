@@ -18,14 +18,40 @@ function requireOwner_(){
 function upsert_(name,key,obj){
  const index=rows_(name).findIndex(row=>row[key]===obj[key]);
  if(index<0)return append_(name,obj);
- const row=TABLES[name].map(k=>{const v=obj[k]??'';return typeof v==='string'&&/^[=+@-]/.test(v)?"'"+v:v});
+ const row=cells_(name,obj);
  const range=db_().getSheetByName(name).getRange(index+2,1,1,row.length);range.setNumberFormat('@');range.setValues([row]);
 }
 function audit_(action,target){append_('AuditLog',{id:Utilities.getUuid(),actor:lineActor_||OWNER_EMAIL,action,target,created:new Date().toISOString()})}
 function publicEvents_(){
  const sheet=db_().getSheetByName('Events');
  if(sheet&&sheet.getLastRow()>1)return rows_('Events');
- return rows_('Sports').flatMap(s=>JSON.parse(s.dates).map(([m,d])=>({eventKey:`${s.id}-${m}-${d}`,sport:s.id,startsAt:`2026-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}T13:00:00+07:00`,venue:'รอประกาศสถานที่',status:'scheduled',label:s.name})));
+ return SEED_EVENTS;
+}
+// Owner runs this once from the Apps Script editor: setup never touches rows that already exist.
+// Replaces the Nov-Dec 2569 programme, keeps rows managers added or edited, and is safe to run again.
+function updateSchedule2570(){
+ requireAdmin_();
+ return locked_(()=>{
+  const old=/^(esport|petanque|badminton|volleyball|basketball|futsal|athletics)-1[12]-\d{1,2}$/;
+  if(rows_('Scores').some(s=>old.test(s.eventKey)))throw new Error('มีผลคะแนนผูกกับโปรแกรมเดิม กรุณาตรวจชีต Scores ก่อน ยังไม่มีการเปลี่ยนข้อมูล');
+  const current=rows_('Events'),kept=current.filter(e=>!old.test(e.eventKey)),keys=new Set(kept.map(e=>e.eventKey));
+  const added=SEED_EVENTS.filter(e=>!keys.has(e.eventKey)),removed=current.length-kept.length;
+  if(added.length||removed){
+   const sheet=db_().getSheetByName('Events'),width=TABLES.Events.length;
+   const values=kept.concat(added).map(e=>cells_('Events',e));
+   // One write covers every old row, so a failure cannot leave half a schedule.
+   while(values.length<sheet.getLastRow()-1)values.push(Array(width).fill(''));
+   const range=sheet.getRange(2,1,values.length,width);range.setNumberFormat('@');range.setValues(values);
+  }
+  const seeds=new Map(SEED_SPORTS.map(s=>[s.id,JSON.stringify(s.dates)]));
+  rows_('Sports').filter(s=>seeds.has(s.id)&&s.dates!==seeds.get(s.id)).forEach(s=>upsert_('Sports','id',{...s,dates:seeds.get(s.id)}));
+  // Only announcements that still carry their original headline are replaced.
+  const headlines={n1:'แจ้งปรับโปรแกรมการแข่งขันกีฬา ประจำปี 2569',n2:'งดการแข่งขันระหว่างวันที่ 14–19 ธันวาคม 2569',n3:'26 ธันวาคม — วันกิจกรรมใหญ่ กีฬา สา’สุข สตูล'};
+  const stale=rows_('News').filter(n=>headlines[n.id]===n.title);
+  stale.forEach(n=>upsert_('News','id',SEED_NEWS.find(s=>s.id===n.id)));
+  const result={removed,added:added.length,kept:kept.length,news:stale.length};
+  console.log(JSON.stringify(result));return result;
+ });
 }
 function contacts_(contacts){
  if(!Array.isArray(contacts)||contacts.length<1||contacts.length>10)throw new Error('กรุณาระบุผู้รับผิดชอบ 1–10 คน');
@@ -53,7 +79,7 @@ function signedRequest_(envelope){
  if(difference)throw new Error('Invalid signature');
  const request=JSON.parse(envelope.payload);
  if(typeof request.actor!=='string'||!request.actor||request.actor.length>100||typeof request.nonce!=='string'||!/^[a-f0-9]{48}$/.test(request.nonce)||!Number.isFinite(request.timestamp)||Math.abs(Date.now()-request.timestamp)>300000||!Array.isArray(request.args)||request.args.length>1)throw new Error('Expired or invalid request');
- if(['registerTeam','getMyRegistrations','updateRegistrationStatus'].includes(request.method))return signedCompetition_(request);
+ if(['registerTeam','getMyRegistrations','getTeamRegistrations','updateRegistrationStatus'].includes(request.method))return signedCompetition_(request);
  locked_(()=>consumeNonce_(request));
  lineActor_=request.actor;
  try{
@@ -81,6 +107,10 @@ function signedCompetition_({method,args,actor,nonce}){
   if(method==='getMyRegistrations'){
    if(args.length)competitionError_('INVALID_INPUT');
    return competitionTeams_(actor);
+  }
+  if(method==='getTeamRegistrations'){
+   if(args.length)competitionError_('INVALID_INPUT');
+   return teamRegistrations_(actor);
   }
   const data=args[0];
   if(!data||typeof data!=='object'||Array.isArray(data))competitionError_('INVALID_INPUT');
@@ -152,9 +182,22 @@ function registerTeam_(data,actor){
  append_('TeamRegistrations',{...fields,id,actor,requestId,consent:true,fee,status,created,updated:created});
  return {id,status};
 }
-function updateRegistrationStatus_({id,status},actor){
+function requireCompetitionManager_(actor){
  const user=rows_('Users').find(u=>u.id===actor);
  if(!user||user.status!=='active'||!['manager','owner'].includes(user.role))competitionError_('FORBIDDEN');
+}
+// Contains phone numbers and player names: managers only, never the public list.
+function teamRegistrations_(actor){
+ requireCompetitionManager_(actor);
+ return {teams:competitionRows_('TeamRegistrations').map(({id,facultyColor,sportId,teamName,phone,players,status,created})=>{
+  let list=[];
+  // A hand-edited cell must not hide every other registration.
+  try{const parsed=JSON.parse(players);if(Array.isArray(parsed))list=parsed}catch(e){}
+  return {id,facultyColor,sportId,teamName,phone,players:list,status,created};
+ })};
+}
+function updateRegistrationStatus_({id,status},actor){
+ requireCompetitionManager_(actor);
  if(!['pending','approved','rejected','cancelled'].includes(status))competitionError_('INVALID_INPUT');
  const records=competitionRows_('TeamRegistrations');
  const team=records.find(r=>r.id===id);

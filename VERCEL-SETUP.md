@@ -25,14 +25,15 @@ npm run build
 1. อัปเดตไฟล์จาก `apps-script/` รุ่นเดียวกันทั้งชุด: `Code.gs`, `Management.gs`, `Seed.gs`, `Index.html`, `Features.html` และ `appsscript.json` ไม่ใช่เฉพาะ `Code.gs`
 2. หลังสำรองและได้รับอนุมัติการเขียนข้อมูล ให้เจ้าของ Google รัน `setupGoogleStorage()` หนึ่งครั้งเพื่อเพิ่มชีตที่ขาดและตรวจหัวตาราง ฟังก์ชันนี้อาจสร้างไฟล์ภาพและเติม `Sports`, `News`, `Events` ที่ว่าง หากหัวตารางผิดหรือรันไม่จบ ให้หยุดตรวจรายการที่เปลี่ยนไปแล้ว ห้ามลบชีตหรือรันซ้ำโดยไม่ตรวจ
 3. ตรวจ `CompetitionConfig` และ `TeamRegistrations` ให้หัวคอลัมน์ตรงตามลำดับใน `TABLES` ของ `Code.gs` ชีตสมัครทีมแยกจาก `Registrations` เดิม ถ้ายังไม่มีรายการยืนยัน ให้ `CompetitionConfig` มีเฉพาะหัวตาราง (`sports: []`) รายการที่ยืนยันรายละเอียดแล้วแต่ยังไม่อนุมัติเปิดให้คง `open=false` ห้ามนำ fixture มาเติมหรือเดาค่าเอง การปิดนี้ควบคุมเฉพาะการสมัครทีม ไม่ปิดฟอร์มเดิม
-4. เมื่ออนุมัติ deploy แล้ว ใช้ Manage deployments → Web app เดิม → Edit → New version → Deploy ตรวจ Execute as **Me** และสิทธิ์ **Anyone** ตามนโยบายที่อนุมัติ ใช้ URL `/exec` ของ deployment นั้น ไม่ใช้ `/dev` หรือ editor
+4. ถ้าชีตมีโปรแกรมเดิม (พ.ย.–ธ.ค. 2569) ให้เจ้าของรัน `updateSchedule2570()` จาก editor หนึ่งครั้ง ฟังก์ชันนี้แทนเฉพาะแถวโปรแกรมเดิมใน `Events` วันแข่งขันใน `Sports` และข่าวเดิม 3 เรื่องที่หัวข้อยังไม่ถูกแก้ แถวที่ผู้จัดการเพิ่มเองจะคงอยู่ รันซ้ำได้ และจะหยุดก่อนเขียนถ้ามีผลคะแนนผูกกับโปรแกรมเดิม ตรวจผลใน Execution log: `added` ควรเป็น 126 ในครั้งแรก
+5. เมื่ออนุมัติ deploy แล้ว ใช้ Manage deployments → Web app เดิม → Edit → New version → Deploy ตรวจ Execute as **Me** และสิทธิ์ **Anyone** ตามนโยบายที่อนุมัติ ใช้ URL `/exec` ของ deployment นั้น ไม่ใช้ `/dev` หรือ editor
 
 ## 4. ตั้งค่า Vercel และตรวจรับก่อนเปิด
 
 - Root Directory เป็นรากโปรเจกต์, Framework **Other**, Node.js **24.x**, Build `npm run build`, Output `public` ใช้ `GOOGLE_APPS_SCRIPT_URL` ชี้ `/exec` ให้ตรงสภาพแวดล้อม แยก Preview ออกจาก Production ทั้งบริการ ข้อมูล และค่าลับ
 - ตรวจ `APP_BASE_URL`, LINE callback, `LINE_CHANNEL_ID`, `LINE_CHANNEL_SECRET`, `SESSION_SECRET` ตาม [LINE-SETUP.md](LINE-SETUP.md) และตรวจว่า `GOOGLE_BRIDGE_SECRET` ฝั่ง Vercel กับ Script Properties ใช้ความลับเดียวกันผ่านระบบจัดการที่อนุญาต การเปลี่ยน environment ต้อง redeploy หลังอนุมัติ
 - ในระบบทดสอบแยก ตรวจว่า config ว่างได้ HTTP 200 และไม่เปิดรับ แยกจากข้อผิดพลาด 502/503 ซึ่งต้องตรวจรุ่น Web app, URL, สิทธิ์และหัวตาราง ใช้ข้อมูลสมมติตรวจ LINE กลับหน้าสมัคร การยินยอม การส่งซ้ำไม่เกิดใบซ้ำ และการดูเฉพาะใบของตน รายการสาธารณะต้องไม่เผยเบอร์โทร รายชื่อผู้เล่น หรือ actor
-- `updateRegistrationStatus` มีเฉพาะ API สำหรับ `manager`/`owner` ที่ `active` **ยังไม่มีปุ่มเปลี่ยนสถานะในหน้าผู้จัดการ** ต้องตกลงวิธีดำเนินงานและผู้รับผิดชอบก่อนเปิดจริง เปิด `open=true` เฉพาะรายการที่เจ้าของอนุมัติรายละเอียด จำนวนผู้เล่น ค่าสมัคร โควตา และการเปิดรับแล้วเท่านั้น
+- `manager`/`owner` ที่ `active` ตรวจใบสมัครและเปลี่ยนสถานะได้ที่หน้าผู้จัดการ แท็บ “ใบสมัครทีม” ซึ่งแสดงเบอร์โทรและรายชื่อนักกีฬา จึงให้สิทธิ์เฉพาะผู้รับผิดชอบ แท็บนี้ใช้ `getTeamRegistrations` (`args:[]`) และ `updateRegistrationStatus` (`args:[{id,status}]`) ผ่าน `/api/manage` ต้อง deploy Apps Script รุ่นที่มี `getTeamRegistrations` ก่อน และต้องตกลงวิธีดำเนินงานและผู้รับผิดชอบก่อนเปิดจริง เปิด `open=true` เฉพาะรายการที่เจ้าของอนุมัติรายละเอียด จำนวนผู้เล่น ค่าสมัคร โควตา และการเปิดรับแล้วเท่านั้น
 
 ## 5. ย้อนกลับเมื่อพบปัญหา
 
