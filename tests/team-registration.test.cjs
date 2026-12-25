@@ -10,6 +10,7 @@
  * TC-33–42: Error Contract + getCompetitionConfig contract — เรียก handler/bridge จริง
  */
 
+const {asciiJson}=require('../lib/google.cjs');
 const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -1150,7 +1151,7 @@ test('[QA-TC-42] ข้อความ error เปลี่ยนภาษา�
         sheets.get('CompetitionConfig').appendRow([id, 'Test', id, 1, 10, fee, 8, true]);
       }
       function call(method, actor, ...args) {
-        const payload = JSON.stringify({ method, args, actor, nonce: crypto_fee.randomBytes(24).toString('hex'), timestamp: Date.now() });
+        const payload = asciiJson({ method, args, actor, nonce: crypto_fee.randomBytes(24).toString('hex'), timestamp: Date.now() });
         const body = actor
           ? { payload, signature: crypto_fee.createHmac('sha256', secret).update(payload).digest('base64') }
           : { method, args };

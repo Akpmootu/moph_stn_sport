@@ -8,6 +8,7 @@
  * activate: @stn-data implement registerTeam ใน Code.gs แล้ว — ✅ ผ่านแล้ว
  */
 
+const {asciiJson}=require('../lib/google.cjs');
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
@@ -24,7 +25,7 @@ function signedPost(h, method, args, actor) {
     timestamp: Date.now(),
     nonce: crypto.randomBytes(24).toString('hex'),
   };
-  const val = JSON.stringify(req);
+  const val = asciiJson(req);
   const sig = crypto.createHmac('sha256', BRIDGE_SECRET).update(val).digest('base64');
   return JSON.parse(h.api.doPost({ postData: { contents: JSON.stringify({ payload: val, signature: sig }) } }).value);
 }

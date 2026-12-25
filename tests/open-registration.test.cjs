@@ -26,6 +26,14 @@ test('a visitor with no account can send one name or a whole team',async t=>{
   const saved=h.api.competitionRows_('TeamRegistrations');
   assert.equal(saved.length,2);assert.equal(JSON.parse(saved[1].players).length,30);
 });
+test('Thai names reach the sheet exactly as typed',async t=>{
+  const {h,send}=setup(t);
+  const typed={...ENTRY,teamName:'ทีม “ส้ม” 🧡',players:[{name:'น้ำผึ้ง ใจดี',position:'หัวหน้าทีม'}]};
+  const sent=await send('registerTeam',[typed]);
+  assert.equal(sent.code,200,sent.body.error);
+  const [row]=h.api.competitionRows_('TeamRegistrations');
+  assert.equal(row.teamName,typed.teamName);assert.deepEqual(JSON.parse(row.players),typed.players);
+});
 test('sending the same request twice keeps one entry, and a full category is refused in plain words',async t=>{
   const {h,send}=setup(t,{quota:1});
   const [a,b]=[await send('registerTeam',[ENTRY]),await send('registerTeam',[ENTRY])];
