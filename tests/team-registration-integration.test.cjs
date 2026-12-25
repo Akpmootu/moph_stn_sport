@@ -50,8 +50,8 @@ const BASE_REG = {
   teamName: 'ทีมส้ม Integration',
   phone: '0812345678',
   players: [
-    { name: 'นักกีฬา สมมติ ก', position: 'กองหน้า' },
-    { name: 'นักกีฬา สมมติ ข', position: 'กองหลัง' },
+    { name: 'นักกีฬา สมมติ ก', position: 'กองหน้า', age: 35 },
+    { name: 'นักกีฬา สมมติ ข', position: 'กองหลัง', age: 41 },
   ],
   consent: true,
   requestId: 'integ-req-00001',
@@ -109,12 +109,12 @@ test('[INTEG-02] getCompetitionConfig ส่ง sportId ซ้ำในชีต
 // กลุ่ม B — registerTeam (signed, actor บังคับ)
 // =========================================================
 
-test('[INTEG-03] registerTeam สำเร็จ คืน id และ status:pending', () => {
+test('[INTEG-03] registerTeam สำเร็จ คืน id และลงทะเบียนทันทีโดยไม่ต้องรออนุมัติ', () => {
   const h = setupHarness();
   const r = signedPost(h, 'registerTeam', [BASE_REG], ACTOR_A);
   assert.equal(r.ok, true, `ต้อง ok:true ได้: ${JSON.stringify(r)}`);
   assert.ok(r.data.id, 'ต้องได้ id');
-  assert.equal(r.data.status, 'pending', 'สถานะต้อง pending');
+  assert.equal(r.data.status, 'approved');
 });
 
 test('[INTEG-04] registerTeam idempotent — requestId เดิม+ข้อมูลเดิม คืน id เดิม ไม่สร้างแถวใหม่', () => {
@@ -285,7 +285,7 @@ test('[INTEG-15] getMyRegistrations คืนเฉพาะใบของ acto
   assert.ok('id' in rA.data.teams[0], 'getMyRegistrations ต้องมี id');
 });
 
-test('[INTEG-16] getRegisteredTeams คืนทุกทีม ไม่มีรายชื่อนักกีฬาหรือ actor', () => {
+test('[INTEG-16] getRegisteredTeams คืนทุกทีมพร้อมชื่อผู้แข่งขัน แต่ไม่มีเบอร์โทรหรือ actor', () => {
   const h = setupHarness();
   signedPost(h, 'registerTeam', [BASE_REG], ACTOR_A);
   signedPost(h, 'registerTeam',
@@ -296,10 +296,8 @@ test('[INTEG-16] getRegisteredTeams คืนทุกทีม ไม่มี�
   assert.ok(Array.isArray(r.data.teams));
   assert.equal(r.data.teams.length, 2, 'ต้องเห็นทั้ง 2 ทีม');
   for (const team of r.data.teams) {
-    assert.ok(!('players' in team), 'ห้ามส่งรายชื่อนักกีฬา');
-    assert.ok(!('actor' in team), 'ห้ามเปิดเผย actor');
-    assert.ok(!('phone' in team), 'ห้ามเปิดเผย phone');
-    assert.ok(!('id' in team), 'getRegisteredTeams ห้ามมี id ของแต่ละคน');
+    assert.deepEqual(Object.keys(team).sort(), ['facultyColor', 'id', 'players', 'sportId', 'status', 'teamName', 'updated']);
+    assert.ok(team.players.length && team.players.every(p => Object.keys(p).join() === 'name,age'), 'ส่งเฉพาะชื่อกับอายุ');
   }
 });
 

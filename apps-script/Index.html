@@ -4,6 +4,31 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#07090d"><meta name="description" content="เว็บไซต์ กีฬา สา’สุข สตูล 2570 ปฏิทินแข่งขัน ติดตามผล ข่าวกิจกรรม และรับสมัครกีฬา">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&amp;display=swap">
+<script data-theme-boot>
+// Runs before the first paint, so a saved light theme never flashes dark. The theme name is the only thing kept in the browser.
+(()=>{
+ const root=document.documentElement;
+ const apply=theme=>{
+  root.dataset.theme=theme;
+  document.querySelector('meta[name=theme-color]').content=theme==='light'?'#f4f7f9':'#07090d';
+  const label=theme==='light'?'เปลี่ยนเป็นธีมมืด':'เปลี่ยนเป็นธีมสว่าง',button=document.getElementById('themeToggle');
+  button?.setAttribute('aria-label',label);button?.setAttribute('title',label);
+ };
+ document.addEventListener('DOMContentLoaded',()=>apply(root.dataset.theme||'dark'));
+ document.addEventListener('click',event=>{
+  const button=event.target.closest('#themeToggle');if(!button)return;
+  const theme=root.dataset.theme==='light'?'dark':'light',change=()=>apply(theme);
+  if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches)change();
+  else{
+   const box=button.getBoundingClientRect();
+   root.style.setProperty('--x',box.left+box.width/2+'px');root.style.setProperty('--y',box.top+box.height/2+'px');
+   root.classList.add('theming');document.startViewTransition(change).finished.finally(()=>root.classList.remove('theming'));
+  }
+  localStorage.setItem('satun-theme',theme);
+ });
+ apply(localStorage.getItem('satun-theme')||'dark');
+})();
+</script>
 <title>กีฬา สา’สุข สตูล 2570 | SATUN SPORTS FOR HEALTH</title>
 <style>
 :root{--bg:#071b34;--panel:#0e2b4b;--panel2:#123654;--panel3:#102a47;--white:#f8fcff;--muted:#a9bfd5;--blue:#169df5;--blue2:#1664d0;--green:#baff42;--cyan:#5ee2ee;--orange:#ffae39;--red:#ff6470;--border:rgba(195,225,255,.16);--r:20px;--shadow:0 18px 50px rgba(0,0,0,.21)}
@@ -24,24 +49,27 @@
 @media(max-width:830px){.wrap{width:calc(100% - 30px)}.headinner{min-height:70px}.nav{display:none;position:absolute;top:70px;left:0;right:0;background:#0b243c;border-bottom:1px solid #345370;padding:10px 16px;flex-direction:column;align-items:stretch}.nav.open{display:flex}.navbtn{text-align:left;font-size:14px}.navmenu{display:block;margin-left:auto}.hero{min-height:410px}.hero-content{width:69%;padding:45px 0 40px 28px}.hero-title{font-size:42px}.hero-mascot{right:-4%;max-width:47%;height:84%}.hero-desc{font-size:13px;max-width:380px}.stats{grid-template-columns:repeat(2,1fr)}.calendar-layout,.form-shell,.doublecol{grid-template-columns:1fr}.aside-stack{grid-template-columns:1fr 1fr}.news-layout{grid-template-columns:repeat(2,1fr)}.admin-split{grid-template-columns:1fr}.mobile-tabs{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:35;background:#081e34ee;backdrop-filter:blur(12px);border-top:1px solid #496076;justify-content:space-around;gap:3px;padding:8px 4px max(8px,env(safe-area-inset-bottom))}.mobile-tabs button{display:flex;align-items:center;flex-direction:column;color:#b9d1e4;background:transparent;border:0;min-width:55px;padding:4px 1px;font-size:10px;line-height:1.4}.mobile-tabs span{font-size:21px}.mobile-tabs button.active{color:var(--green)}.main{padding-bottom:95px}.footer{padding-bottom:115px}}
 @media(max-width:560px){body{font-size:14px}.wrap{width:calc(100% - 24px)}.brandmark{width:48px;height:48px}.brandname{font-size:16px}.brandsub{font-size:8px}.announce .wrap{gap:8px;font-size:10px}.announce-chip{font-size:9px}.anno-arrow{display:none}.hero{margin-top:14px;border-radius:20px;min-height:465px}.hero-content{width:100%;padding:28px 20px 230px}.hero-title{font-size:36px;max-width:390px}.hero-tag{font-size:10px;padding:6px 10px}.hero-desc{font-size:12px;max-width:330px;margin:10px 0 16px}.hero-mascot{height:300px;max-width:60%;right:0;bottom:-15px}.hero-actions{position:absolute;bottom:25px;left:20px;right:0;z-index:3;max-width:72%}.btn{font-size:12px;padding:9px 12px}.hero-actions .btn{width:100%;max-width:200px}.stats{gap:9px;margin:11px 0 30px}.stat{padding:12px;gap:9px;border-radius:12px}.stat-icon{width:39px;height:39px;font-size:20px;border-radius:9px}.stat strong{font-size:21px}.stat span{font-size:10px}.section-head{margin:25px 0 13px}.section-head h2,.pagehead h1{font-size:23px}.section-head p{font-size:12px}.sports-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.sportcard{padding:12px 3px 8px;min-height:110px;border-radius:12px}.sportcard .sport-emoji{font-size:29px;min-height:41px}.sportcard strong{font-size:10px}.sportcard span,.sportcard .sport-mini{display:none}.panel{padding:17px;border-radius:15px}.featureday{padding:20px;min-height:260px}.featureday h2{font-size:29px}.featureday ul{font-size:11px;gap:5px}.pagehead{margin:24px 0 16px}.tool-row{gap:7px}.filter{width:100%;min-width:0;flex:1}.cal-title{font-size:19px}.calendar-grid{gap:3px}.cal-week{font-size:11px;padding:6px 0;border-radius:5px}.calcell{min-height:74px;padding:4px 2px;border-radius:6px}.calnum{font-size:12px}.cal-event{font-size:8px;line-height:1.14;padding:3px 1px;border-radius:4px;flex-direction:column;gap:0;margin-top:4px}.cal-event strong{font-size:13px}.cal-note{font-size:7px;margin-top:4px}.aside-stack{grid-template-columns:1fr}.result-item{grid-template-columns:42px 1fr auto;padding:11px;gap:8px}.result-icon{width:42px;height:42px;font-size:23px}.result-item .rtitle{font-size:13px}.result-item .scoreline{grid-column:2;grid-row:2;font-size:15px}.result-item .rstatus{grid-column:3;grid-row:1/3;font-size:10px}.news-layout{grid-template-columns:1fr}.news-art{height:135px}.fields{grid-template-columns:1fr}.form-card{padding:20px}.submitting{align-items:stretch;flex-direction:column}.results-summary{gap:7px}.mini-metric{padding:11px}.mini-metric strong{font-size:21px}.mini-metric span{font-size:10px}.foot-inner{align-items:start;flex-direction:column}.foot-links{flex-wrap:wrap}.calendar-bottom{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-/* ===== สีของทั้งเว็บ: สนามกลางคืน ส่วนหน้าผู้ดูแลเป็นพื้นสว่าง ===== */
+/* ===== สีของทั้งเว็บ: มืด (ค่าเริ่มต้น) หรือสว่างตามที่ผู้ใช้เลือก ฉากที่เป็นภาพใช้สีมืดเสมอ หน้าผู้ดูแลสว่างเสมอ ===== */
 html { background:#07090d; }
-body {
+html[data-theme=light] { background:#f4f7f9; }
+body, .home-head, .pagehead, .welcome, .sports-list .sportcard, .next-match:not(.quiet) {
   color-scheme:dark;
   --bg:#07090d; --paper:#10151c; --wash:#19212b; --tint:#0f2a29; --tint-line:#1f5a55; --border:#2a3541; --edge:#6b7a8b;
   --ink:#f4f6f8; --muted:#aeb9c5; --teal:#2dd4bf; --teal-dk:#5eead4; --teal-lt:#134e4a; --cyan:#22d3ee; --solid:#0f766e;
-  --pick:#ffb938; --on-pick:#1c1200;
+  --pick:#ffb938; --on-pick:#1c1200; --pick-ink:#ffb938;
   --alarm:#ff9c9c; --alarm-bg:#34161a; --alarm-line:#7f3238; --warn:#ffd37a; --warn-bg:#2d220b; --warn-line:#8a6a1c; --good:#86efac;
+  --nav:#d5dce4; --bar:#07090ddb; --line:#ffffff14; --glass:#ffffff0f; --glass-2:#ffffff1f; --foot:#050709;
   --accent:var(--teal); --white:var(--ink); --green:var(--teal); --panel:var(--paper);
   --slow:cubic-bezier(.22,1,.36,1);
 }
-body.admin-mode {
+body.admin-mode, html[data-theme=light] body {
   color-scheme:light;
-  --bg:#f8fafc; --paper:#fff; --wash:#f8fafc; --tint:#f0fdfa; --tint-line:#99f6e4; --border:#e2e8f0; --edge:#94a3b8;
-  --ink:#0f172a; --muted:#475569; --teal:#0d9488; --teal-dk:#0f766e; --teal-lt:#ccfbf1; --cyan:#0891b2;
-  --pick:#272724; --on-pick:#fff;
-  --alarm:#b91c1c; --alarm-bg:#fef2f2; --alarm-line:#fca5a5; --warn:#92400e; --warn-bg:#fffbeb; --warn-line:#fcd34d; --good:#166534;
+  --bg:#f4f7f9; --paper:#ffffff; --wash:#e9eff3; --tint:#e6f7f4; --tint-line:#99d9d0; --border:#d3dce4; --edge:#76879b;
+  --ink:#0f172a; --muted:#475569; --teal:#0f766e; --teal-dk:#0f6b63; --teal-lt:#ccfbf1; --cyan:#0e7490; --pick-ink:#8a4b00;
+  --alarm:#b3202c; --alarm-bg:#fef2f2; --alarm-line:#f0a3a8; --warn:#854d0e; --warn-bg:#fffbeb; --warn-line:#e5b94a; --good:#166534;
+  --nav:#334155; --bar:#ffffffe8; --line:#d3dce4; --glass:#ffffff; --glass-2:#e9eff3; --foot:#e9eff3;
 }
+html body.admin-mode { --bg:#f8fafc; --wash:#f8fafc; --border:#e2e8f0; --pick:#272724; --on-pick:#ffffff; --pick-ink:#272724; }
 
 /* ---- base ---- */
 body {
@@ -380,7 +408,7 @@ body:has(#view-home.active) .document-path { display:none; }
 .chips button:active { transform:scale(.97); }
 .chips button[aria-pressed=true] { background:var(--pick); border-color:var(--pick); color:var(--on-pick); }
 #bracketCategories button { border-radius:999px; }
-#bracketCategories button[aria-pressed=true] { background:var(--teal-dk); border-color:var(--teal-dk); }
+#bracketCategories button[aria-pressed=true] { background:var(--teal-dk); border-color:var(--teal-dk); color:var(--bg); }
 #bracketView h2 { margin:28px 0 4px; font-size:1.2rem; }
 .bracket-note { margin:0 0 14px; color:var(--muted); font-size:.9rem; line-height:1.7; }
 .groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(20px,3vw,40px); margin-top:12px; }
@@ -446,7 +474,7 @@ h1, h2, h3 { text-wrap:balance; }
 .team-grid button.plain::before { border-style:dashed; }
 .team-grid button:hover { background:var(--wash); }
 .team-grid button:active { transform:scale(.98); }
-.team-grid button[aria-pressed=true] { border-color:var(--pick); box-shadow:inset 0 0 0 1px var(--pick); }
+.team-grid button[aria-pressed=true] { border-color:var(--pick-ink); box-shadow:inset 0 0 0 1px var(--pick-ink); }
 .team-grid strong, .team-grid small { display:block; line-height:1.45; }
 .team-grid small { color:var(--muted); font-size:13px; }
 #teamBoard:empty { display:none; }
@@ -549,15 +577,23 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 body { background:var(--bg); overflow-x:clip; }
 .main { position:relative; }
 .topline { display:none; }
-.masthead { background:rgba(7,9,13,.86); backdrop-filter:blur(14px); box-shadow:none; border-color:#ffffff14; }
+.masthead { background:var(--bar); backdrop-filter:blur(14px); box-shadow:none; border-color:var(--line); }
 .brandmark { background:#fff; border-radius:8px; }
-.navbtn, .nav a { color:#d5dce4; }
-.navbtn:hover, .nav a:hover { background:#ffffff14; color:#fff; }
-.navbtn.active, .nav a.active { background:none; color:#fff; box-shadow:inset 0 -2px 0 var(--pick); border-radius:0; }
+.navbtn, .nav a { color:var(--nav); }
+.navbtn:hover, .nav a:hover { background:var(--glass-2); color:var(--ink); }
+.navbtn.active, .nav a.active { background:none; color:var(--ink); box-shadow:inset 0 -2px 0 var(--pick-ink); border-radius:0; }
+.theme-toggle { display:grid; place-items:center; flex:none; width:44px; height:44px; padding:0; border:1px solid var(--border); border-radius:8px; background:var(--glass); color:var(--ink); }
+.theme-toggle:hover { background:var(--glass-2); }
+.theme-toggle svg { width:21px; height:21px; }
+.theme-toggle path { grid-area:1/1; transform-origin:12px 12px; transition:transform .5s var(--slow),opacity .25s; }
+html:not([data-theme=light]) .moon, html[data-theme=light] .sun { transform:rotate(-90deg) scale(.4); opacity:0; }
+.theming::view-transition-old(root), .theming::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
+.theming::view-transition-new(root) { animation:reveal .6s cubic-bezier(.65,0,.35,1); }
+@keyframes reveal { from { clip-path:circle(0 at var(--x) var(--y)); } to { clip-path:circle(150vmax at var(--x) var(--y)); } }
 .nav .nav-signup, .nav .nav-signup.active, .btn-lime, .btn-sky, .todo-main { background:var(--pick); color:var(--on-pick); border-radius:8px; box-shadow:none; }
 .nav .nav-signup:hover { background:#ffca66; color:var(--on-pick); }
-.btn-outline { background:#ffffff0f; border:1px solid var(--edge); }
-.btn-outline:hover { background:#ffffff1f; }
+.btn-outline { background:var(--glass); border:1px solid var(--edge); }
+.btn-outline:hover { background:var(--glass-2); }
 .empty-state { background:none; }
 /* ฉากเต็มจอ: เนื้อหายังตรงแนวกับส่วนอื่นของหน้า */
 .home-head, .pagehead { --scene:1180px; position:relative; isolation:isolate; overflow:hidden; margin:0 calc(50% - 50vw); padding-inline:calc(50vw - 50%); border:0; background:#07090d; }
@@ -584,10 +620,10 @@ body { background:var(--bg); overflow-x:clip; }
 .fees { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:28px clamp(32px,6vw,88px); padding:clamp(28px,4vw,56px) 0 clamp(36px,5vw,64px); }
 #view-home .fees h2 { font-size:clamp(34px,4.4vw,56px); font-weight:700; line-height:1.3; }
 .fees-due { margin-top:4px; font-size:clamp(17px,1.5vw,20px); }
-.fees-due strong { color:var(--pick); white-space:nowrap; }
+.fees-due strong { color:var(--pick-ink); white-space:nowrap; }
 .fees .fee-note { max-width:46ch; font-size:15px; line-height:1.75; }
 .fees-contact { display:flex; flex-wrap:wrap; align-items:center; gap:16px 24px; margin-top:22px; }
-.fees-contact a { display:inline-flex; align-items:center; min-height:44px; color:var(--pick); font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
+.fees-contact a { display:inline-flex; align-items:center; min-height:44px; color:var(--pick-ink); font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; }
 .fees-contact img { width:min(100%,300px); height:auto; border-radius:8px; }
 .home-fee-list { list-style:none; margin:0; padding:0; }
 .home-fee-list li { display:grid; grid-template-columns:64px minmax(0,1fr) auto; align-items:center; gap:14px; min-height:64px; border-bottom:1px solid var(--border); font-size:clamp(16px,1.4vw,18px); }
@@ -596,7 +632,7 @@ body { background:var(--bg); overflow-x:clip; }
 .home-fee-list small { font-size:15px; font-weight:400; color:var(--muted); }
 .home-fee-list .free { color:var(--good); font-size:16px; font-weight:600; }
 .home-fee-list .fee-total { grid-template-columns:minmax(0,1fr) auto; min-height:92px; border:0; border-top:2px solid var(--pick); font-weight:700; font-size:20px; }
-.fee-total b { color:var(--pick); font-size:clamp(38px,5vw,60px); line-height:1.2; }
+.fee-total b { color:var(--pick-ink); font-size:clamp(38px,5vw,60px); line-height:1.2; }
 .fee-total b small { color:inherit; font-size:.42em; font-weight:600; }
 .fee-poster img { max-width:min(100%,520px); }
 .fee-poster img[src*=line-group] { max-width:376px; }
@@ -616,13 +652,16 @@ body { background:var(--bg); overflow-x:clip; }
 .todo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .news-art, .news-art.orange, .news-art.green { background:linear-gradient(150deg,#1d2935,#0d1218); }
 .skeleton { background-image:linear-gradient(90deg,var(--wash) 0%,var(--border) 50%,var(--wash) 100%); }
-.mobile-tabs { background:rgba(7,9,13,.94); backdrop-filter:blur(14px); }
-.mobile-tabs button.active { color:var(--pick); }
+.mobile-tabs { background:var(--bar); backdrop-filter:blur(14px); }
+.mobile-tabs button.active { color:var(--pick-ink); }
 .mobile-tabs button.active svg { background:none; }
-.footer { background:#050709; border-color:#ffffff14; }
+.footer { background:var(--foot); border-color:var(--line); }
 @media(max-width:1000px) { .sports-list { grid-template-columns:repeat(4,minmax(0,1fr)); } .sports-list .sportcard { aspect-ratio:3/4; } }
 @media(max-width:830px) {
- .nav { background:#0b0f14; }
+ .nav { background:var(--paper); }
+ .toast { right:15px; bottom:calc(82px + env(safe-area-inset-bottom)); }
+ .theme-toggle { margin-left:auto; }
+ .headinner .navmenu { margin-left:0; }
  .fees { grid-template-columns:minmax(0,1fr); }
  .home-head { min-height:min(72svh,520px); }
  .home-head > img { object-position:52% 0; }
@@ -689,7 +728,7 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 .venues h3 { margin:0; font-size:19px; line-height:1.5; }
 .venue-name { margin-top:2px; line-height:1.65; }
 .venue-from { margin:4px 0 12px; color:var(--muted); line-height:1.6; }
-.venue-from strong { color:var(--pick); font-size:18px; }
+.venue-from strong { color:var(--pick-ink); font-size:18px; }
 .venue-from small { display:block; font-size:14px; }
 .venues .btn { min-height:44px; }
 .venue-line { display:block; }
@@ -705,6 +744,26 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
  .venues li { grid-template-columns:76px minmax(0,1fr); gap:14px; }
  .venues img { width:76px; height:110px; }
 }
+/* กล่องยืนยันก่อนลบ */
+.ask { width:min(430px,100vw - 32px); padding:24px; border:1px solid var(--border); border-radius:14px; background:var(--paper); color:var(--ink); box-shadow:0 24px 70px #0007; }
+.ask[open] { animation:pop .26s var(--slow); }
+.ask::backdrop { background:#05070999; animation:fade .2s; }
+.ask h2 { font-size:20px; font-weight:650; line-height:1.5; overflow-wrap:anywhere; }
+.ask p { margin-top:6px; color:var(--muted); font-size:16px; line-height:1.7; }
+.ask-actions { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:22px; }
+.ask-actions .btn { min-height:50px; font-size:16px; font-weight:650; }
+.ask .ask-yes { background:#b3202c; color:#fff; }
+.ask .ask-yes:hover { background:#8f1822; }
+@keyframes pop { from { transform:scale(.94) translateY(8px); opacity:0; } }
+@keyframes fade { from { opacity:0; } }
+@keyframes shake { 20%,60% { transform:translateX(-6px); } 40%,80% { transform:translateX(6px); } }
+.confetti { position:absolute; left:50%; top:52px; width:8px; height:13px; border-radius:2px; pointer-events:none; }
+/* เนื้อหาค่อย ๆ ขึ้นมาตอนเลื่อนถึง เบราว์เซอร์ที่ไม่รองรับจะเห็นครบตามปกติ */
+@supports (animation-timeline:view()) {
+ @media(prefers-reduced-motion:no-preference) {
+  .home-fee-list li, .venues li, .todo, .home-section > h2, .program, #homeNews .news-card, .team-grid button { animation:rise linear both; animation-timeline:view(); animation-range:entry 0% entry 70%; }
+ }
+}
 </style>
 </head>
 <body>
@@ -712,6 +771,7 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <header class="masthead"><div class="wrap headinner">
 <a href="#home" class="brand" data-route="home" aria-label="กลับหน้าแรก"><div class="brandmark"><img src="assets/logo.webp" alt="โลโก้ กีฬา สา’สุข สตูล 2570"></div><div><div class="brandname">กีฬา สา’สุข สตูล</div><div class="brandsub">SATUN SPORTS FOR HEALTH 2570</div></div></a>
 <nav class="nav" id="mainNav" aria-label="เมนูหลัก"><button class="navbtn active" data-route="home">หน้าแรก</button><button class="navbtn" data-route="schedule">ตารางแข่ง</button><button class="navbtn" data-route="results">ผลและสาย</button><button class="navbtn" data-route="news">ข่าว</button><button class="navbtn nav-signup" data-route="register">สมัครแข่งขัน</button><button class="navbtn" data-route="admin" hidden>จัดการข้อมูล</button><a class="navbtn" href="#manager" data-route="manager">ผู้ดูแลเว็บ</a></nav>
+<button type="button" class="theme-toggle" id="themeToggle" aria-label="เปลี่ยนเป็นธีมสว่าง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="moon" d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>
 <button class="navmenu" id="menuToggle" aria-label="เปิดเมนู" aria-expanded="false">☰</button>
 </div>
 <div class="ticker" id="ticker" role="region" aria-label="รายการที่กำลังแข่งขันในขณะนี้" hidden><strong><i aria-hidden="true"></i><span>กำลังแข่ง<span class="ticker-long">ขันขณะนี้</span></span></strong><div class="ticker-view"><div class="ticker-run" id="tickerRun"><ul id="tickerItems"></ul><ul id="tickerCopy" aria-hidden="true"></ul></div></div><button type="button" id="tickerPause" aria-label="หยุดตัวหนังสือวิ่ง">❚❚</button></div>
@@ -809,7 +869,7 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <section class="view" id="view-team-reg">
 <header class="pagehead tr-header"><img class="scene" src="assets/scene-basketball.webp" alt="" width="1240" height="900" decoding="async">
   <h1>ลงชื่อผู้เข้าแข่งขัน</h1>
-  <p>เลือกทีม เลือกกีฬา ใส่ชื่อ แล้วกดส่ง ใครลงให้ก็ได้ คนเดียวส่งแทนทั้งทีมได้เลย ไม่ต้องเข้าสู่ระบบ</p>
+  <p>เลือกทีม เลือกกีฬา ใส่ชื่อ แล้วกดส่ง ลงแทนกันได้ กลับมาเพิ่ม แก้ หรือลบชื่อได้เอง ไม่ต้องเข้าสู่ระบบ</p>
   <nav class="signup-steps" aria-label="เลือกประเภทการสมัคร"><button type="button" data-route="register"><strong>1. แจ้งผู้รับผิดชอบทีม</strong><small>หัวหน้าทีมของแต่ละกีฬา</small></button><button type="button" data-route="team-reg" aria-current="page"><strong>2. ลงชื่อผู้เข้าแข่งขัน</strong><small>ลงแทนกันได้</small></button></nav>
 </header>
 
@@ -843,11 +903,11 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <div class="tr-tabs" role="tablist" aria-label="หน้าระบบสมัครนักกีฬา">
   <button id="trTab-form" class="tr-tab" role="tab" aria-selected="true" aria-controls="trPane-form"
     onclick="trSwitchTab('form')">
-    ลงชื่อ
+    ลงชื่อ / แก้ไข
   </button>
   <button id="trTab-list" class="tr-tab" role="tab" aria-selected="false" aria-controls="trPane-list"
     onclick="trSwitchTab('list')">
-    ส่งแล้ว
+    รายชื่อทั้งหมด
     <span id="trTeamsBadge" class="tr-tab-badge" hidden></span>
   </button>
 </div>
@@ -903,24 +963,27 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
             <section id="trStepPlayers" hidden>
               <h2 id="trPlayersTitle" tabindex="-1">กรอกข้อมูลทีม</h2>
               <p id="trPlayersHint" class="tr-hint"></p>
+              <div id="trLists" class="tr-lists" role="group" aria-label="รายชื่อที่ลงไว้แล้ว" hidden></div>
               <form id="trPlayersForm" novalidate>
                 <div id="trPlayerRows"></div>
                 <button type="button" id="trAddPlayer" class="tr-btn-add">＋ เพิ่มอีกคน</button>
                 <p id="trPlayerCounter" class="tr-hint"></p>
                 <div class="tr-contact-row">
-                  <label>เบอร์โทรผู้ส่งรายชื่อ
+                  <label><span>เบอร์โทรผู้ส่งรายชื่อ <small id="trPhoneHint"></small></span>
                     <input id="trPhone" type="tel" inputmode="tel" placeholder="0xxxxxxxxx" required
                       pattern="[0-9+\- ]{9,15}" maxlength="15" autocomplete="tel">
                   </label>
-                  <label>ชื่อทีม (ไม่ใส่ก็ได้)
+                  <label><span>ชื่อทีม <small>ไม่ใส่ก็ได้</small></span>
                     <input id="trTeamName" placeholder="ถ้าไม่ใส่ จะใช้ชื่อสี" maxlength="100" autocomplete="off">
                   </label>
                 </div>
-                <label class="tr-consent">
+                <label class="tr-consent" id="trConsentRow">
                   <input type="checkbox" id="trConsent" required>
-                  <span>ข้อมูลถูกต้อง เจ้าของชื่อรับทราบแล้ว และยินยอมให้ผู้จัดเก็บรายชื่อกับเบอร์โทรใน Google Sheets เพื่อจัดการแข่งขัน มีเพียงผู้จัดที่เห็นรายชื่อและเบอร์โทร</span>
+                  <span>ข้อมูลถูกต้อง เจ้าของชื่อรับทราบแล้ว และยินยอมให้ผู้จัดเก็บชื่อ อายุ (ถ้ามี) และเบอร์โทรใน Google Sheets เพื่อจัดการแข่งขัน ชื่อและอายุแสดงบนเว็บไซต์นี้และในไฟล์ที่ดาวน์โหลด ส่วนเบอร์โทรเห็นเฉพาะผู้จัด</span>
                 </label>
+                <button type="button" id="trBtnDelete" class="tr-btn tr-btn-danger" hidden>ลบรายชื่อทั้งชุดนี้</button>
                 <div class="tr-actions">
+                  <p id="trUnsaved" class="tr-unsaved" role="status" hidden>ยังไม่ได้บันทึก</p>
                   <button type="button" id="trBtnBackToSport" class="tr-btn tr-btn-secondary">เปลี่ยนกีฬา</button>
                   <button type="button" id="trBtnSubmit" class="tr-btn tr-btn-primary">ส่งรายชื่อ</button>
                 </div>
@@ -937,11 +1000,22 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <!-- === Tab: รายชื่อทั้งหมด === -->
 <div id="trPane-list" role="tabpanel" aria-labelledby="trTab-list" hidden>
   <div class="tr-card" style="margin-top:4px">
-    <div class="tr-banner">
-      <h2>รายการที่ส่งแล้ว</h2>
-      <p>ดูว่าทีมและกีฬาของคุณส่งแล้วหรือยัง ไม่แสดงชื่อผู้แข่งขันและเบอร์โทร</p>
-    </div>
     <div class="tr-body">
+      <div class="tr-roster-head">
+        <div><h2>รายชื่อผู้เข้าแข่งขัน</h2><p id="trRosterCount" aria-live="polite"></p></div>
+        <div class="tr-save" role="group" aria-labelledby="trSaveLabel"><span id="trSaveLabel">ดาวน์โหลดรายชื่อ</span>
+          <button type="button" class="tr-btn tr-btn-primary" data-tr-save="pdf" disabled>PDF</button>
+          <button type="button" class="tr-btn tr-btn-primary" data-tr-save="xlsx" disabled>Excel</button>
+          <button type="button" class="tr-btn tr-btn-primary" data-tr-save="png" disabled>ภาพ PNG</button>
+        </div>
+      </div>
+      <div class="tr-filters">
+        <label>กีฬา<select id="trFilterSport"></select></label>
+        <label>ทีม<select id="trFilterTeam"></select></label>
+        <label>ค้นหาชื่อ<input type="search" id="trFilterText" placeholder="ชื่อคนหรือชื่อทีม" autocomplete="off"></label>
+      </div>
+      <p class="tr-hint">ไฟล์จะมีเฉพาะรายชื่อที่กรองไว้ตอนนี้ ไม่มีเบอร์โทร ภาพ PNG ที่เกินหนึ่งหน้าจะรวมเป็นไฟล์ zip</p>
+      <p id="trLineNote" class="tr-notice warn" hidden><span>เปิดจากแอป LINE อยู่ จึงบันทึกไฟล์ไม่ได้ <a href="/?openExternalBrowser=1#team-reg">เปิดในเบราว์เซอร์ของเครื่อง</a></span></p>
       <div id="trTeamsList"><p class="tr-hint">กำลังโหลด…</p></div>
     </div>
   </div>
@@ -956,6 +1030,7 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <a href="/assets/fee-poster.webp" target="_blank" rel="noopener"><img src="assets/fee-poster.webp" width="1200" height="1600" loading="lazy" alt="รายการค่าดำเนินการกิจกรรม กีฬาสาธารณสุข จังหวัดสตูล 2570: ฟุตซอล บาสเกตบอล วอลเลย์บอล แบดมินตัน คปสอ.ละ 1,000 บาท E-Sport และเปตองไม่มีค่าใช้จ่าย รวม 4,000 บาท เปิดภาพขนาดเต็ม"></a>
 <a href="/assets/calendar-poster.webp" target="_blank" rel="noopener"><img src="assets/calendar-poster.webp" width="1200" height="1600" loading="lazy" alt="ปฏิทินการแข่งขันกีฬา ประจำปี 2570 เดือนมกราคม 2570 เปิดภาพขนาดเต็ม"></a>
 </div><form method="dialog" class="welcome-foot"><p><span class="welcome-swipe">ปัดเพื่อดูอีกภาพ • </span>แตะภาพเพื่อดูขนาดเต็ม<strong>เปตองเริ่ม 13.00 น. (แก้จากเวลาในภาพปฏิทิน)</strong></p><button class="btn btn-lime" autofocus>เข้าสู่เว็บไซต์</button></form></dialog>
+<dialog id="askBox" class="ask" aria-labelledby="askTitle" aria-describedby="askText"><form method="dialog"><h2 id="askTitle"></h2><p id="askText"></p><div class="ask-actions"><button class="btn btn-outline" id="askNo" value="no" autofocus></button><button class="btn ask-yes" id="askYes" value="yes"></button></div></form></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){'use strict';
@@ -1413,7 +1488,23 @@ document.getElementById('newsForm').addEventListener('submit',e=>{e.preventDefau
 function drawAdmin(){let regs=getStore(LS.reg);document.getElementById('registrationTable').innerHTML=regs.length?regs.map((r,i)=>`<tr><td>${i+1}</td><td>${escapeHTML(sports.find(s=>s.id===r.sport)?.name||r.sport)}</td><td>${escapeHTML(r.type)}</td><td>${escapeHTML(r.agency)}</td><td>${escapeHTML(r.name)}</td><td>${escapeHTML(r.team)}</td><td>${escapeHTML(r.created)}</td></tr>`).join(''):'<tr><td colspan="7">ยังไม่มีข้อมูลสมัคร</td></tr>'}
 document.getElementById('exportBtn').addEventListener('click',()=>{const exportData={source:'SATUN SPORTS 2570 Google data',registrations:getStore(LS.reg),scores:getStore(LS.scores),articles:getStore(LS.articles)};const blob=new Blob([JSON.stringify(exportData,null,2)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='satun-sports-export.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)});document.getElementById('clearDemo').hidden=true;
 
-window.Satun={newsletter,get letterSport(){return letterSport},setCalendar(year,month){currentYear=year;currentMonth=month;drawCalendar()},get sports(){return sports},get events(){return events},get matches(){return matches},get myTeam(){return myTeam},needsResult,scoreSides,phase,daysUntil,dayKey,longDay,slotText,roundText,sideMarkup,sidesMarkup,mainDay,venueOf,refresh,rpc,escapeHTML,toast,when,undecided};
+// Resolves to true only when the person presses the button that names the action; Esc and the back gesture mean no.
+function confirmBox({title,text='',yes='ลบ',no='ไม่ลบ'}){
+ const box=document.getElementById('askBox');
+ for(const [id,value] of [['askTitle',title],['askText',text],['askYes',yes],['askNo',no]])document.getElementById(id).textContent=value;
+ box.returnValue='';box.showModal();
+ return new Promise(done=>box.addEventListener('close',()=>done(box.returnValue==='yes'),{once:true}));
+}
+// A short burst of confetti behind the tick after a list is saved. Decoration only.
+function celebrate(host){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ for(let i=0;i<28;i++){
+  const bit=document.createElement('i'),angle=Math.PI*(1.1+.8*Math.random()),far=90+150*Math.random();
+  bit.className='confetti';bit.style.background=['#ffb938','#2dd4bf','#ff6470','#5b8cff','#c084fc'][i%5];host.append(bit);
+  bit.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(angle)*far}px,${Math.sin(angle)*far}px) rotate(${400*Math.random()}deg)`,opacity:1,offset:.45},{transform:`translate(${Math.cos(angle)*far*1.25}px,${Math.sin(angle)*far+190}px) rotate(${900*Math.random()}deg)`,opacity:0}],{duration:1100+500*Math.random(),easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>bit.remove();
+ }
+}
+window.Satun={confirm:confirmBox,celebrate,newsletter,get letterSport(){return letterSport},setCalendar(year,month){currentYear=year;currentMonth=month;drawCalendar()},get sports(){return sports},get events(){return events},get matches(){return matches},get myTeam(){return myTeam},needsResult,scoreSides,phase,daysUntil,dayKey,longDay,slotText,roundText,sideMarkup,sidesMarkup,mainDay,venueOf,refresh,rpc,escapeHTML,toast,when,undecided};
 // The two posters greet every visit until the last competition day; reloading a page does not bring them back.
 function greet(){
  const visit=globalThis.performance?.getEntriesByType?.('navigation')[0]?.type;

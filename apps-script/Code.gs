@@ -92,7 +92,7 @@ function json_(value) {
 function publicRequest_(method,args) {
   if (method==='getCompetitionConfig'||method==='getRegisteredTeams') {
     if(args.length) competitionError_('INVALID_INPUT');
-    return method==='getCompetitionConfig' ? {sports:competitionSports_()} : competitionTeams_();
+    return method==='getCompetitionConfig' ? {sports:competitionSports_()} : rosters_();
   }
   if (method==='getPublicData') return {...getPublicData(),isAdmin:false};
   if (method==='registerCoordinator') return registerCoordinator(args[0]);
@@ -116,7 +116,7 @@ function doPost(e) {
 function competitionError_(code) {
   const messages={INVALID_INPUT:'ข้อมูลไม่ถูกต้อง',FORBIDDEN:'ไม่มีสิทธิ์ดำเนินการ',
     REQUEST_ID_CONFLICT:'ข้อมูลไม่ตรงกับคำขอเดิม',QUOTA_FULL:'คณะสีนี้สมัครครบจำนวนแล้ว',
-    REGISTRATION_CLOSED:'ปิดรับสมัครแล้ว',SERVICE_BUSY:'ระบบไม่พร้อม กรุณาลองใหม่'};
+    REGISTRATION_CLOSED:'ปิดรับสมัครแล้ว',CHANGED:'มีคนแก้หรือลบรายชื่อนี้ไปก่อน',SERVICE_BUSY:'ระบบไม่พร้อม กรุณาลองใหม่'};
   const error=new Error(messages[code]);
   error.competitionCode=code;
   throw error;
@@ -138,6 +138,8 @@ function unitFeeSport_(sportId) {
   const match=/^(futsal|basketball|volleyball|badminton)(?:[-_]|$)/i.exec(sportId);
   return match?match[1].toLowerCase():'';
 }
+// The organisers require the age of everyone who enters these two sports.
+function asksAge_(sportId) { return ['futsal','basketball'].includes(unitFeeSport_(sportId)); }
 function competitionSports_() {
   const seen=new Set();
   return competitionRows_('CompetitionConfig').map(row=>{
@@ -152,17 +154,21 @@ function competitionSports_() {
        !['true','false'].includes(flag) || ![minPlayers,maxPlayers,quota].every(Number.isSafeInteger) ||
        minPlayers<1 || maxPlayers<minPlayers || !Number.isFinite(fee) || (open && quota<1)) competitionError_('SERVICE_BUSY');
     seen.add(sportId);
-    return {sportId,sportName,type,minPlayers,maxPlayers,fee:unitFeeSport_(sportId)?UNIT_RATE_2570:fee,quota,open};
+    return {sportId,sportName,type,minPlayers,maxPlayers,fee:unitFeeSport_(sportId)?UNIT_RATE_2570:fee,quota,open,askAge:asksAge_(sportId)};
   });
 }
 function competitionTeams_(actor) {
-  const teams=competitionRows_('TeamRegistrations').filter(r=>actor===undefined||r.actor===actor)
-    .map(({id,facultyColor,sportId,teamName,status})=>{
-      const item={facultyColor,sportId,teamName,status};
-      if(actor!==undefined) item.id=id;
-      return item;
-    });
-  return {teams};
+  return {teams:competitionRows_('TeamRegistrations').filter(r=>r.actor===actor)
+    .map(({id,facultyColor,sportId,teamName,status})=>({id,facultyColor,sportId,teamName,status}))};
+}
+// Anyone may read, continue or correct a list, so names and ages are public. Phone numbers never are, nor is a list that was removed.
+function rosters_() {
+  return {teams:competitionRows_('TeamRegistrations').filter(r=>['pending','approved'].includes(r.status))
+    .map(({id,facultyColor,sportId,teamName,status,updated,players})=>({id,facultyColor,sportId,teamName,status,updated,players:players_(players).map(({name,age})=>({name:String(name),age}))}))};
+}
+function players_(cell) {
+  // A hand-edited cell must not hide every other registration.
+  try { const list=JSON.parse(cell); return Array.isArray(list)?list:[]; } catch(e) { return []; }
 }
 function doGet(e) {
   let html=HtmlService.createHtmlOutputFromFile('Index').getContent().replace('<!-- FEATURES -->',HtmlService.createHtmlOutputFromFile('Features').getContent());
