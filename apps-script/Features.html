@@ -1009,7 +1009,7 @@ if(here())load();
   accent-color:var(--tr-teal); margin-top:3px; min-width:18px;
 }
 
-/* ---- การ์ดค่าดำเนินการ ---- */
+/* ---- การ์ดค่าสมัคร ---- */
 #view-team-reg .tr-fee-card {
   background: var(--tr-white); border: 1px solid #99f6e4;
   border-left: 4px solid var(--tr-teal); border-radius: 10px;
@@ -1281,16 +1281,16 @@ function trRenderSportStep(){
       <span class="tr-sport-icon">${sport_icon}</span>
       <span>
         <strong>${trEsc(s.sportName)} ${trEsc(s.type)}</strong>
-        <small>${closed?'ปิดรับสมัคร':s.fee>0?s.fee+' '+feeUnit(s.sportId):'ไม่มีค่าใช้จ่าย'}</small>
+        <small>${closed?'ปิดรับสมัคร':s.fee>0?s.fee.toLocaleString('th-TH')+' '+feeUnit(s.sportId):'ไม่มีค่าใช้จ่าย'}</small>
       </span>
     </button>`;
   }).join('');
 }
 
-/* แบดมินตันคิดสีละ ชนิดอื่นคิดทีมละ
-   ใช้ regex เดียวกับ isBadminton_() ใน Code.gs: /^badminton(?:[-_]|$)/i */
+/* 4 กีฬานี้คิด คปสอ.ละครั้งต่อกีฬา ไม่ว่าส่งกี่ประเภท
+   ใช้ regex เดียวกับ unitFeeSport_() ใน Code.gs */
 function feeUnit(sportId){
-  return /^badminton(?:[-_]|$)/i.test(sportId||'') ? 'บาท/สี' : 'บาท/ทีม';
+  return /^(?:futsal|basketball|volleyball|badminton)(?:[-_]|$)/i.test(sportId||'') ? 'บาท/คปสอ. รวมทุกประเภท' : 'บาท/ทีม';
 }
 
 function sportIcon(sportId){
@@ -1817,7 +1817,7 @@ function nextBlock(row,timed){
 const honourBlock=h=>({height:h.third?178:140,draw(x,y,w,k){
  say(h.category,x,y+30*k,{size:24*k,weight:600,color:FAINT,width:w});
  say(short(h.champion),x,y+80*k,{size:44*k,weight:700,width:w*.72});say('ชนะเลิศ',x+w,y+78*k,{size:26*k,weight:600,color:'#ffd98a',align:'right'});
- for(const [i,[name,place]] of [[h.runnerUp,'รองชนะเลิศ'],[h.third,'อันดับ 3']].filter(([n])=>n).entries()){say(short(name),x,y+(118+i*38)*k,{size:28*k,color:SOFT,width:w*.68});say(place,x+w,y+(118+i*38)*k,{size:24*k,color:FAINT,align:'right'})}
+ for(const [i,[name,place]] of [[h.runnerUp,'รองชนะเลิศ'],[h.third,h.shared?'อันดับ 3 ร่วม':'อันดับ 3']].filter(([n])=>n).entries()){say(name.split(' และ ').map(short).join(' และ '),x,y+(118+i*38)*k,{size:28*k,color:SOFT,width:w*.68});say(place,x+w,y+(118+i*38)*k,{size:24*k,color:FAINT,align:'right'})}
 }});
 const factBlock=text=>({height:92,draw(x,y,w,k){ctx.font=font(30*k);let at=y+32*k;for(const l of lines(text,w).slice(0,2)){say(l,x,at,{size:30*k,color:SOFT});at+=42*k}}});
 function sections(l){

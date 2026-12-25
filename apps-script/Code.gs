@@ -130,11 +130,13 @@ function competitionRows_(name) {
     return rows_(name);
   } catch(e) { competitionError_('SERVICE_BUSY'); }
 }
-// This spreadsheet is dedicated to the 2570 competition. The published rate
-// applies once per color, including categories with the legacy zero rate.
-const BADMINTON_RATE_2570 = 800;
-function isBadminton_(sportId) {
-  return /^badminton(?:[-_]|$)/i.test(sportId);
+// This spreadsheet is dedicated to the 2570 competition. The published rate applies once
+// per unit for each of these sports, whatever its categories and whatever the sheet says.
+const UNIT_RATE_2570 = 1000;
+// The charged sport an event belongs to, or '' when it is free.
+function unitFeeSport_(sportId) {
+  const match=/^(futsal|basketball|volleyball|badminton)(?:[-_]|$)/i.exec(sportId);
+  return match?match[1].toLowerCase():'';
 }
 function competitionSports_() {
   const seen=new Set();
@@ -150,7 +152,7 @@ function competitionSports_() {
        !['true','false'].includes(flag) || ![minPlayers,maxPlayers,quota].every(Number.isSafeInteger) ||
        minPlayers<1 || maxPlayers<minPlayers || !Number.isFinite(fee) || (open && quota<1)) competitionError_('SERVICE_BUSY');
     seen.add(sportId);
-    return {sportId,sportName,type,minPlayers,maxPlayers,fee:isBadminton_(sportId)?BADMINTON_RATE_2570:fee,quota,open};
+    return {sportId,sportName,type,minPlayers,maxPlayers,fee:unitFeeSport_(sportId)?UNIT_RATE_2570:fee,quota,open};
   });
 }
 function competitionTeams_(actor) {

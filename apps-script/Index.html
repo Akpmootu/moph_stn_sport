@@ -352,7 +352,8 @@ body:has(#view-home.active) .document-path { display:none; }
 #home-fee-section .home-fee-list .fee-total, #view-team-reg .tr-fee-list .fee-total { font-weight:700; border-top:2px solid var(--teal); }
 #home-fee-section .home-fee-contact a, #view-team-reg .tr-fee-contact a { display:inline-block; padding-block:10px; }
 .fee-poster summary { min-height:44px; line-height:44px; cursor:pointer; color:var(--teal-dk); font-weight:700; font-size:.9rem; }
-.fee-poster img { display:block; width:100%; max-width:520px; height:auto; border-radius:8px; }
+.fee-note { margin:12px 0 0; color:var(--muted); font-size:14px; }
+.fee-poster img { display:block; width:100%; max-width:376px; height:auto; border-radius:8px; }
 /* ---- โปรแกรมรายกีฬา ---- */
 .nowrap { white-space:nowrap; }
 #calendarPicker { margin-bottom:12px; }
@@ -601,23 +602,24 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
       <section aria-labelledby="sportsTitle"><h2 id="sportsTitle">ดูสายและผลตามกีฬา</h2><div class="sports-list" id="sportsHome"></div></section>
     </div>
   </div>
-  <!-- งานที่ผู้จัดการทีมต้องทำ รวมค่าดำเนินการ -->
+  <!-- งานที่ผู้จัดการทีมต้องทำ รวมค่าสมัคร -->
   <section class="home-section" id="home-fee-section" aria-labelledby="managerTitle">
     <h2 id="managerTitle">สำหรับผู้จัดการทีม</h2>
     <div class="todo-grid">
       <div class="todo"><h3>แจ้งผู้รับผิดชอบทีม</h3><p>ระบุหัวหน้าทีมและทีมงานของแต่ละกีฬา</p><p id="coordinatorStatus"></p><button type="button" class="btn todo-main" data-route="register">แจ้งผู้รับผิดชอบ</button></div>
       <div class="todo"><h3>ลงชื่อผู้เข้าแข่งขัน</h3><p>ใส่ชื่อแล้วส่งได้เลย ลงแทนคนอื่นหรือทั้งทีมก็ได้ ไม่ต้องเข้าสู่ระบบ</p><button type="button" class="btn btn-outline" data-route="team-reg">ลงชื่อเลย</button></div>
-      <div class="todo"><h3>ชำระค่าดำเนินการ</h3><p><strong>ภายในวันที่ 4 มกราคม 2570</strong><br>ครบทุกรายการ 5,600 บาทต่อสี</p><p>ติดต่อ นายพีรพล สอนอำไพ<br><a href="tel:0988858630">โทร. 098-885-8630</a></p>
-        <details class="fee-details"><summary>ดูค่าดำเนินการแต่ละกีฬา</summary>
-          <ul class="home-fee-list" aria-label="ค่าดำเนินการแยกตามชนิดกีฬา">
-            <li><span>ฟุตซอล (ชาย/หญิง)</span> <b>ทีมละ 800 บาท</b></li>
-            <li><span>บาสเกตบอล (ชาย/หญิง)</span> <b>ทีมละ 800 บาท</b></li>
-            <li><span>วอลเลย์บอล (ชาย/หญิง)</span> <b>ทีมละ 800 บาท</b></li>
-            <li><span>แบดมินตัน</span> <b>สีละ 800 บาท</b></li>
+      <div class="todo"><h3>ชำระค่าสมัคร</h3><p><strong>ภายในวันที่ 4 มกราคม 2570</strong><br>ครบทุกรายการ 4,000 บาทต่อ คปสอ.</p><p>ติดต่อ นายพีรพล สอนอำไพ<br><a href="tel:0988858630">โทร. 098-885-8630</a></p>
+        <details class="fee-details"><summary>ดูค่าสมัครแต่ละกีฬา</summary>
+          <ul class="home-fee-list" aria-label="ค่าสมัครแยกตามชนิดกีฬา">
+            <li><span>ฟุตซอล (ชาย/หญิง)</span> <b>คปสอ.ละ 1,000 บาท</b></li>
+            <li><span>บาสเกตบอล (ชาย/หญิง)</span> <b>คปสอ.ละ 1,000 บาท</b></li>
+            <li><span>วอลเลย์บอล (ชาย/หญิง)</span> <b>คปสอ.ละ 1,000 บาท</b></li>
+            <li><span>แบดมินตัน</span> <b>คปสอ.ละ 1,000 บาท</b></li>
             <li><span>E-Sport</span> <b>ไม่มีค่าใช้จ่าย</b></li>
             <li><span>เปตอง</span> <b>ไม่มีค่าใช้จ่าย</b></li>
-            <li class="fee-total"><span>รวมทุกรายการ</span> <b>5,600 บาท</b></li>
+            <li class="fee-total"><span>รวมทุกรายการ</span> <b>4,000 บาท</b></li>
           </ul>
+          <p class="fee-note">ราคาต่อกีฬา รวมทีมชายและหญิง หรือทุกประเภทของกีฬานั้น<br>ใช้เป็นค่ากรรมการ ค่าน้ำ/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ</p>
         </details></div>
     </div>
   </section>
@@ -631,7 +633,7 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 <div class="day-strip" id="dayStrip" role="group" aria-label="เลือกวันแข่งขัน"></div>
 <div id="agenda" tabindex="-1" aria-label="รายการแข่งขันตามวันที่เลือก"></div><p class="day-note" id="agendaNote"></p>
 <section class="programs" aria-labelledby="monthTitle"><h2 id="monthTitle">ปฏิทินทั้งเดือน</h2><p class="day-note">กดรายการเพื่อดูคู่แข่งขันของวันนั้น</p>
-<div class="calendar-layout"><div class="panel calendar-wrap"><div class="cal-title" id="calendarTitle"></div><div id="calendarGrid" class="calendar-grid" role="grid" aria-label="ปฏิทินกีฬา"></div><div class="calendar-bottom">14 ม.ค. เป็นวัน กวป. ไม่มีการแข่งขัน</div></div><div class="aside-stack"><div class="panel"><h3>เวลาเริ่มแข่งขัน</h3><p><strong>13:00 น. เป็นต้นไป</strong><br>ฟุตซอล บาสเกตบอล วอลเลย์บอล</p><p><strong>10:00 น. เป็นต้นไป</strong><br>ROV แบดมินตัน เปตอง<br><small>เวลารายคู่จะแจ้งให้ทราบอีกครั้ง</small></p></div><div class="panel"><h3>เสาร์ที่ 23 มกราคม 2570</h3><p>รอบชิงชนะเลิศฟุตซอล บาสเกตบอล วอลเลย์บอล พร้อมกรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์</p><p><small>รอประกาศเวลา</small></p></div></div></div></section>
+<div class="calendar-layout"><div class="panel calendar-wrap"><div class="cal-title" id="calendarTitle"></div><div id="calendarGrid" class="calendar-grid" role="grid" aria-label="ปฏิทินกีฬา"></div><div class="calendar-bottom">14 ม.ค. เป็นวัน กวป. ไม่มีการแข่งขัน</div></div><div class="aside-stack"><div class="panel"><h3>เวลาเริ่มแข่งขัน</h3><p><strong>13:00 น. เป็นต้นไป</strong><br>ฟุตซอล บาสเกตบอล วอลเลย์บอล</p><p><strong>10:00 น. เป็นต้นไป</strong><br>ROV แบดมินตัน เปตอง<br><small>เวลารายคู่จะแจ้งให้ทราบอีกครั้ง</small></p></div><div class="panel"><h3>ช่วงสุดท้าย</h3><p><strong>ศุกร์ที่ 22 มกราคม 2570</strong><br>รอบชิงชนะเลิศฟุตซอล บาสเกตบอล วอลเลย์บอล<br><small>วอลเลย์บอลหญิง 15:30 ชาย 16:30 กีฬาอื่นรอประกาศเวลา</small></p><p><strong>เสาร์ที่ 23 มกราคม 2570</strong><br>กรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์<br><small>รอประกาศเวลา</small></p></div></div></div></section>
 <section class="programs" aria-labelledby="programsTitle"><h2 id="programsTitle">กติกาแต่ละกีฬา</h2><div id="sportPrograms"></div></section></section>
 <section class="view" id="view-results"><div class="pagehead"><h1>ผลและสายการแข่งขัน</h1><p>เลือกกีฬาและประเภท ทีมที่ชนะจะเลื่อนไปรอบถัดไปเมื่อผู้จัดบันทึกผล</p></div><div class="chips chips-scroll" id="bracketSports" role="group" aria-label="เลือกกีฬา"></div><div class="chips" id="bracketCategories" role="group" aria-label="เลือกประเภท"></div><div class="letter-links"><span>ประชาสัมพันธ์ผลและแมตช์ถัดไปของกีฬานี้</span><button type="button" class="btn btn-outline" data-letter="current">ทำจดหมายข่าว</button></div><div id="bracketView"></div><h2 id="resultListTitle">ผลการแข่งขันรายคู่</h2><p class="day-note" id="resultCount"></p><div class="tool-row"><select id="resultsFilter" class="filter" aria-label="เลือกชนิดกีฬา"><option value="all">ทุกประเภทกีฬา</option></select><select id="resultsStatus" class="filter" aria-label="เลือกสถานะ"><option value="completed" selected>ประกาศผลแล้ว</option><option value="live">กำลังแข่งขัน</option><option value="pending">รอบันทึกผล</option><option value="postponed">เลื่อนการแข่งขัน</option><option value="cancelled">ยกเลิก</option><option value="all">ทุกสถานะ</option></select><input id="resultSearch" class="filter" placeholder="ค้นหาหน่วยงาน หรือประเภทกีฬา" aria-label="ค้นหาผลการแข่งขัน"></div><ul class="match-list" id="resultList"></ul></section>
 <section class="view" id="view-news"><div class="pagehead"><div class="eyebrow">NEWS & ACTIVITY REPORTS</div><h1>ข่าวและกิจกรรม</h1><p>ศูนย์ประชาสัมพันธ์ ข่าวกิจกรรม รายงานการแข่งขัน และประกาศจากฝ่ายจัดการแข่งขัน</p></div><div class="tool-row"><div class="seg" id="newsFilters"><button data-newstype="all" class="sel">ทั้งหมด</button><button data-newstype="ข่าว">ข่าวกิจกรรม</button><button data-newstype="ประกาศ">ประกาศ</button><button data-newstype="รายงาน">รายงานกิจกรรม</button></div></div><div class="letter-links"><span>จดหมายข่าวหน้าเดียวของแต่ละกีฬา พร้อมผลล่าสุดและแมตช์ถัดไป</span><button type="button" class="btn btn-outline" data-letter="">เปิดจดหมายข่าว</button></div><div class="news-layout" id="newsList"></div></section>
@@ -666,25 +668,26 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 <!-- ข้อผิดพลาดโหลด config -->
 <div id="trConfigError" class="tr-notice warn" hidden></div>
 
-<!-- การ์ดค่าดำเนินการ -->
+<!-- การ์ดค่าสมัคร -->
 <details class="tr-fee-card">
   <summary class="tr-fee-header">
     <span>
-      <strong>ค่าดำเนินการ รวม 5,600 บาทต่อสี</strong>
+      <strong>ค่าสมัคร รวม 4,000 บาทต่อ คปสอ.</strong>
       <span class="tr-fee-deadline">ชำระภายในวันที่ 4 มกราคม 2570</span>
     </span>
   </summary>
   <ul class="tr-fee-list">
-    <li><span>⚽ ฟุตซอล (ชาย/หญิง)</span><span class="tr-fee-amt">ทีมละ 800 บาท</span></li>
-    <li><span>🏀 บาสเกตบอล (ชาย/หญิง)</span><span class="tr-fee-amt">ทีมละ 800 บาท</span></li>
-    <li><span>🏐 วอลเลย์บอล (ชาย/หญิง)</span><span class="tr-fee-amt">ทีมละ 800 บาท</span></li>
-    <li><span>🏸 แบดมินตัน</span><span class="tr-fee-amt">สีละ 800 บาท <small>(ครอบคลุมทุกประเภท)</small></span></li>
+    <li><span>⚽ ฟุตซอล (ชาย/หญิง)</span><span class="tr-fee-amt">คปสอ.ละ 1,000 บาท</span></li>
+    <li><span>🏀 บาสเกตบอล (ชาย/หญิง)</span><span class="tr-fee-amt">คปสอ.ละ 1,000 บาท</span></li>
+    <li><span>🏐 วอลเลย์บอล (ชาย/หญิง)</span><span class="tr-fee-amt">คปสอ.ละ 1,000 บาท</span></li>
+    <li><span>🏸 แบดมินตัน</span><span class="tr-fee-amt">คปสอ.ละ 1,000 บาท</span></li>
     <li><span>🎮 E-Sport</span><span class="tr-fee-amt tr-fee-free">ไม่มีค่าใช้จ่าย</span></li>
     <li><span>🎯 เปตอง</span><span class="tr-fee-amt tr-fee-free">ไม่มีค่าใช้จ่าย</span></li>
-    <li class="fee-total"><span>รวมทุกรายการ</span><span class="tr-fee-amt">5,600 บาท</span></li>
+    <li class="fee-total"><span>รวมทุกรายการ</span><span class="tr-fee-amt">4,000 บาท</span></li>
   </ul>
-  <p class="tr-fee-contact">ติดต่อชำระเงิน / สอบถาม: <strong>นายพีรพล สอนอำไพ</strong> <a href="tel:0988858630">โทร. 098-885-8630</a> หรือกลุ่มไลน์ผู้รับผิดชอบกีฬา สธ. ตาม QR Code ในภาพประกาศ</p>
-  <details class="fee-poster"><summary>ดูภาพประกาศและ QR Code กลุ่มไลน์</summary><img src="assets/fee-2570.webp" width="864" height="1152" loading="lazy" alt="ประกาศรายการค่าดำเนินการกิจกรรมกีฬาสาธารณสุข จังหวัดสตูล 2570 พร้อม QR Code กลุ่มไลน์ผู้รับผิดชอบกีฬา สธ."></details>
+  <p class="fee-note">ราคาต่อกีฬา รวมทีมชายและหญิง หรือทุกประเภทของกีฬานั้น ใช้เป็นค่ากรรมการ ค่าน้ำ/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ</p>
+  <p class="tr-fee-contact">ติดต่อชำระเงิน / สอบถาม: <strong>นายพีรพล สอนอำไพ</strong> <a href="tel:0988858630">โทร. 098-885-8630</a> หรือกลุ่มไลน์ผู้รับผิดชอบกีฬา สธ.</p>
+  <details class="fee-poster"><summary>ดู QR Code กลุ่มไลน์</summary><img src="assets/line-group.webp" width="376" height="150" loading="lazy" alt="QR Code กลุ่มไลน์ผู้รับผิดชอบกีฬา สธ."></details>
 </details>
 
 <!-- Tab bar -->
@@ -832,14 +835,16 @@ function competitionDays(list){
  for(const e of list){const key=`${e.id}-${e.year}-${e.month}-${e.day}`;if(!days.has(key))days.set(key,{key,first:e,matches:[]});days.get(key).matches.push(e)}
  return [...days.values()];
 }
+// Sports whose losing semi-finalists share third place instead of playing for it.
+const SHARED_THIRD=new Set(['volleyball']);
 const SPORT_FACTS={
  futsal:['ประเภททีมชายและทีมหญิง','สาย A: คปสอ.มะนัง, คปสอ.ทุ่งหว้า, สสจ.+ สสอ.เมืองสตูล, รพ.สตูล','สาย B: คปสอ.ละงู, คปสอ.ควนกาหลง, คปสอ.ท่าแพ, คปสอ.ควนโดน','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ มีชิงอันดับ 3'],
- volleyball:['ประเภททีมชายและทีมหญิง','สาย A: คปสอ.ท่าแพ, คปสอ.ละงู, คปสอ.ควนโดน, คปสอ.ควนกาหลง','สาย B: คปสอ.มะนัง, สสจ.+ สสอ.เมืองสตูล, คปสอ.ทุ่งหว้า, รพ.สตูล','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ มีชิงอันดับ 3'],
+ volleyball:['ประเภททีมชายและทีมหญิง','สาย A: คปสอ.ท่าแพ, คปสอ.ละงู, คปสอ.ควนโดน, คปสอ.ควนกาหลง','สาย B: คปสอ.มะนัง, สสจ.+ สสอ.เมืองสตูล, คปสอ.ทุ่งหว้า, รพ.สตูล','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ','ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศครองอันดับ 3 ร่วมกัน'],
  basketball:['ประเภททีมชายและทีมหญิง คู่ละ 30 นาที','สาย A: รพ.สตูล, ทุ่งหว้า, ละงู, ควนโดน','สาย B: ควนกาหลง, ท่าแพ, มะนัง, สสจ.','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ มีชิงอันดับ 3','ทีมชาย: 2 ควอเตอร์ ควอเตอร์ละ 15 นาที และต้องมีผู้เล่นอายุ 40 ปีขึ้นไปอยู่ในสนามอย่างน้อย 2 คนตลอดเวลา','ทีมหญิง: 2 ควอเตอร์ ควอเตอร์ละ 12 นาที'],
  badminton:['ประเภทชายคู่ หญิงคู่ และคู่ผสม ประเภทละ 8 หน่วยงาน รวม 21 แมตช์','แข่ง 2 ใน 3 เซต เซตละ 21 แต้ม แพ้ตกรอบ','นักกีฬา 1 คน ลงแข่งได้เพียง 1 ประเภท รายชื่อของแต่ละประเภทต้องไม่ซ้ำกัน'],
  esport:['ROV 8 ทีม แข่งจบในวันเดียว','แพ้คัดออก แข่งแบบ 1 เกมตัดสินผล'],
  petanque:['รอประกาศประเภทและคู่แข่งขัน'],
- athletics:['วันเสาร์ที่ 23 มกราคม 2570 พร้อมกีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์','วันเดียวกันมีรอบชิงชนะเลิศฟุตซอล บาสเกตบอล และวอลเลย์บอล']
+ athletics:['วันเสาร์ที่ 23 มกราคม 2570 พร้อมกีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์','รอบชิงชนะเลิศฟุตซอล บาสเกตบอล และวอลเลย์บอล แข่งก่อนหน้าหนึ่งวัน คือศุกร์ที่ 22 มกราคม 2570']
 };
 function drawPrograms(){
  const box=document.getElementById('sportPrograms'),open=new Set([...box.querySelectorAll('details[open]')].map(el=>el.id));
@@ -854,7 +859,7 @@ function sportStatus(s){
  return `${days} วันแข่งขัน • ${!list.length?'รอประกาศกำหนดการ':!next?'แข่งครบแล้ว':phase(next)==='live'?STATUS.live:(daysUntil(next.e)===0?'วันนี้':'ถัดไป '+thaiDate(next.e.date,{day:'numeric',month:'short'}))}`;
 }
 function drawSports(){paint('sportsHome',sports.map(s=>`<button class="sportcard" type="button" data-sport="${escapeHTML(s.id)}"><img src="assets/mascot-${escapeHTML(s.id)}.svg" alt="" width="44" height="44"><span><strong>${escapeHTML(s.name)}</strong><small>${sportStatus(s)}</small></span></button>`).join(''));document.getElementById('sportsHome').onclick=e=>{let b=e.target.closest('[data-sport]');if(b){currentResultSport=b.dataset.sport;bracketSport=b.dataset.sport;bracketCategory='';document.getElementById('resultsFilter').value=b.dataset.sport;setRoute('results')}};const opts=sports.map(s=>`<option value="${escapeHTML(s.id)}">${escapeHTML(s.name)}</option>`).join('');['calendarFilter','resultsFilter'].forEach(id=>{const el=document.getElementById(id),value=el.value;el.innerHTML='<option value="all">ทุกประเภทกีฬา</option>'+opts;el.value=[...el.options].some(o=>o.value===value)?value:'all'});const eventSelect=document.getElementById('scoreEvent'),oldEvent=eventSelect.value;eventSelect.innerHTML=events.map(e=>`<option value="${escapeHTML(e.key)}">${thaiDate(e.date,{day:'numeric',month:'short'})} — ${escapeHTML(e.label||e.name)}</option>`).join('');if([...eventSelect.options].some(o=>o.value===oldEvent))eventSelect.value=oldEvent;if(!document.getElementById('scoreTeamA').value&&!document.getElementById('scoreTeamB').value)fillScoreTeams()}
-function drawCalendar(){const visible=new Set(matches.filter(inSchedule).map(m=>m.e));document.getElementById('calendarTitle').textContent=`${THMONTH[currentMonth]} ${currentYear+543}`;const first=(new Date(currentYear,currentMonth-1,1)).getDay(),total=new Date(currentYear,currentMonth,0).getDate();let output=['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>`<div class="cal-week" role="columnheader">${n}</div>`).join('');for(let i=0;i<first;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';for(let day=1;day<=total;day++){const dow=new Date(currentYear,currentMonth-1,day).getDay(),season=currentYear===2027&&currentMonth===1,feature=season&&day===23,note=season?{14:'กวป.',23:'🏆 ชิงชนะเลิศประเภททีม'}[day]:'',evs=competitionDays(events.filter(e=>e.year===currentYear&&e.month===currentMonth&&e.day===day&&visible.has(e)));output+=`<div class="calcell ${dow===0?'sun':''} ${feature?'feature':''}" role="gridcell" aria-label="${fmt(currentMonth,day)}"><strong class="calnum">${day}</strong>${note?`<span class="cal-note">${note}</span>`:''}${evs.map(({first:e})=>`<button type="button" class="cal-event" data-day="${dayKey(e)}" style="--event-bg:${e.color}"><strong>${escapeHTML(e.icon)}</strong>${escapeHTML(e.short)}</button>`).join('')}</div>`}const count=Math.ceil((first+total)/7)*7;for(let i=first+total;i<count;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';paint('calendarGrid',output)}
+function drawCalendar(){const visible=new Set(matches.filter(inSchedule).map(m=>m.e));document.getElementById('calendarTitle').textContent=`${THMONTH[currentMonth]} ${currentYear+543}`;const first=(new Date(currentYear,currentMonth-1,1)).getDay(),total=new Date(currentYear,currentMonth,0).getDate();let output=['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>`<div class="cal-week" role="columnheader">${n}</div>`).join('');for(let i=0;i<first;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';for(let day=1;day<=total;day++){const dow=new Date(currentYear,currentMonth-1,day).getDay(),season=currentYear===2027&&currentMonth===1,feature=season&&day===22,note=season?{14:'กวป.',22:'🏆 ชิงชนะเลิศประเภททีม'}[day]:'',evs=competitionDays(events.filter(e=>e.year===currentYear&&e.month===currentMonth&&e.day===day&&visible.has(e)));output+=`<div class="calcell ${dow===0?'sun':''} ${feature?'feature':''}" role="gridcell" aria-label="${fmt(currentMonth,day)}"><strong class="calnum">${day}</strong>${note?`<span class="cal-note">${note}</span>`:''}${evs.map(({first:e})=>`<button type="button" class="cal-event" data-day="${dayKey(e)}" style="--event-bg:${e.color}"><strong>${escapeHTML(e.icon)}</strong>${escapeHTML(e.short)}</button>`).join('')}</div>`}const count=Math.ceil((first+total)/7)*7;for(let i=first+total;i<count;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';paint('calendarGrid',output)}
 function scoreStatus(e){return getStore(LS.scores).find(s=>s.eventKey===e.key)}
 // Labels read "<category> คู่ที่ <no> (<round>): <A> พบ <B>"; managers may edit them, so anything else is only listed.
 const GROUP_ROUND=/^รอบแรก สาย (.+)$/,WAITING=/^(ผู้(ชนะ|แพ้)คู่ที่ \d+|ที่ \d+ สาย .+|ทีม [A-Z])$/;
@@ -936,6 +941,7 @@ function drawBracket(){
   body+=`<h2>${groups.size?'รอบแพ้คัดออก':'สายการแข่งขัน'}</h2><p class="bracket-note scroll-hint">เลื่อนไปทางขวาเพื่อดูรอบถัดไป →</p><div class="bracket" tabindex="0" role="region" aria-label="ผังสายการแข่งขัน ${escapeHTML(bracketCategory)}">${[...rounds].map(([name,list])=>`<section class="round"><h3>${escapeHTML(name)}</h3><div class="slots">${list.map(m=>`<div class="slot">${matchCard(m)}</div>`).join('')}</div></section>`).join('')}${final?`<section class="round champion"><h3>ชนะเลิศ</h3><div class="slots"><div class="slot"><div class="trophy"><span aria-hidden="true">🏆</span>${champion?sideMarkup(champion):'รอผลการแข่งขัน'}</div></div></div></section>`:''}</div>`;
  }
  if(third.length)body+=`<h2>ชิงอันดับ 3</h2><div class="third">${third.map(matchCard).join('')}</div>`;
+ else if(SHARED_THIRD.has(bracketSport)&&rounds.size)body+='<h2>อันดับ 3 ร่วม</h2><p class="bracket-note">ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศทั้งสองทีมครองอันดับ 3 ร่วมกัน</p>';
  // The page refreshes every minute; rewriting only on change keeps the scroll position and keyboard focus.
  if(picker+types+body===bracketHTML)return;
  bracketHTML=picker+types+body;
@@ -1093,6 +1099,7 @@ function teamProgress(team){
    else if(last.winner===undefined)title='รอผู้จัดยืนยันผล'+round;
    else if(round==='ชิงชนะเลิศ')title=won?'🏆 ชนะเลิศ':'รองชนะเลิศ';
    else if(round==='ชิงอันดับ 3')title=won?'อันดับ 3':'อันดับ 4';
+   else if(!won&&round==='รอบรองชนะเลิศ'&&SHARED_THIRD.has(e.id))title='อันดับ 3 ร่วม';
    else title=won?`ชนะ${round} รอคู่ถัดไป`:'จบที่'+round;
    if(!last.done)date=day(last.e);
   }else{
@@ -1172,7 +1179,11 @@ function newsletter(id,key=''){
  const venues=new Set(next.map(m=>m.e.venue||''));
  const honours=[...new Set(played.map(m=>m.category))].flatMap(category=>{
   const won=round=>played.find(m=>m.category===category&&m.round===round&&m.winner!==undefined),final=won('ชิงชนะเลิศ'),third=won('ชิงอันดับ 3');
-  return final?[{category,champion:final.teams[final.winner],runnerUp:final.teams[1-final.winner],third:third?third.teams[third.winner]:''}]:[];
+  if(!final)return [];
+  const honour={category,champion:final.teams[final.winner],runnerUp:final.teams[1-final.winner],third:third?third.teams[third.winner]:''};
+  if(!SHARED_THIRD.has(id))return [honour];
+  const losers=played.filter(m=>m.category===category&&m.round==='รอบรองชนะเลิศ'&&m.winner!==undefined).sort((a,b)=>a.no-b.no).map(m=>m.teams[1-m.winner]);
+  return [{...honour,third:losers.join(' และ '),shared:true}];
  });
  const choices=(title,list)=>[...new Set(list.map(m=>dayKey(m.e)))].map(day=>{const items=list.filter(m=>dayKey(m.e)===day);return {title:`${title} ${thaiDate(items[0].e.date,{day:'numeric',month:'short'})}`,items:items.map(m=>({key:m.e.key,label:m.teams?`${(m.category||sport.name).replace(sport.name,'').trim()||sport.name} • ${m.teams.join(' พบ ')}`:m.e.label||sport.name}))}});
  return {sport:{id,name:sport.name,color:sport.color},kind:isResult?'result':'preview',lead:lead?letterMatch(lead):null,headline:letterHeadline(sport,lead,played.length),

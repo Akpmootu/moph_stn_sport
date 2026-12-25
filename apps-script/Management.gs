@@ -27,22 +27,36 @@ function publicEvents_(){
  if(sheet&&sheet.getLastRow()>1)return rows_('Events');
  return SEED_EVENTS;
 }
-// วันแข่งที่ขึ้นเว็บก่อนผู้จัดแก้ปฏิทินเมื่อ 24 ธ.ค. 2569 รูปแบบ {วันใหม่:วันเดิม} วันที่ไม่ได้ระบุคือไม่เปลี่ยน
-const FORMER_DAYS={futsal:{8:11,11:18,18:25,23:30},basketball:{15:19,19:26,23:30},volleyball:{22:27,23:30},petanque:{7:28},athletics:{23:30}};
-const FORMER_NEWS={
- n1:'แข่งขันระหว่างวันที่ 4–30 มกราคม 2570\nฟุตซอล 4, 11, 18, 25 ม.ค. • บาสเกตบอล 5, 12, 19, 26 ม.ค. • วอลเลย์บอล 6, 13, 20, 27 ม.ค. เริ่ม 13.00 น. เป็นต้นไป\nROV 7 ม.ค. • แบดมินตัน 21 ม.ค. • เปตอง 28 ม.ค. เริ่ม 10.00 น. เป็นต้นไป\nเวลาอาจเปลี่ยนแปลง จะแจ้งให้ทราบอีกครั้ง',
- n3:'วันเสาร์ที่ 30 มกราคม 2570 ชิงชนะเลิศกีฬาประเภททีม พร้อมกรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์ เวลาและสถานที่จะประกาศอีกครั้ง'
+// วันแข่งที่ขึ้นเว็บก่อนผู้จัดส่งไฟล์ชุด 25 ธ.ค. 2569 รูปแบบ {วันใหม่:วันเดิม} วันที่ไม่ได้ระบุคือไม่เปลี่ยน
+const FORMER_DAYS={futsal:{22:23},basketball:{22:23},volleyball:{7:13,13:20,20:22,22:23},petanque:{21:7}};
+// วอลเลย์บอลเลิกชิงอันดับ 3 เลขคู่ 29–30 จึงเปลี่ยนเป็นรอบชิงชนะเลิศ และไม่มีคู่ 31–32 รูปแบบ {eventKey:[เวลาเดิม,ชื่อเดิม]}
+const FORMER_VOLLEYBALL={
+ 'volleyball-2570-29':['2027-01-22T15:00:00+07:00','วอลเลย์บอลหญิง คู่ที่ 29 (ชิงอันดับ 3): ผู้แพ้คู่ที่ 25 พบ ผู้แพ้คู่ที่ 26'],
+ 'volleyball-2570-30':['2027-01-23T00:00:00+07:00','วอลเลย์บอลหญิง คู่ที่ 30 (ชิงชนะเลิศ): ผู้ชนะคู่ที่ 25 พบ ผู้ชนะคู่ที่ 26'],
+ 'volleyball-2570-31':['2027-01-22T16:00:00+07:00','วอลเลย์บอลชาย คู่ที่ 31 (ชิงอันดับ 3): ผู้แพ้คู่ที่ 27 พบ ผู้แพ้คู่ที่ 28'],
+ 'volleyball-2570-32':['2027-01-23T00:00:00+07:00','วอลเลย์บอลชาย คู่ที่ 32 (ชิงชนะเลิศ): ผู้ชนะคู่ที่ 27 พบ ผู้ชนะคู่ที่ 28']
 };
-// Rows to move to the revised calendar: only matches still on the day first published.
+const FORMER_NEWS={
+ n1:'แข่งขันระหว่างวันที่ 4–23 มกราคม 2570\nฟุตซอล 4, 8, 11, 18 ม.ค. • บาสเกตบอล 5, 12, 15, 19 ม.ค. • วอลเลย์บอล 6, 13, 20, 22 ม.ค. เริ่ม 13.00 น. เป็นต้นไป\nROV และเปตอง 7 ม.ค. • แบดมินตัน 21 ม.ค. เริ่ม 10.00 น. เป็นต้นไป\nรอบชิงชนะเลิศทุกกีฬาประเภททีม เสาร์ที่ 23 ม.ค.\nเวลาอาจเปลี่ยนแปลง จะแจ้งให้ทราบอีกครั้ง',
+ n2:'ฟุตซอล บาสเกตบอล และวอลเลย์บอล (ชาย/หญิง) ทีมละ 800 บาท แบดมินตัน สีละ 800 บาท E-Sport และเปตอง ไม่มีค่าใช้จ่าย รวมทุกรายการเป็นเงิน 5,600 บาท ชำระภายในวันที่ 4 มกราคม 2570',
+ n3:'วันเสาร์ที่ 23 มกราคม 2570 ชิงชนะเลิศกีฬาประเภททีม พร้อมกรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์ เวลาและสถานที่จะประกาศอีกครั้ง'
+};
+// Rows as they should stand on the revised calendar: only matches still on the day first published move.
 // Sports.dates changes in the same run, so a later run leaves days managers picked since then alone.
-function revisedDays_(events){
+function revisedEvents_(events){
  const pad=n=>String(n).padStart(2,'0'),dates=new Map(rows_('Sports').map(s=>[s.id,s.dates]));
  const pending=new Set(SEED_SPORTS.filter(s=>FORMER_DAYS[s.id]&&dates.get(s.id)===JSON.stringify(s.dates.map(([m,d])=>[m,FORMER_DAYS[s.id][d]||d]))).map(s=>s.id));
  const seeds=new Map(SEED_EVENTS.map(e=>[e.eventKey,e]));
- return events.map(e=>{
-  const seed=pending.has(e.sport)&&seeds.get(e.eventKey);if(!seed)return e;
+ const finals=pending.has('volleyball')?FORMER_VOLLEYBALL:{};
+ // These four numbers now mean other matches, so a row someone has used must be settled by a person first.
+ const used=events.some(e=>finals[e.eventKey]&&(Date.parse(e.startsAt)!==Date.parse(finals[e.eventKey][0])||e.label!==finals[e.eventKey][1]))||rows_('Scores').some(s=>finals[s.eventKey]);
+ if(used)throw new Error('วอลเลย์บอลคู่ที่ 29–32 มีการแก้ไขหรือมีผลคะแนนแล้ว กรุณาตรวจชีตก่อน ยังไม่มีการเปลี่ยนข้อมูล');
+ return events.flatMap(e=>{
+  const seed=pending.has(e.sport)&&seeds.get(e.eventKey);
+  if(finals[e.eventKey])return seed?[{...e,startsAt:seed.startsAt,label:seed.label}]:[];
+  if(!seed)return [e];
   const day=Number(seed.startsAt.slice(8,10)),former=FORMER_DAYS[e.sport][day];
-  return former&&Date.parse(e.startsAt)===Date.parse(seed.startsAt.replace('-'+pad(day)+'T','-'+pad(former)+'T'))?{...e,startsAt:seed.startsAt}:e;
+  return [former&&Date.parse(e.startsAt)===Date.parse(seed.startsAt.replace('-'+pad(day)+'T','-'+pad(former)+'T'))?{...e,startsAt:seed.startsAt}:e];
  });
 }
 // Owner runs this once per calendar change from the Apps Script editor: setup never touches rows that already exist.
@@ -52,8 +66,8 @@ function updateSchedule2570(){
  return locked_(()=>{
   const old=/^(esport|petanque|badminton|volleyball|basketball|futsal|athletics)-1[12]-\d{1,2}$/;
   if(rows_('Scores').some(s=>old.test(s.eventKey)))throw new Error('มีผลคะแนนผูกกับโปรแกรมเดิม กรุณาตรวจชีต Scores ก่อน ยังไม่มีการเปลี่ยนข้อมูล');
-  const current=rows_('Events'),before=current.filter(e=>!old.test(e.eventKey)),kept=revisedDays_(before),keys=new Set(kept.map(e=>e.eventKey));
-  const added=SEED_EVENTS.filter(e=>!keys.has(e.eventKey)),removed=current.length-kept.length,moved=kept.filter((e,i)=>e!==before[i]).length;
+  const current=rows_('Events'),kept=revisedEvents_(current.filter(e=>!old.test(e.eventKey))),keys=new Set(kept.map(e=>e.eventKey));
+  const added=SEED_EVENTS.filter(e=>!keys.has(e.eventKey)),removed=current.length-kept.length,moved=kept.filter(e=>!current.includes(e)).length;
   if(added.length||removed||moved){
    const sheet=db_().getSheetByName('Events'),width=TABLES.Events.length;
    const values=kept.concat(added).map(e=>cells_('Events',e));
@@ -163,16 +177,13 @@ function checkCapacity_(records,team){
  if(count>=sport.quota)competitionError_('QUOTA_FULL');
  return sport;
 }
-// Private read-only assessment. Derive it from a locked snapshot rather than
-// maintaining a second balance that could drift on cancellation or retry.
-// This is neither a payment record nor a refund instruction.
-function badmintonEstimate_(facultyColor){
+// Private read-only assessment: one rate per sport a unit has entered, however many teams it sends.
+// Derive it from a locked snapshot rather than maintaining a second balance that could drift on
+// cancellation or retry. This is neither a payment record nor a refund instruction.
+function feeEstimate_(facultyColor){
  if(!TEAM_COLORS.some(t=>t.id===facultyColor))competitionError_('INVALID_INPUT');
- return locked_(()=>{
-  const active=competitionRows_('TeamRegistrations').some(r=>
-   r.facultyColor===facultyColor && isBadminton_(r.sportId) && ['pending','approved'].includes(r.status));
-  return active ? BADMINTON_RATE_2570 : 0;
- });
+ return locked_(()=>new Set(competitionRows_('TeamRegistrations').filter(r=>
+   r.facultyColor===facultyColor&&['pending','approved'].includes(r.status)).map(r=>unitFeeSport_(r.sportId)).filter(Boolean)).size*UNIT_RATE_2570);
 }
 function registerTeam_(data,actor){
  const {requestId,facultyColor,sportId}=data;
@@ -206,8 +217,8 @@ function registerTeam_(data,actor){
  const sport=checkCapacity_(records,fields);
  if(data.players.length<sport.minPlayers||data.players.length>sport.maxPlayers)invalid();
  const id=Utilities.getUuid(),created=new Date().toISOString(),status='pending';
- // Blank means not assessed per team. Never sum badminton rows as invoices.
- const fee=isBadminton_(sportId)?'':sport.fee;
+ // Blank means not assessed per team. Never sum these rows as invoices.
+ const fee=unitFeeSport_(sportId)?'':sport.fee;
  append_('TeamRegistrations',{...fields,id,actor,requestId,consent:true,fee,status,created,updated:created});
  return {id,status};
 }

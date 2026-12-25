@@ -73,6 +73,12 @@ test('a final leads its day, and a finished sport ends with its winners instead 
   assert.equal(l.results[0].round,'รอบรองชนะเลิศ');
 });
 
+test('volleyball winners include both losing semi-finalists as joint third',async()=>{
+  const setup=h=>{score(h,'volleyball-2570-27','คปสอ.ละงู','รพ.สตูล',2,1);score(h,'volleyball-2570-28','คปสอ.มะนัง','คปสอ.ท่าแพ',2,0);score(h,'volleyball-2570-30','คปสอ.ละงู','คปสอ.มะนัง',2,0)};
+  const l=await letter('volleyball',setup,'2027-01-23T01:00:00Z');
+  assert.deepEqual(l.honours,[{category:'วอลเลย์บอลชาย',champion:'คปสอ.ละงู',runnerUp:'คปสอ.มะนัง',third:'รพ.สตูล และ คปสอ.ท่าแพ',shared:true}]);
+});
+
 test('any played or coming match can be put in the lead',async()=>{
   const setup=h=>{score(h,'futsal-2570-7','คปสอ.มะนัง','รพ.สตูล',1,3);score(h,'futsal-2570-9','คปสอ.ควนกาหลง','คปสอ.ท่าแพ',1,0)},now='2027-01-08T12:00:00Z';
   const latest=await letter('futsal',setup,now),older=await letter('futsal',setup,now,'futsal-2570-7'),coming=await letter('futsal',setup,now,'futsal-2570-17');
@@ -86,7 +92,7 @@ test('any played or coming match can be put in the lead',async()=>{
 
 test('sports without announced pairs still get a letter, unknown ones none',async()=>{
   const l=await letter('petanque');
-  assert.equal(l.headline,'เปตองเริ่มแข่ง 7 มกราคม');assert.equal(l.lead.teams,null);assert.equal(l.next,null);assert.ok(l.facts.length);
+  assert.equal(l.headline,'เปตองเริ่มแข่ง 21 มกราคม');assert.equal(l.lead.teams,null);assert.equal(l.next,null);assert.ok(l.facts.length);
   assert.equal(await letter('nothing'),null);
   const over=await letter('athletics',undefined,'2027-02-01T01:00:00Z');
   assert.equal(over.lead,null);
