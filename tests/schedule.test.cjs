@@ -31,7 +31,7 @@ test('match counts and start times follow each programme',()=>{
   assert.deepEqual(of(events,'futsal').filter(e=>day(e)===18).map(time),['13:00','13:30','14:00','14:30','15:00','15:30']);
   assert.deepEqual(of(events,'basketball').filter(e=>day(e)===19).map(time),['13:00','13:30','14:00','14:30','15:30','16:00']);
   assert.deepEqual(of(events,'volleyball').filter(e=>day(e)===20).map(time),['13:00','13:30','14:00','14:30']);
-  for(const sport of ['esport','badminton','petanque'])assert.ok(of(events,sport).every(e=>time(e)==='10:00'),sport);
+  for(const [sport,start] of [['esport','10:00'],['badminton','10:00'],['petanque','13:00']])assert.ok(of(events,sport).every(e=>time(e)===start),sport);
 });
 
 test('in the group stage every pair in a group meets exactly once, for women and men',()=>{
@@ -321,9 +321,9 @@ test('pages show the fee contact and no longer mention the old dates',()=>{
   assert.doesNotMatch(html,/ธ\.ค\.|26 ธันวาคม|พฤศจิกายน–ธันวาคม|30 ม\.ค\.|30 มกราคม|4–30/);
 });
 
-test('entry fees are 1,000 baht per unit for each of four sports on both pages',()=>{
+test('operating fees are 1,000 baht per unit for each of four sports on both pages',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../apps-script/Index.html'),'utf8');
-  assert.doesNotMatch(html,/ค่าดำเนินการ|800 บาท|5,600/);
+  assert.doesNotMatch(html,/ค่าสมัคร|800 บาท|5,600/);
   for(const list of ['home-fee-list','tr-fee-list']){
     const text=strip(html.split(`<ul class="${list}"`)[1].split('</ul>')[0]);
     for(const sport of ['ฟุตซอล','บาสเกตบอล','วอลเลย์บอล'])assert.match(text,new RegExp(`${sport} \\(ชาย/หญิง\\) คปสอ\\.ละ 1,000 บาท`));
@@ -333,8 +333,24 @@ test('entry fees are 1,000 baht per unit for each of four sports on both pages',
   }
   // ประกอบด้วยอะไรบ้าง ตามที่ผู้จัดแจ้ง
   assert.equal((html.match(/ค่ากรรมการ ค่าน้ำ\/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ/g)||[]).length,2);
-  // ภาพประกาศเดิมมีราคาเก่า จึงเหลือเฉพาะ QR Code
+  // ภาพประกาศฉบับเก่ามีราคาเดิม จึงห้ามกลับมา
   assert.doesNotMatch(html,/fee-2570/);
-  const image=html.match(/src="(assets\/line-group\.webp)"/);
-  assert.ok(image&&fs.existsSync(path.join(__dirname,'..',image[1])));
+  assert.match(strip(fs.readFileSync(path.join(__dirname,'../apps-script/Seed.gs'),'utf8').match(/"id":"n2"[^}]*/)[0]),/"title":"ค่าดำเนินการ/);
+});
+
+test('the home page states the fees in the open, before anything else to do',()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../apps-script/Index.html'),'utf8');
+  const home=html.split('id="view-home"')[1].split('id="view-schedule"')[0],fees=home.split('id="home-fee-section"')[1].split('</section>')[0];
+  assert.ok(home.indexOf('id="home-fee-section"')<home.indexOf('id="followTeam"'));
+  const open=fees.replace(/<details[\s\S]*?<\/details>/g,'');
+  assert.match(open,/<h2[^>]*>ค่าดำเนินการ/);assert.match(open,/class="home-fee-list"/);assert.match(open,/4 มกราคม 2570/);
+  assert.match(open,/href="tel:0988858630"/);assert.match(open,/line-group\.webp/);
+  assert.match(fees,/fee-poster\.webp/);
+});
+
+test('every picture named in the pages exists',()=>{
+  const root=path.join(__dirname,'..'),html=['Index.html','Features.html'].map(f=>fs.readFileSync(path.join(root,'apps-script',f),'utf8')).join('');
+  const names=new Set([...html.matchAll(/assets\/([\w-]+\.(?:webp|svg))/g)].map(m=>m[1]));
+  for(const id of ['futsal','basketball','volleyball','badminton','esport','petanque','athletics'])names.add(`card-${id}.webp`).add(`scene-${id}.webp`);
+  for(const name of names)assert.ok(fs.existsSync(path.join(root,'assets',name)),name);
 });

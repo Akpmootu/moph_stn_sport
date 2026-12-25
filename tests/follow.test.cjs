@@ -48,7 +48,7 @@ test('every team finds all of its announced matches under any spelling of its un
 
 test('the followed team sees its next opponent, day and time first',async()=>{
   const {nodes}=await follow('orange'),html=nodes.teamBoard.innerHTML,next=strip('<'+html.split('class="next-match')[1].split('</section>')[0]);
-  assert.match(next,/นัดต่อไป.*อีก 11 วัน/);assert.match(next,/พบ คปสอ\./);assert.match(next,/4 มกราคม.*น\./);assert.match(next,/รอประกาศสถานที่/);
+  assert.match(next,/นัดต่อไป.*อีก 11 วัน/);assert.match(next,/พบ คปสอ\./);assert.match(next,/4 มกราคม.*น\./);assert.match(next,/โรงยิม สนามกีฬารัชกิจประการ/);
   assert.equal(nodes.teamPicker.innerHTML,'');
 });
 

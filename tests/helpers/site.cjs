@@ -7,7 +7,7 @@ async function site(h,{now='2026-12-24T03:00:00Z',hash='',vercel=true}={}){
   const nodes={},onDocument={},onWindow={},visits=[],shared=[];
   const node=id=>nodes[id]??={id,innerHTML:'',textContent:'',value:id==='resultSearch'?'':'all',options:[],dataset:{},listeners:{},style:{},hidden:false,
     classList:{toggle(){},add(){},remove(){},contains:()=>false},setAttribute(){},querySelectorAll:()=>[],querySelector:()=>null,
-    addEventListener(type,fn){this.listeners[type]=fn},scrollIntoView(){},focus(){}};
+    addEventListener(type,fn){this.listeners[type]=fn},scrollIntoView(){},focus(){},showModal(){this.open=true},close(){this.open=false}};
   const google={script:{get run(){let ok,no;const r=new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>(ok=f,r):k==='withFailureHandler'?f=>(no=f,r):(...a)=>{try{ok(plain(h.api[k](...a)))}catch(e){no(e)}}});return r}}};
   const window={google,SATUN_VERCEL:vercel,addEventListener(type,fn){onWindow[type]=fn},dispatchEvent(){},scrollTo(){}};
   const document={getElementById:node,querySelectorAll:()=>[],querySelector:()=>null,addEventListener(type,fn){(onDocument[type]??=[]).push(fn)}};
