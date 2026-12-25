@@ -30,7 +30,7 @@ test('on a match day today comes first, live matches above the rest',async()=>{
 test('a long match day is cut short with a link to the full day',async()=>{
   const {nodes}=await site(fresh(),{now:'2027-01-21T01:00:00Z'});
   assert.equal(rows(nodes.dayList.innerHTML).length,8);
-  assert.match(strip(nodes.dayMore.innerHTML),/21 คู่/);
+  assert.match(strip(nodes.dayMore.innerHTML),/22 รายการ/);
 });
 
 test('matches that only share a session start are not reported as overdue that day',async()=>{
@@ -79,6 +79,12 @@ test('progress names the champion and the runner-up',async()=>{
   assert.match(await state('sky'),/🏆 ชนะเลิศ/);assert.match(await state('yellow'),/รองชนะเลิศ/);
 });
 
+test('losing a volleyball semi-final earns a shared third place',async()=>{
+  const {nodes}=await follow('orange',h=>{score(h,'volleyball-2570-27','คปสอ.ละงู','รพ.สตูล',0,2);score(h,'futsal-2570-26','คปสอ.ละงู','รพ.สตูล',0,2)});
+  const list=nodes.teamBoard.innerHTML.split('class="progress-row').slice(1).map(p=>strip('<'+p)),of=name=>list.find(x=>x.includes(name));
+  assert.match(of('วอลเลย์บอลชาย'),/อันดับ 3 ร่วม/);assert.match(of('ฟุตซอลชาย'),/ได้ชิงอันดับ 3/);
+});
+
 test('finishing the group stage does not claim a team has qualified',async()=>{
   const {nodes}=await follow('purple',h=>{
     for(const e of plain(h.api.getPublicData()).events.filter(e=>/^ฟุตซอลชาย.*รอบแรก สาย A/.test(e.label))){const [a,b]=e.label.split(': ')[1].split(' พบ ');score(h,e.eventKey,a,b,a==='รพ.สตูล'?3:0,b==='รพ.สตูล'?3:0)}
@@ -120,8 +126,8 @@ test('the schedule opens on the next match day and offers every match day',async
 
 test('the schedule can be narrowed to a day, a sport and a team',async()=>{
   const {nodes,click}=await site(fresh());
-  click({day:'2027-1-21'});assert.equal(rows(nodes.agenda.innerHTML).length,21);
-  click({day:'all'});assert.equal(rows(nodes.agenda.innerHTML).length,126);
+  click({day:'2027-1-21'});assert.equal(rows(nodes.agenda.innerHTML).length,22);
+  click({day:'all'});assert.equal(rows(nodes.agenda.innerHTML).length,124);
   nodes.calendarTeam.listeners.change({target:{value:'orange'}});assert.equal(rows(nodes.agenda.innerHTML).length,21);
   assert.match(strip(nodes.agendaNote.innerHTML),/อีสปอร์ต.*ยังไม่ประกาศคู่/);
   nodes.calendarFilter.listeners.change({target:{value:'basketball'}});
@@ -135,7 +141,7 @@ test('the schedule starts with the followed team and says so in the filter',asyn
 
 test('choosing a calendar entry opens that day',async()=>{
   const {nodes,click}=await site(fresh());
-  click({day:'2027-1-7'});assert.equal(rows(nodes.agenda.innerHTML).length,8);
+  click({day:'2027-1-7'});assert.equal(rows(nodes.agenda.innerHTML).length,15);
   assert.match(nodes.calendarGrid.innerHTML,/data-day="2027-1-7"/);
 });
 
@@ -158,7 +164,7 @@ test('results list finished matches, newest first, and explain an empty list',as
   assert.match(strip((await site(fresh())).nodes.resultList.innerHTML),/ยังไม่มีผล/);
   const {nodes}=await site(fresh(h=>{score(h,'futsal-2570-7','คปสอ.มะนัง','รพ.สตูล',1,3);score(h,'badminton-2570-md2','ควนกาหลง','ทุ่งหว้า',0,2)}));
   const list=rows(nodes.resultList.innerHTML);
-  assert.equal(list.length,2);assert.match(list[0],/ชายคู่/);assert.match(nodes.resultCount.textContent,/2 จาก 126/);
+  assert.equal(list.length,2);assert.match(list[0],/ชายคู่/);assert.match(nodes.resultCount.textContent,/2 จาก 124/);
   assert.equal(rows(nodes.latestResults.innerHTML).length,2);
 });
 
