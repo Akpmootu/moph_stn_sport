@@ -217,26 +217,6 @@ test('[QA-TC-13] getMyRegistrations ไม่เปิดเผยเลขบ�
 });
 
 // =========================================================
-// กลุ่มที่ 4 — getRegisteredTeams (สาธารณะ เฉพาะข้อมูลสาธารณะ)
-// =========================================================
-
-test('[QA-TC-14] getRegisteredTeams คืนเฉพาะ ชื่อทีม คณะสี กีฬา สถานะ — ไม่มีรายชื่อนักกีฬา', () => {
-  const mockPublicList = [
-    { teamName: 'ทีมส้ม 1', facultyColor: 'orange', sportId: 'futsal-m', status: 'confirmed' },
-    { teamName: 'ทีมแดง 1', facultyColor: 'red',    sportId: 'basketball-m', status: 'pending' },
-  ];
-  for (const t of mockPublicList) {
-    assert.ok(t.teamName,     'ต้องมีชื่อทีม');
-    assert.ok(t.facultyColor, 'ต้องมีสีคณะ');
-    assert.ok(t.sportId,      'ต้องมีกีฬา');
-    assert.ok(t.status,       'ต้องมีสถานะ');
-    assert.ok(!('players' in t),  'ห้ามมีรายชื่อนักกีฬา');
-    assert.ok(!('actor' in t),    'ห้ามเปิดเผย LINE actor');
-    assert.ok(!('idLast4' in t),  'ห้ามเปิดเผยเลขบัตร');
-  }
-});
-
-// =========================================================
 // กลุ่มที่ 5 — Concurrent Registration (ป้องกันซ้ำ)
 // ใช้ harness() จาก helpers/google.cjs — จำลอง Apps Script environment จริง
 // รอ @stn-data implement registerTeam ใน Code.gs ก่อน activate assert ล่าง
@@ -461,6 +441,7 @@ test('[QA-TC-22] [Regression] getPublicData ยังคืน sports, articles,
 // กลุ่มที่ 8 — Run the registration script unchanged against a small DOM and mock fetch.
 // =========================================================
 async function registrationUI(...responses) {
+  const site = { lists: [], agree: true, asked: [], toasts: [], ...(typeof responses[0] === 'object' ? responses.shift() : {}) };
   const vm = require('node:vm');
   const source = name => require('node:fs').readFileSync(
     require('node:path').join(__dirname, '../apps-script', name), 'utf8');
@@ -487,7 +468,8 @@ async function registrationUI(...responses) {
   const document = {
     addEventListener(type, fn) { if (type === 'DOMContentLoaded') ready = fn; },
     getElementById: id => dom[id],
-    createElement: () => ({ fields: {}, querySelector(key) { return this.fields[key] ??= { value: '' }; } }),
+    createElement: () => ({ fields: {}, querySelector(key) { return this.fields[key] ??= { value: '' }; },
+      remove() { dom.trPlayerRows.children.splice(dom.trPlayerRows.children.indexOf(this), 1); } }),
     querySelectorAll(selector) {
       if (selector === '#trPlayerRows .tr-player-row') return dom.trPlayerRows.children;
       if (selector.startsWith('#trRegPane input')) return [dom.trBtnSubmit, dom.trConsent, dom.trPhone];
@@ -497,8 +479,9 @@ async function registrationUI(...responses) {
   const requests = [];
   const window = {
     SATUN_VERCEL: true, addEventListener() {},
-    Satun: { escapeHTML: String, rpc: async () => ({ sports: [
-      { sportId: 'demo', sportName: 'ทดสอบ', type: 'เดี่ยว', open: true, minPlayers: 1, maxPlayers: 2, quota: 1 },
+    Satun: { escapeHTML: String, toast: text => site.toasts.push(text), confirm: async question => { site.asked.push(question); return site.agree; },
+      rpc: async method => method === 'getRegisteredTeams' ? { teams: structuredClone(site.lists) } : ({ sports: [
+      { sportId: 'demo', sportName: 'ทดสอบ', type: 'เดี่ยว', open: true, minPlayers: 1, maxPlayers: site.max || 2, quota: 1, askAge: !!site.askAge },
     ] }) },
   };
   async function fetch(url, options) {
@@ -506,21 +489,30 @@ async function registrationUI(...responses) {
     assert.equal(url, '/api/google');
     const status = responses.shift();
     if (status === 'offline') throw new Error('offline');
+    if (typeof status === 'string') return Response.json({ ok: false, code: status }, { status: 409 });
     return Response.json(status === 200
-      ? { ok: true, data: { id: 'receipt-demo', status: 'pending' } }
+      ? { ok: true, data: { id: 'receipt-demo', status: 'approved', updated: 'v' + (requests.length + 1) } }
       : { ok: false, code: status === 409 ? 'QUOTA_FULL' : 'SERVICE_BUSY' }, { status });
   }
   vm.runInNewContext(script, { window, document, crypto, fetch }, { filename: 'Features.html' });
   ready();
   window._satunPublicData = { teams: [{ id: 'orange', name: 'ส้ม', color: '#ff8800' }] };
   await window.trLoadConfig();
+  await window.trLoadTeams();
   dom.trTeamGrid.click({ trTeam: 'orange' });
   dom.trSportGrid.click({ trSport: 'demo' });
-  dom.trPlayerRows.children[0].querySelector('.tr-player-name').value = 'ผู้เล่นสมมติ';
-  dom.trTeamName.input('ทีมทดสอบ');
-  dom.trPhone.input('0800000000');
-  dom.trConsent.checked = true;
-  return { dom, window, requests, submit: () => dom.trBtnSubmit.click() };
+  const field = i => dom.trPlayerRows.children.at(i).querySelector('.tr-player-name');
+  const names = () => dom.trPlayerRows.children.map((_, i) => field(i).value).filter(Boolean);
+  const age = i => dom.trPlayerRows.children.at(i).querySelector('.tr-player-age');
+  const type = name => { field(-1).value = name; dom.trPlayerRows.listeners.input(); };
+  const remove = i => { const row = dom.trPlayerRows.children[i]; return dom.trPlayerRows.listeners.click({ target: { closest: () => ({ closest: () => row }) } }); };
+  if (!site.lists.length) {
+    field(0).value = 'ผู้เล่นสมมติ';
+    dom.trTeamName.input('ทีมทดสอบ');
+    dom.trPhone.input('0800000000');
+    dom.trConsent.checked = true;
+  }
+  return { site, dom, window, requests, names, age, type, remove, submit: () => dom.trBtnSubmit.click() };
 }
 
 test('[QA-TC-23a] offline → แก้เบอร์ห้ามส่งข้อมูลเก่า → เปลี่ยนกลับแล้วยืนยันด้วย ID เดิม', async () => {
@@ -657,6 +649,176 @@ test('[QA-TC-24e] กีฬาเต็มแล้วยังเลือก�
   assert.match(dom.trFormError.innerHTML, /ครบจำนวน/);
   assert.doesNotMatch(dom.trFormError.innerHTML, /trRetryBtn/);
   assert.equal(dom.trBtnSubmit.disabled, false);
+});
+
+// ---- รายชื่อที่ส่งไปแล้ว: เห็น ลงต่อ แก้ และลบได้เอง ----
+const LIST = { id: 'list-1', facultyColor: 'orange', sportId: 'demo', teamName: 'ส้มจี๊ด', status: 'approved', updated: 'v0', players: [{ name: 'คนแรก สมมติ' }, { name: 'คนสอง สมมติ' }] };
+const NAMES = LIST.players.map(p => p.name), who = (...names) => names.map(name => ({ name }));
+const plain = value => JSON.parse(JSON.stringify(value));
+const saved = (options = {}) => ({ lists: [LIST], max: 5, ...options });
+
+test('[QA-TC-43] เลือกทีมกับกีฬาที่ลงไว้แล้ว เห็นรายชื่อเดิมและลงชื่อต่อได้ โดยไม่ต้องใส่เบอร์ซ้ำ', async () => {
+  const { dom, requests, names, type, submit } = await registrationUI(saved(), 200);
+  assert.deepEqual(names(), NAMES);
+  assert.equal(dom.trTeamName.value, 'ส้มจี๊ด');
+  type('คนสาม สมมติ');
+  dom.trConsent.checked = true;
+  await submit();
+  assert.equal(requests[0].method, 'updateTeam');
+  assert.deepEqual(requests[0].args, [{ id: 'list-1', updated: 'v0', teamName: 'ส้มจี๊ด', phone: '', players: [...LIST.players, { name: 'คนสาม สมมติ' }], consent: true }]);
+  assert.match(dom.trReceiptPane.innerHTML, /คนสาม สมมติ/);
+});
+
+test('[QA-TC-44] ชื่อที่เพิ่มต้องมีความยินยอม แต่แก้หรือเอาชื่อออกไม่ต้องยืนยันซ้ำ', async () => {
+  const { dom, requests, type, submit } = await registrationUI(saved(), 200);
+  assert.equal(dom.trConsentRow.hidden, true);
+  type('คนสาม สมมติ');
+  assert.equal(dom.trConsentRow.hidden, false);
+  await submit();
+  assert.equal(requests.length, 0);
+  assert.match(dom.trFormError.innerHTML, /ยินยอม/);
+  type('');
+  dom.trTeamName.input('ชื่อทีมใหม่');
+  await submit();
+  assert.equal(requests[0].args[0].teamName, 'ชื่อทีมใหม่');
+});
+
+test('[QA-TC-45] ลบคนที่ลงไว้แล้ว ถามก่อน ไม่ยืนยันก็ไม่ลบ ยืนยันแล้วลบทันทีและชื่อที่พิมพ์ค้างยังอยู่', async () => {
+  const { site, requests, names, type, remove } = await registrationUI(saved({ agree: false }), 200, 200);
+  type('พิมพ์ค้างไว้ สมมติ');
+  await remove(0);
+  assert.equal(site.asked.length, 1);
+  assert.match(site.asked[0].title, /คนแรก สมมติ/);
+  assert.equal(requests.length, 0);
+  site.agree = true;
+  await remove(0);
+  assert.deepEqual(requests[0].args[0].players, who('คนสอง สมมติ'));
+  assert.deepEqual(names(), ['คนสอง สมมติ', 'พิมพ์ค้างไว้ สมมติ']);
+});
+
+test('[QA-TC-46] ลบสองคนติดกันได้ และลบคนสุดท้ายคือลบทั้งรายชื่อ', async () => {
+  const { site, requests, names, remove } = await registrationUI(saved(), 200, 200);
+  await remove(0);
+  await remove(0);
+  assert.equal(requests[0].method, 'updateTeam');
+  assert.deepEqual(requests[1], { method: 'cancelTeam', args: [{ id: 'list-1', updated: 'v2' }] });
+  assert.match(site.asked[1].text, /ทั้งรายการ/);
+  assert.deepEqual(names(), []);
+});
+
+test('[QA-TC-47] ลบรายชื่อทั้งหมด ถามก่อน แล้วเริ่มลงใหม่ได้', async () => {
+  const { site, dom, requests, names, submit, type } = await registrationUI(saved({ agree: false }), 200, 200);
+  await dom.trBtnDelete.click();
+  assert.equal(requests.length, 0);
+  site.agree = true;
+  await dom.trBtnDelete.click();
+  assert.equal(requests[0].method, 'cancelTeam');
+  assert.deepEqual(names(), []);
+  assert.equal(dom.trBtnDelete.hidden, true);
+  type('ทีมใหม่ สมมติ'); dom.trPhone.input('0800000000'); dom.trConsent.checked = true;
+  await submit();
+  assert.equal(requests[1].method, 'registerTeam');
+});
+
+test('[QA-TC-48] แถวว่างลบได้เลยไม่ต้องถาม ส่วนชื่อที่พิมพ์แล้วยังไม่ส่งก็ถามก่อน', async () => {
+  const { site, dom, requests, remove } = await registrationUI(200);
+  dom.trAddPlayer.click();
+  await remove(1);
+  assert.equal(site.asked.length, 0);
+  dom.trAddPlayer.click();
+  await remove(0);
+  assert.equal(site.asked.length, 1);
+  assert.equal(requests.length, 0);
+  assert.equal(dom.trPlayerRows.children.length, 1);
+});
+
+test('[QA-TC-49] มีคนแก้ไปก่อน รวมชื่อของทั้งสองคนให้ แล้วบันทึกต่อได้', async () => {
+  const { site, dom, requests, names, type, submit } = await registrationUI(saved(), 'CHANGED', 200);
+  type('ฉันเพิ่ม สมมติ');
+  dom.trConsent.checked = true;
+  site.lists = [{ ...LIST, updated: 'v9', players: who('คนสอง สมมติ', 'เขาเพิ่ม สมมติ') }];
+  await submit();
+  assert.deepEqual(names(), ['คนสอง สมมติ', 'เขาเพิ่ม สมมติ', 'ฉันเพิ่ม สมมติ']);
+  assert.match(dom.trFormError.innerHTML, /รวมชื่อ/);
+  await submit();
+  assert.equal(requests[1].args[0].updated, 'v9');
+  assert.deepEqual(requests[1].args[0].players, who('คนสอง สมมติ', 'เขาเพิ่ม สมมติ', 'ฉันเพิ่ม สมมติ'));
+});
+
+test('[QA-TC-50] รายชื่อถูกลบไปแล้วระหว่างแก้ ชื่อที่ใส่ไม่หาย และส่งเป็นรายชื่อใหม่ได้', async () => {
+  const { site, dom, requests, names, submit } = await registrationUI(saved(), 'CHANGED', 200);
+  dom.trTeamName.input('แก้ชื่อทีม');
+  site.lists = [];
+  await submit();
+  assert.deepEqual(names(), NAMES);
+  assert.match(dom.trFormError.innerHTML, /ถูกลบ/);
+  dom.trPhone.input('0800000000'); dom.trConsent.checked = true;
+  await submit();
+  assert.equal(requests[1].method, 'registerTeam');
+});
+
+test('[QA-TC-51] ชื่อซ้ำในรายชื่อเดียวกันถูกทักก่อนส่ง', async () => {
+  const { dom, requests, type, submit } = await registrationUI(saved(), 200);
+  type('คนแรก  สมมติ');
+  dom.trConsent.checked = true;
+  await submit();
+  assert.equal(requests.length, 0);
+  assert.match(dom.trFormError.innerHTML, /คนแรก สมมติ.*ซ้ำ/);
+});
+
+test('[QA-TC-52] ทีมเดียวลงได้หลายชุด เพิ่มชุดใหม่โดยไม่ทับชุดเดิม', async () => {
+  const { dom, requests, names, type, submit } = await registrationUI(saved(), 200);
+  assert.match(dom.trLists.innerHTML, /ส้มจี๊ด/);
+  dom.trLists.click({ trList: '' });
+  assert.deepEqual(names(), []);
+  type('ชุดสอง สมมติ'); dom.trPhone.input('0800000000'); dom.trConsent.checked = true;
+  await submit();
+  assert.equal(requests[0].method, 'registerTeam');
+  assert.deepEqual(requests[0].args[0].players.map(p => p.name), ['ชุดสอง สมมติ']);
+});
+
+test('[QA-TC-53] ใส่ชื่อค้างไว้แล้วเปลี่ยนไปกีฬาที่มีรายชื่ออยู่ ชื่อที่ใส่ไปต่อท้ายรายชื่อเดิม', async () => {
+  const { site, dom, window, names } = await registrationUI(saved({ lists: [] }));
+  site.lists = [LIST];
+  await window.trLoadTeams();
+  dom.trSportGrid.click({ trSport: 'demo' });
+  assert.deepEqual(names(), [...NAMES, 'ผู้เล่นสมมติ']);
+});
+
+test('[QA-TC-54] ออกจากรายชื่อที่แก้ค้างไว้ ต้องยืนยันก่อนทิ้ง', async () => {
+  const { site, dom, names, type } = await registrationUI(saved({ agree: false }));
+  type('พิมพ์ค้างไว้ สมมติ');
+  await dom.trLists.click({ trList: '' });
+  assert.equal(site.asked.length, 1);
+  assert.equal(names().length, 3);
+  site.agree = true;
+  await dom.trLists.click({ trList: '' });
+  assert.deepEqual(names(), []);
+});
+
+test('[QA-TC-55] แท็บรายชื่อ: เห็นทุกชื่อ กรองตามทีม กีฬา และค้นชื่อได้ แล้วกดแก้ไขไปต่อที่ฟอร์ม', async () => {
+  const other = { ...LIST, id: 'list-2', facultyColor: 'red', teamName: 'red', players: who('คนแดง สมมติ') };
+  const { dom, window, names } = await registrationUI(saved({ lists: [LIST, other] }));
+  await window.trSwitchTab('list');
+  for (const text of ['คนแรก สมมติ', 'คนแดง สมมติ', 'ส้มจี๊ด']) assert.ok(dom.trTeamsList.innerHTML.includes(text), text);
+  assert.match(dom.trRosterCount.textContent, /2 รายการ.*3 คน/);
+  dom.trFilterTeam.value = 'red'; dom.trFilterTeam.listeners.change();
+  assert.doesNotMatch(dom.trTeamsList.innerHTML, /คนแรก/);
+  dom.trFilterTeam.value = ''; dom.trFilterText.value = 'คนสอง'; dom.trFilterText.listeners.input();
+  assert.match(dom.trTeamsList.innerHTML, /คนสอง/);
+  assert.doesNotMatch(dom.trTeamsList.innerHTML, /คนแดง/);
+  dom.trFilterText.value = 'ไม่มีใครชื่อนี้'; dom.trFilterText.listeners.input();
+  assert.match(dom.trTeamsList.innerHTML, /ไม่พบ/);
+  // ไฟล์ดาวน์โหลดใช้ตัวกรองเดียวกับที่เห็นบนจอ และไม่มีเบอร์โทร
+  dom.trFilterText.value = 'คนแรก'; dom.trFilterText.listeners.input();
+  let file;
+  window.SatunReport = { save: async (...args) => { file = args; return 'ok'; } };
+  await dom['trPane-list'].click({ trSave: 'xlsx' });
+  assert.equal(file[0], 'xlsx');
+  assert.deepEqual(plain(file[1].groups), [{ sport: 'ทดสอบ', type: 'เดี่ยว', team: 'ส้ม', agency: '', color: '#ff8800', name: 'ส้มจี๊ด', players: LIST.players }]);
+  await dom.trTeamsList.click({ trEdit: 'list-2' });
+  assert.deepEqual(names(), ['คนแดง สมมติ']);
+  assert.equal(dom['trPane-form'].hidden, false);
 });
 
 // =========================================================
@@ -953,7 +1115,7 @@ test('[QA-TC-35] getCompetitionConfig response ไม่มี field เกิ�
   const sports = r.body.data.sports;
   assert.ok(Array.isArray(sports) && sports.length > 0);
   assert.equal(sports.length, MOCK_SPORTS_CONFIG.length);
-  const allowed = ['sportId', 'sportName', 'type', 'minPlayers', 'maxPlayers', 'fee', 'quota', 'open'].sort();
+  const allowed = ['sportId', 'sportName', 'type', 'minPlayers', 'maxPlayers', 'fee', 'quota', 'open', 'askAge'].sort();
   for (const sport of sports) {
     assert.ok(!('remaining' in sport), 'ห้ามส่ง remaining ออกสาธารณะ');
     assert.ok(!('teamList' in sport), 'ห้ามส่ง teamList ออกสาธารณะ');
@@ -1162,7 +1324,7 @@ test('[QA-TC-42] ข้อความ error เปลี่ยนภาษา�
       function reg(sportId, uid, color = 'orange') {
         return call('registerTeam', uid, {
           sportId, facultyColor: color,
-          players: [{ name: 'นักกีฬาสมมติ', position: 'สำรอง' }],
+          players: [{ name: 'นักกีฬาสมมติ', position: 'สำรอง', age: 30 }],
           teamName: 'ทีม QA สมมติ', phone: '0812345678',
           consent: true, requestId: `rq-${sportId}-${uid}-${crypto_fee.randomBytes(4).toString('hex')}`,
         });
@@ -1234,3 +1396,84 @@ test('[QA-TC-42] ข้อความ error เปลี่ยนภาษา�
       reg('futsal-m', 'u1');
       assert.deepEqual(fees(), ['']);
     });
+
+test('[QA-TC-56] หน้าเลือกกีฬาบอกว่าทีมนี้ลงไว้แล้วกี่คน ลบแล้วป้ายหายไป', async () => {
+  const other = { ...LIST, id: 'list-2', facultyColor: 'red', players: who('คนแดง สมมติ') };
+  const { dom, window } = await registrationUI(saved({ lists: [LIST, other] }), 200);
+  assert.match(dom.trSportGrid.innerHTML, /ลงแล้ว 2 คน/);
+  window.Satun.confirm = async () => true;
+  await dom.trBtnDelete.click();
+  dom.trBtnBackToSport.click();
+  assert.doesNotMatch(dom.trSportGrid.innerHTML, /ลงแล้ว/);
+});
+
+// ---- อายุ: บังคับเฉพาะฟุตซอลและบาสเกตบอล (หลังบ้านส่ง askAge มาบอก) ----
+const AGED = { ...LIST, players: [{ name: 'คนแรก สมมติ', age: 35 }, { name: 'คนสอง สมมติ', age: 41 }] };
+
+test('[QA-TC-57] กีฬาที่ถามอายุ ไม่ใส่หรือใส่ผิดส่งไม่ได้ บอกชื่อคนที่ขาด และรับเลขไทย', async () => {
+  const { site, dom, requests, age, submit } = await registrationUI({ askAge: true }, 200);
+  for (const wrong of ['', '5', '2530', 'สามสิบ']) {
+    age(0).value = wrong;
+    await submit();
+    assert.match(dom.trFormError.innerHTML, /อายุของ “ผู้เล่นสมมติ”/, wrong);
+  }
+  assert.equal(requests.length, 0);
+  // จอต้องหยุดที่ช่องที่ต้องแก้ ไม่ใช่ที่กล่องข้อความด้านบน และเห็นข้อความตรงนั้นด้วย
+  let shown = 0;
+  age(0).scrollIntoView = () => shown++;
+  await submit();
+  assert.equal(shown, 1);
+  assert.match(site.toasts.at(-1), /อายุของ “ผู้เล่นสมมติ”/);
+  age(0).value = '๓๕';
+  await submit();
+  assert.deepEqual(requests[0].args[0].players, [{ position: '', name: 'ผู้เล่นสมมติ', age: 35 }]);
+  assert.match(dom.trReceiptPane.innerHTML, /ผู้เล่นสมมติ.*35 ปี/);
+});
+
+test('[QA-TC-58] ใส่อายุแต่ลืมชื่อ ต้องทักก่อนส่ง ไม่ทิ้งไปเงียบ ๆ', async () => {
+  const { dom, requests, age, submit } = await registrationUI({ askAge: true }, 200);
+  age(0).value = '35';
+  dom.trAddPlayer.click();
+  age(1).value = '40';
+  await submit();
+  assert.equal(requests.length, 0);
+  assert.match(dom.trFormError.innerHTML, /ยังไม่ได้ใส่ชื่อ/);
+});
+
+test('[QA-TC-59] แก้อายุอย่างเดียวก็บันทึกได้ และรายชื่อเก่าที่ยังไม่มีอายุต้องเติมให้ครบก่อนบันทึก', async () => {
+  const aged = await registrationUI(saved({ askAge: true, lists: [AGED] }), 200);
+  assert.deepEqual([aged.age(0).value, aged.age(1).value], [35, 41]);
+  aged.age(0).value = '36'; aged.dom.trPlayerRows.listeners.input();
+  assert.equal(aged.dom.trUnsaved.hidden, false);
+  aged.dom.trConsent.checked = true;
+  await aged.submit();
+  assert.deepEqual(aged.requests[0].args[0].players, [{ name: 'คนแรก สมมติ', age: 36 }, { name: 'คนสอง สมมติ', age: 41 }]);
+
+  const old = await registrationUI(saved({ askAge: true }), 200, 200);
+  assert.match(old.dom.trPlayersHint.textContent, /ยังไม่มีอายุ 2 คน/);
+  old.type('คนสาม สมมติ');
+  await old.submit();
+  assert.match(old.dom.trFormError.innerHTML, /อายุของ “คนแรก สมมติ”/);
+  await old.remove(0); // เอาคนออกได้แม้คนที่เหลือยังไม่มีอายุ
+  assert.deepEqual(old.requests[0].args[0].players, who('คนสอง สมมติ'));
+});
+
+test('[QA-TC-60] วางรายชื่อพร้อมอายุ แยกอายุไปใส่ช่องให้เอง', async () => {
+  const { dom, names, age } = await registrationUI(saved({ askAge: true, lists: [] }));
+  const target = dom.trPlayerRows.children[0].querySelector('.tr-player-name');
+  target.value = ''; target.closest = () => target;
+  dom.trPlayerRows.listeners.paste({ target, preventDefault() {},
+    clipboardData: { getData: () => '1. สมมติ หนึ่ง 35\r\n๒. สมมติ สอง\tอายุ ๔๑ ปี\nสมมติ สาม' } });
+  assert.deepEqual(names(), ['สมมติ หนึ่ง', 'สมมติ สอง', 'สมมติ สาม']);
+  assert.deepEqual([0, 1, 2].map(i => age(i).value), ['35', '41', '']);
+});
+
+test('[QA-TC-61] แก้ชนกัน อายุที่ฉันแก้ยังอยู่ และอายุที่เขาแก้ก็ไม่ถูกทับ', async () => {
+  const { site, dom, age, names, submit } = await registrationUI(saved({ askAge: true, lists: [AGED] }), 'CHANGED');
+  age(0).value = '36'; dom.trPlayerRows.listeners.input();
+  dom.trConsent.checked = true;
+  site.lists = [{ ...AGED, updated: 'v9', players: [{ name: 'คนแรก สมมติ', age: 35 }, { name: 'คนสอง สมมติ', age: 42 }] }];
+  await submit();
+  assert.deepEqual(names(), NAMES);
+  assert.deepEqual([age(0).value, age(1).value], [36, 42]);
+});

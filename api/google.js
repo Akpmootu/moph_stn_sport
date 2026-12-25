@@ -1,7 +1,8 @@
 const auth=require('../lib/auth.cjs');
 const {competitionCall}=require('../lib/google.cjs');
 const publicCompetition=new Set(['getCompetitionConfig','getRegisteredTeams']);
-const ALLOWED = new Set(['getPublicData', 'registerParticipant', 'registerCoordinator', 'getNewsImage', 'registerTeam', ...publicCompetition]);
+const listChanges=new Set(['registerTeam','updateTeam','cancelTeam']);
+const ALLOWED = new Set(['getPublicData', 'registerParticipant', 'registerCoordinator', 'getNewsImage', ...listChanges, ...publicCompetition]);
 module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
@@ -11,12 +12,12 @@ module.exports = async function handler(req, res) {
   let body;
   try { body=typeof req.body==='string'?JSON.parse(req.body):req.body; }
   catch { return res.status(400).json({ok:false,error:'Invalid JSON'}); }
-  if (!body || !ALLOWED.has(body.method) || !Array.isArray(body.args) || body.args.length>1 || Buffer.byteLength(JSON.stringify(body))>(body.method==='registerTeam'?40000:12000)) {
+  if (!body || !ALLOWED.has(body.method) || !Array.isArray(body.args) || body.args.length>1 || Buffer.byteLength(JSON.stringify(body))>(listChanges.has(body.method)?40000:12000)) {
     return res.status(400).json({ok:false,error:'Invalid public operation'});
   }
   if(publicCompetition.has(body.method)) return competitionCall(res,body);
-  if(body.method==='registerTeam'){
-    // Anyone may send an athlete list. The fixed actor matches no account, so it can never read or approve entries.
+  if(listChanges.has(body.method)){
+    // Anyone may send, correct or remove an athlete list. The fixed actor matches no account, so it can never read or approve entries.
     try{if(!auth.sameOrigin(req)) return res.status(403).json({ok:false,error:'กรุณาส่งข้อมูลจากหน้าเว็บไซต์นี้'})}
     catch{return res.status(503).json({ok:false,error:'ระบบรับรายชื่อยังไม่พร้อม กรุณาติดต่อผู้จัด'})}
     return competitionCall(res,body,'public-form');

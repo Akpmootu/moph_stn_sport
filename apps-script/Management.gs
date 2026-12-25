@@ -117,7 +117,7 @@ function signedRequest_(envelope){
  if(difference)throw new Error('Invalid signature');
  const request=JSON.parse(envelope.payload);
  if(typeof request.actor!=='string'||!request.actor||request.actor.length>100||typeof request.nonce!=='string'||!/^[a-f0-9]{48}$/.test(request.nonce)||!Number.isFinite(request.timestamp)||Math.abs(Date.now()-request.timestamp)>300000||!Array.isArray(request.args)||request.args.length>1)throw new Error('Expired or invalid request');
- if(['registerTeam','getMyRegistrations','getTeamRegistrations','updateRegistrationStatus'].includes(request.method))return signedCompetition_(request);
+ if(['registerTeam','updateTeam','cancelTeam','getMyRegistrations','getTeamRegistrations','updateRegistrationStatus'].includes(request.method))return signedCompetition_(request);
  locked_(()=>consumeNonce_(request));
  lineActor_=request.actor;
  try{
@@ -158,7 +158,7 @@ function signedCompetition_({method,args,actor,nonce}){
   const data=args[0];
   if(!data||typeof data!=='object'||Array.isArray(data))competitionError_('INVALID_INPUT');
   try {
-   return method==='registerTeam' ? registerTeam_(data,actor) : updateRegistrationStatus_(data,actor);
+   return {registerTeam:registerTeam_,updateTeam:updateTeam_,cancelTeam:cancelTeam_,updateRegistrationStatus:updateRegistrationStatus_}[method](data,actor);
   } finally {
    // Commit even if the audit write failed after a successful status change.
    SpreadsheetApp.flush?.();
@@ -185,6 +185,15 @@ function feeEstimate_(facultyColor){
  return locked_(()=>new Set(competitionRows_('TeamRegistrations').filter(r=>
    r.facultyColor===facultyColor&&['pending','approved'].includes(r.status)).map(r=>unitFeeSport_(r.sportId)).filter(Boolean)).size*UNIT_RATE_2570);
 }
+function phone_(value){
+ const phone=text_(value,15);
+ if(!/^[0-9+\- ]{9,15}$/.test(phone)||phone.replace(/\D/g,'').length<9)competitionError_('INVALID_INPUT');
+ return phone;
+}
+function age_(value){
+ if(!Number.isInteger(value)||value<15||value>99)competitionError_('INVALID_INPUT');
+ return value;
+}
 function registerTeam_(data,actor){
  const {requestId,facultyColor,sportId}=data;
  if(typeof requestId!=='string'||!/^[a-zA-Z0-9_-]{10,80}$/.test(requestId))competitionError_('INVALID_INPUT');
@@ -196,10 +205,10 @@ function registerTeam_(data,actor){
  let teamName,phone,players;
  try {
   teamName=text_(data.teamName,120);
-  phone=text_(data.phone,15);
-  if(!/^[0-9+\- ]{9,15}$/.test(phone)||phone.replace(/\D/g,'').length<9)invalid();
+  phone=phone_(data.phone);
   players=JSON.stringify(data.players.map(p=>{
    const player={name:text_(p.name,120),position:text_(p.position,120,false)};
+   if(asksAge_(sportId))player.age=age_(p.age);
    if(p.jerseyNo!==undefined){
     const number=Number.isSafeInteger(p.jerseyNo)?String(p.jerseyNo):p.jerseyNo;
     if(typeof number!=='string'||!/^\d{0,6}$/.test(number))invalid();
@@ -216,11 +225,65 @@ function registerTeam_(data,actor){
  }
  const sport=checkCapacity_(records,fields);
  if(data.players.length<sport.minPlayers||data.players.length>sport.maxPlayers)invalid();
- const id=Utilities.getUuid(),created=new Date().toISOString(),status='pending';
+ const id=Utilities.getUuid(),created=new Date().toISOString(),status='approved'; // Sending a list is enough; nobody has to confirm it.
  // Blank means not assessed per team. Never sum these rows as invoices.
  const fee=unitFeeSport_(sportId)?'':sport.fee;
  append_('TeamRegistrations',{...fields,id,actor,requestId,consent:true,fee,status,created,updated:created});
  return {id,status};
+}
+// Lists have no password, so each change must name the version it was made from and leaves a record of what it replaced.
+function openTeam_({id,updated}){
+ const team=competitionRows_('TeamRegistrations').find(r=>r.id===id);
+ if(!team)competitionError_('INVALID_INPUT');
+ const sport=competitionSports_().find(s=>s.sportId===team.sportId);
+ if(!sport?.open)competitionError_('REGISTRATION_CLOSED');
+ const active=['pending','approved'].includes(team.status);
+ return {team,sport,active,current:active&&team.updated===updated,
+  title:[TEAM_COLORS.find(t=>t.id===team.facultyColor)?.name||team.facultyColor,sport.sportName,sport.type].join(' ')};
+}
+function updateTeam_(data,actor){
+ const {team,sport,active,current,title}=openTeam_(data),was=players_(team.players);
+ let teamName,phone,list;
+ try {
+  teamName=text_(data.teamName,120);
+  phone=data.phone?phone_(data.phone):team.phone;
+  list=data.players.map(({name,age})=>{
+   // The form does not ask for position and shirt number; keep them for everyone who stays.
+   const old=was.find(p=>p.name===text_(name,120)),player={...(old||{name,position:''})};
+   // Lists sent before ages were asked have none: that must not stop anyone from taking a name off.
+   if(asksAge_(team.sportId)&&!(old&&age===undefined))player.age=age_(age);
+   return player;
+  });
+ } catch(e){competitionError_('INVALID_INPUT')}
+ const names=list.map(p=>p.name),players=JSON.stringify(list);
+ if(data.consent!==true||names.length<sport.minPlayers||names.length>sport.maxPlayers||players.length>49000)competitionError_('INVALID_INPUT');
+ // Saving again after a lost reply is not a second change.
+ if(active&&teamName===team.teamName&&phone===team.phone&&players===team.players)return {id:team.id,status:team.status,updated:team.updated};
+ if(!current)competitionError_('CHANGED');
+ const removed=was.map(p=>p.name).filter(name=>!names.includes(name)),added=names.filter(name=>!was.some(p=>p.name===name));
+ const saved=writeTeam_({...team,teamName,phone,players,status:'approved'},'updateTeam',actor,[title,removed.length&&'ลบ '+removed.join(', '),added.length&&'เพิ่ม '+added.join(', '),
+  ...was.filter(p=>p.age&&list.some(q=>q.name===p.name&&q.age!==p.age)).map(p=>p.name+' อายุเดิม '+p.age),
+  teamName!==team.teamName&&'ชื่อทีมเดิม '+team.teamName,phone!==team.phone&&'เบอร์เดิม '+team.phone]);
+ return {id:team.id,status:'approved',updated:saved};
+}
+// The row stays in the sheet, so an organiser can bring back a list that was removed by mistake.
+function cancelTeam_(data,actor){
+ const {team,current,title}=openTeam_(data);
+ if(team.status==='cancelled')return {id:team.id,status:team.status};
+ if(!current)competitionError_('CHANGED');
+ writeTeam_({...team,status:'cancelled'},'cancelTeam',actor,[title,team.teamName]);
+ return {id:team.id,status:'cancelled'};
+}
+function writeTeam_(team,action,actor,details=[]){
+ const updated=new Date().toISOString();
+ // Use physical row numbers: a blank line in Sheets must never shift another team's record.
+ const sheet=db_().getSheetByName('TeamRegistrations');
+ const index=sheet.getDataRange().getValues().findIndex((row,i)=>i>0&&row[0]===team.id);
+ if(index<1)competitionError_('SERVICE_BUSY');
+ const row=cells_('TeamRegistrations',{...team,updated});
+ sheet.getRange(index+1,1,1,row.length).setValues([row]);
+ append_('AuditLog',{id:Utilities.getUuid(),actor,action,target:[team.id,...details.filter(Boolean)].join(' | '),created:updated});
+ return updated;
 }
 function requireCompetitionManager_(actor){
  const user=rows_('Users').find(u=>u.id===actor);
@@ -229,12 +292,8 @@ function requireCompetitionManager_(actor){
 // Contains phone numbers and player names: managers only, never the public list.
 function teamRegistrations_(actor){
  requireCompetitionManager_(actor);
- return {teams:competitionRows_('TeamRegistrations').map(({id,facultyColor,sportId,teamName,phone,players,status,created})=>{
-  let list=[];
-  // A hand-edited cell must not hide every other registration.
-  try{const parsed=JSON.parse(players);if(Array.isArray(parsed))list=parsed}catch(e){}
-  return {id,facultyColor,sportId,teamName,phone,players:list,status,created};
- })};
+ return {teams:competitionRows_('TeamRegistrations').map(({id,facultyColor,sportId,teamName,phone,players,status,created})=>
+  ({id,facultyColor,sportId,teamName,phone,players:players_(players),status,created}))};
 }
 function updateRegistrationStatus_({id,status},actor){
  requireCompetitionManager_(actor);
@@ -244,17 +303,7 @@ function updateRegistrationStatus_({id,status},actor){
  if(!team)competitionError_('INVALID_INPUT');
  if(team.status===status)return {id,status};
  if(['pending','approved'].includes(status))checkCapacity_(records,team);
- const updated=new Date().toISOString();
- // Use physical row numbers: a blank line in Sheets must never shift another team's record.
- const sheet=db_().getSheetByName('TeamRegistrations');
- const index=sheet.getDataRange().getValues().findIndex((row,i)=>i>0&&row[0]===id);
- if(index<1)competitionError_('SERVICE_BUSY');
- const row=TABLES.TeamRegistrations.map(k=>{
-  const value=k==='status'?status:k==='updated'?updated:team[k];
-  return /^[=+@-]/.test(value)?"'"+value:value;
- });
- sheet.getRange(index+1,1,1,row.length).setValues([row]);
- append_('AuditLog',{id:Utilities.getUuid(),actor,action:`updateRegistrationStatus:${team.status}:${status}`,target:id,created:updated});
+ writeTeam_({...team,status},`updateRegistrationStatus:${team.status}:${status}`,actor);
  return {id,status};
 }
 function loginLineUser_(data){

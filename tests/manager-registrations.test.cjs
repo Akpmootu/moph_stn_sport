@@ -10,7 +10,7 @@ const googleHandler=require('../api/google');
 const ORIGIN='https://mophstnsport.vercel.app';
 const SPORT={sportId:'futsal-m',sportName:'ฟุตซอล',type:'ทีมชาย',minPlayers:1,maxPlayers:10,fee:800,quota:1,open:true};
 const TEAM={facultyColor:'orange',sportId:'futsal-m',teamName:'ทีมส้มสมมติ',phone:'0812345678',consent:true,
-  players:[{name:'นักกีฬาสมมติ',position:'กองหน้า',jerseyNo:'9'}],requestId:'manager-req-0001'};
+  players:[{name:'นักกีฬาสมมติ',position:'กองหน้า',jerseyNo:'9',age:35}],requestId:'manager-req-0001'};
 
 function setup(t){
   Object.assign(process.env,{APP_BASE_URL:ORIGIN,LINE_CHANNEL_ID:'123456',LINE_CHANNEL_SECRET:'test-line-secret',
@@ -43,7 +43,7 @@ test('manager and owner list every applicant with the details needed for review'
     const [{created,...team}]=r.body.data.teams;
     assert.ok(!Number.isNaN(Date.parse(created)));
     // เท่ากันทุก field: actor และ requestId ของผู้สมัครต้องไม่หลุดมา
-    assert.deepEqual(team,{id,facultyColor:'orange',sportId:'futsal-m',teamName:'ทีมส้มสมมติ',phone:'0812345678',status:'pending',players:TEAM.players});
+    assert.deepEqual(team,{id,facultyColor:'orange',sportId:'futsal-m',teamName:'ทีมส้มสมมติ',phone:'0812345678',status:'approved',players:TEAM.players});
   }
 });
 
@@ -89,11 +89,11 @@ function openScreen(call){
   assert.ok(script,'missing team registration manager screen');
   const escapeHTML=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const toasts=[];
-  const window={Satun:{escapeHTML,toast:m=>toasts.push(m),rpc:async()=>({sports:[SPORT]})}};
+  const answers=[],window={Satun:{escapeHTML,confirm:async()=>answers.shift(),toast:m=>toasts.push(m),rpc:async()=>({sports:[SPORT]})}};
   vm.runInNewContext(script,{window,Date,Map});
   const list={innerHTML:'',querySelectorAll:()=>[]},alert={textContent:''};
   const manage=async(...args)=>{const {body}=await call('mgr',...args);if(!body.ok)throw Error(body.error);return body.data};
-  return {list,alert,toasts,
+  return {list,alert,toasts,answers,
     open:()=>window.showTeamRegistrations({list,alert,manage,teams:[{id:'orange',name:'สีส้ม'},{id:'red',name:'สีแดง'}]}),
     save:(id,status)=>list.onsubmit({preventDefault(){},target:{dataset:{id},elements:{status:{value:status}},querySelector:()=>({})}})};
 }
@@ -102,12 +102,12 @@ const chosen=html=>[...html.matchAll(/<option value="(\w+)" selected>/g)].map(m=
 test('screen shows who applied, with contact and players, in readable names',async t=>{
   const {call}=setup(t);await call('applicant','registerTeam',TEAM);
   const s=openScreen(call);await s.open();
-  for(const text of ['สีส้ม','ฟุตซอล','ทีมชาย','ทีมส้มสมมติ','0812345678','นักกีฬาสมมติ','รอตรวจสอบ'])assert.ok(s.list.innerHTML.includes(text),text);
+  for(const text of ['สีส้ม','ฟุตซอล','ทีมชาย','ทีมส้มสมมติ','0812345678','นักกีฬาสมมติ','อายุ 35 ปี','ลงทะเบียนแล้ว'])assert.ok(s.list.innerHTML.includes(text),text);
 });
 
 test('screen escapes text typed by applicants',async t=>{
   const {call}=setup(t);
-  await call('applicant','registerTeam',{...TEAM,teamName:'<img src=x onerror=1>',players:[{name:'<b>x</b>',position:'"><i>'}]});
+  await call('applicant','registerTeam',{...TEAM,teamName:'<img src=x onerror=1>',players:[{name:'<b>x</b>',position:'"><i>',age:35}]});
   const s=openScreen(call);await s.open();
   assert.doesNotMatch(s.list.innerHTML,/<img|<b>x|<i>/);
 });
@@ -134,16 +134,26 @@ test('a refused change explains why and shows the status still on record',async 
   assert.match(s.alert.textContent,/ครบจำนวน/);
   // แถบแจ้งเตือนอยู่บนสุดของแผง จึงต้องบอกเหตุผลใน toast ที่เห็นได้จากทุกตำแหน่งด้วย
   assert.equal(s.toasts.length,1);assert.match(s.toasts[0],/ครบจำนวน/);
-  assert.deepEqual(chosen(s.list.innerHTML),['pending','rejected']);
+  assert.deepEqual(chosen(s.list.innerHTML),['approved','rejected']);
 });
 
-test('applications waiting for review come first',async t=>{
-  const {call}=setup(t);
-  const {id}=(await call('applicant','registerTeam',TEAM)).body.data;
-  await call('mgr','updateRegistrationStatus',{id,status:'approved'});
+test('nothing waits for review, and removed lists go to the bottom where they can be brought back',async t=>{
+  const {h,call}=setup(t);
+  await call('applicant','registerTeam',TEAM);
   await call('applicant','registerTeam',{...TEAM,facultyColor:'red',requestId:'manager-req-0002'});
+  const rows=h.sheets.get('TeamRegistrations').rows;rows[1][10]='pending';rows[2][10]='cancelled';
   const s=openScreen(call);await s.open();
-  assert.deepEqual(chosen(s.list.innerHTML),['pending','approved']);
+  assert.deepEqual(chosen(s.list.innerHTML),['approved','cancelled']);
+  assert.doesNotMatch(s.list.innerHTML,/รอตรวจสอบ/);
+  await s.save(rows[2][0],'approved');
+  assert.deepEqual(chosen(s.list.innerHTML),['approved','approved']);
+});
+
+test('removing a list asks first',async t=>{
+  const {h,call}=setup(t);const {id}=(await call('applicant','registerTeam',TEAM)).body.data;
+  const s=openScreen(call),status=()=>h.sheets.get('TeamRegistrations').rows[1][10];await s.open();
+  s.answers.push(false);await s.save(id,'cancelled');assert.equal(status(),'approved');
+  s.answers.push(true);await s.save(id,'cancelled');assert.equal(status(),'cancelled');
 });
 
 test('a failed load is reported instead of looking like an empty list',async t=>{

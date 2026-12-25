@@ -121,7 +121,7 @@ function selected(collection,id){return (collection||[]).find(x=>x.id===id)}
 function assignment(sport){return (data?.coordinatorAssignments||[]).find(row=>row.team===selectedTeam&&row.sport===sport)}
 function teamInk(color){
  const rgb=color.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
- return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.179?'#111111':'#ffffff';
+ return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.179?'#000000':'#ffffff';
 }
 function renderChoices(){
  if(!data?.teams?.length){$('legacyRegistration').hidden=false;$('coordinatorWizard').hidden=true;const oldSport=$('regSport').value;$('regSport').innerHTML='<option value="">เลือกประเภทกีฬา</option>'+data.sports.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');$('regSport').value=oldSport;return}
@@ -166,7 +166,7 @@ function addContact(){
 }
 function syncContactButtons(){$('addContact').disabled=$('contactRows').children.length>=10}
 $('addContact').addEventListener('click',()=>{if(!locked){addContact();edited()}});
-$('contactRows').addEventListener('click',event=>{if(event.target.closest('.remove-contact')&&!locked){event.target.closest('.contact-row').remove();syncContactButtons();edited()}});
+$('contactRows').addEventListener('click',async event=>{if(event.target.closest('.remove-contact')&&!locked){const row=event.target.closest('.contact-row'),name=row.querySelector('.contact-name').value.trim();if(name&&!await window.Satun.confirm({title:'ลบ “'+name+'”?',text:'ชื่อนี้จะออกจากรายชื่อผู้รับผิดชอบที่กำลังกรอก'}))return;row.remove();syncContactButtons();edited()}});
 $('contactRows').addEventListener('input',()=>{if(!locked)requestId=null});addContact();
 function contacts(){return [...document.querySelectorAll('#contactRows .contact-row')].map(row=>({name:row.querySelector('.contact-name').value.trim(),phone:row.querySelector('.contact-phone')?.value.trim()||''}))}
 function summaryMarkup(value){const team=selected(data.teams,value.team),sport=selected(data.sports,value.sport);return `<h3>${esc(team.name)} • ${esc(sport.name)}</h3><p>${esc(team.agency)}</p><ul>${value.contacts.map(c=>`<li><strong>${esc(c.name)}</strong>${c.phone?' — '+esc(c.phone):''}</li>`).join('')}</ul>`}
@@ -215,26 +215,28 @@ setInterval(()=>{if(!document.hidden)window.Satun.refresh().catch(()=>{})},60000
 <script>
 (()=>{'use strict';
 // ใบสมัครทีมสำหรับผู้จัดการ แสดงข้อมูลติดต่อ จึงเรียกผ่าน /api/manage ที่ตรวจสิทธิ์แล้วเท่านั้น
-const labels={pending:'รอตรวจสอบ',approved:'ยืนยันแล้ว',rejected:'ไม่ผ่าน',cancelled:'ยกเลิก'};
+// ส่งแล้วถือว่าลงทะเบียนเลย แถวเก่าที่ยังเป็น pending ในชีตจึงแสดงเหมือน approved
+const labels={approved:'ลงทะเบียนแล้ว',rejected:'ไม่ผ่าน',cancelled:'ลบแล้ว'};
+const state=team=>team.status==='pending'?'approved':team.status;
 window.showTeamRegistrations=async function({list,alert,manage,teams}){
  const esc=value=>window.Satun.escapeHTML(value??'');
  function row(team,sports){
   const sport=sports.get(team.sportId),color=(teams||[]).find(t=>t.id===team.facultyColor);
   const title=(color?.name||team.facultyColor)+' • '+(sport?sport.sportName+' '+sport.type:team.sportId);
   const created=new Date(team.created);
-  const players=team.players.map(p=>'<li>'+esc(p.name)+(p.position?' • '+esc(p.position):'')+(p.jerseyNo?' • เบอร์ '+esc(p.jerseyNo):'')+'</li>').join('');
-  return `<div class="user-row"><strong>${esc(team.teamName)}</strong><span class="team-status ${esc(team.status)}">${labels[team.status]}</span>
+  const players=team.players.map(p=>'<li>'+esc(p.name)+(p.age?' • อายุ '+esc(p.age)+' ปี':'')+(p.position?' • '+esc(p.position):'')+(p.jerseyNo?' • เบอร์ '+esc(p.jerseyNo):'')+'</li>').join('');
+  return `<div class="user-row"><strong>${esc(team.teamName)}</strong><span class="team-status ${esc(state(team))}">${labels[state(team)]}</span>
    <p>${esc(title)}<br>โทร ${esc(team.phone)}${Number.isNaN(created.getTime())?'':'<br>สมัครเมื่อ '+esc(created.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}))}</p>
    ${players?`<details><summary>รายชื่อนักกีฬา ${team.players.length} คน</summary><ol>${players}</ol></details>`:'<p>อ่านรายชื่อนักกีฬาไม่ได้ กรุณาตรวจในชีต</p>'}
-   <form data-id="${esc(team.id)}"><select name="status" aria-label="สถานะ ${esc(team.teamName)}">${Object.entries(labels).map(([value,label])=>`<option value="${value}"${value===team.status?' selected':''}>${label}</option>`).join('')}</select><button type="submit" class="btn btn-outline">บันทึกสถานะ</button></form></div>`;
+   <form data-id="${esc(team.id)}"><select name="status" aria-label="สถานะ ${esc(team.teamName)}">${Object.entries(labels).map(([value,label])=>`<option value="${value}"${value===state(team)?' selected':''}>${label}</option>`).join('')}</select><button type="submit" class="btn btn-outline">บันทึกสถานะ</button></form></div>`;
  }
  async function load(){
   try{
    // Names are a convenience: the list must still open if the sport settings cannot be read.
    const [result,config]=await Promise.all([manage('getTeamRegistrations'),window.Satun.rpc('getCompetitionConfig').catch(()=>({sports:[]}))]);
    const sports=new Map(config.sports.map(s=>[s.sportId,s]));
-   const waiting=t=>t.status==='pending'?0:1;
-   const rows=[...result.teams].sort((a,b)=>waiting(a)-waiting(b)||String(b.created).localeCompare(String(a.created)));
+   const out=t=>state(t)==='approved'?0:1;
+   const rows=[...result.teams].sort((a,b)=>out(a)-out(b)||String(b.created).localeCompare(String(a.created)));
    list.innerHTML=rows.map(team=>row(team,sports)).join('')||'<p>ยังไม่มีใบสมัครทีม</p>';
   }catch(error){
    list.innerHTML='<p class="manager-error">โหลดใบสมัครไม่สำเร็จ: '+esc(error.message)+'</p><button type="button" class="btn btn-outline" data-retry>ลองใหม่</button>';
@@ -244,6 +246,7 @@ window.showTeamRegistrations=async function({list,alert,manage,teams}){
  list.onsubmit=async event=>{
   event.preventDefault();
   const form=event.target,id=form.dataset.id,button=form.querySelector('[type=submit]');
+  if(form.elements.status.value==='cancelled'&&!await window.Satun.confirm({title:'ลบรายชื่อชุดนี้?',text:'รายชื่อจะหายจากหน้าเว็บ เลือก “ลงทะเบียนแล้ว” เพื่อนำกลับมาได้'}))return;
   button.disabled=true;alert.textContent='';
   try{
    await manage('updateRegistrationStatus',{id,status:form.elements.status.value});
@@ -438,7 +441,7 @@ let data=null,user=null,content=null,tab='home',mode='day',day='',sport='all',sc
 const ROLE={owner:'แอดมินหลัก',manager:'ผู้จัดการ',scorer:'กรรมการบันทึกผล',viewer:'ยังไม่มีสิทธิ์'};
 const STATE={pending:'รออนุมัติ',active:'ใช้งานได้',disabled:'ปิดการใช้งาน'};
 const STATUS={scheduled:'รอแข่งขัน',live:'กำลังแข่งขัน',final:'จบการแข่งขัน',postponed:'เลื่อนการแข่งขัน',cancelled:'ยกเลิก'};
-const ACTION={saveScore:'บันทึกผล',clearScore:'ลบผล',saveEvent:'แก้โปรแกรมแข่งขัน',saveSport:'แก้ข้อมูลกีฬา',publishNews:'เผยแพร่ข่าว',updateNews:'แก้ข่าว',updateLineUser:'เปลี่ยนสิทธิ์ผู้ใช้',updateCoordinator:'แก้ผู้รับผิดชอบทีม',applyScorer:'สมัครเป็นกรรมการ'};
+const ACTION={saveScore:'บันทึกผล',clearScore:'ลบผล',saveEvent:'แก้โปรแกรมแข่งขัน',saveSport:'แก้ข้อมูลกีฬา',publishNews:'เผยแพร่ข่าว',updateNews:'แก้ข่าว',updateLineUser:'เปลี่ยนสิทธิ์ผู้ใช้',updateCoordinator:'แก้ผู้รับผิดชอบทีม',applyScorer:'สมัครเป็นกรรมการ',updateTeam:'แก้รายชื่อผู้เข้าแข่งขัน',cancelTeam:'ลบรายชื่อผู้เข้าแข่งขัน'};
 const ALL=['scorer','manager','owner'],STAFF=['manager','owner'],OWNER=['owner'];
 const SECTIONS=[
  ['home','ภาพรวม',ALL,'M3 10l9-7 9 7v10H15v-6H9v6H3z'],
@@ -531,7 +534,7 @@ function open(id){
  tab=id;
  for(const [key,label] of mine()){$('pane-'+key).hidden=key!==id;if(key===id)$('adminTitle').textContent=label}
  app.querySelectorAll('[data-tab]').forEach(button=>{if(button.dataset.tab===id)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
- if(id==='teams'&&!teamsLoaded){teamsLoaded=true;$('pane-teams').innerHTML='<div class="a-card"><h2>ใบสมัครทีม</h2><p>รายชื่อนักกีฬาที่แต่ละทีมส่งเข้ามา ใบที่รอตรวจอยู่บนสุด</p><p id="teamRegistrationsError" class="a-error" role="alert"></p><div id="teamRegistrations"></div></div>';window.showTeamRegistrations({list:$('teamRegistrations'),alert:$('teamRegistrationsError'),manage,teams:data.teams})}
+ if(id==='teams'&&!teamsLoaded){teamsLoaded=true;$('pane-teams').innerHTML='<div class="a-card"><h2>ใบสมัครทีม</h2><p>ผู้ลงทะเบียนเพิ่ม แก้ และลบรายชื่อได้เอง ไม่ต้องรอยืนยัน รายการที่ถูกลบอยู่ล่างสุด เลือก “ลงทะเบียนแล้ว” เพื่อนำกลับมา</p><p id="teamRegistrationsError" class="a-error" role="alert"></p><div id="teamRegistrations"></div></div>';window.showTeamRegistrations({list:$('teamRegistrations'),alert:$('teamRegistrationsError'),manage,teams:data.teams})}
  const strip=$('deskDays')?.querySelector('[aria-pressed=true]');if(id==='score'&&strip)strip.parentElement.scrollLeft=strip.offsetLeft-strip.parentElement.clientWidth/2+strip.offsetWidth/2;
 }
 function go(id){
@@ -666,7 +669,7 @@ async function saveUser(form,button){
  }
 }
 function drawAudit(){
- const who=id=>{const u=content.users.find(u=>u.id===id);return u?u.fullName||u.lineName:id.includes('@')?'เจ้าของชีต':'ไม่ทราบชื่อ'};
+ const who=id=>{const u=content.users.find(u=>u.id===id);return u?u.fullName||u.lineName:id==='public-form'?'หน้าลงชื่อ':id.includes('@')?'เจ้าของชีต':'ไม่ทราบชื่อ'};
  const what=row=>{const [key,...detail]=row.target.split(' | '),event=content.events.find(e=>e.eventKey===key),person=content.users.find(u=>u.id===key);return [event?.label||person?.fullName||person?.lineName||'',...detail.map(d=>STATUS[d]||d)].filter(Boolean).join(' • ')};
  $('pane-audit').innerHTML=`<div class="a-card"><h2>100 รายการล่าสุด</h2>${content.audit.map(row=>`<div class="a-person"><strong>${esc(ACTION[row.action]||(row.action.startsWith('updateRegistrationStatus')?'เปลี่ยนสถานะใบสมัครทีม':row.action))}</strong><p>${esc(what(row))}</p><p><small>${esc(who(row.actor))} • ${esc(dateTime(row.created))}</small></p></div>`).join('')||'<p class="a-empty" style="margin-top:12px">ยังไม่มีประวัติ</p>'}</div>`;
 }
@@ -755,23 +758,8 @@ if(here())load();
 /* ---- Panel / card ---- */
 #view-team-reg .tr-card {
   background: var(--tr-white); border: 1px solid var(--tr-line);
-  border-radius: 10px; overflow: hidden;
+  border-radius: 10px; overflow: clip;
 }
-#view-team-reg .tr-banner {
-  background: linear-gradient(135deg, var(--tr-teal-dk), var(--tr-cyan));
-  padding: clamp(16px,3vw,28px) clamp(18px,4vw,36px);
-  color: #fff; position: relative; overflow: hidden;
-}
-#view-team-reg .tr-banner::after {
-  content: ''; position: absolute; right: -30px; top: -40px;
-  width: 180px; height: 180px; border-radius: 50%;
-  background: rgba(255,255,255,.08); pointer-events: none;
-}
-#view-team-reg .tr-banner h2 {
-  font-size: clamp(1.1rem,2.5vw,1.5rem); font-weight: 700;
-  display: flex; align-items: center; gap: 10px; margin: 0 0 4px;
-}
-#view-team-reg .tr-banner p { color: rgba(255,255,255,.88); font-size:.9rem; margin:0; }
 #view-team-reg .tr-body { padding: clamp(18px,3.3vw,36px); }
 
 /* ---- Wizard step index ---- */
@@ -839,6 +827,7 @@ if(here())load();
 }
 #view-team-reg .tr-choice strong { display: block; font-size:.95rem; }
 #view-team-reg .tr-choice small { display:block; color:var(--tr-muted); font-size:.8rem; margin-top:2px; }
+#view-team-reg .tr-have { display:inline-block; margin-top:6px; padding:2px 9px; border-radius:6px; background:var(--solid); color:#fff; font-size:.8rem; font-weight:600; }
 #view-team-reg .tr-color-dot {
   width: 20px; height: 20px; border-radius: 5px; flex-shrink: 0;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
@@ -849,9 +838,9 @@ if(here())load();
 #view-team-reg .tr-player-row {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
-  gap: 10px; align-items: end; padding: 6px 0;
+  gap: 10px; align-items: center; padding: 5px 0;
 }
-#view-team-reg .tr-player-row label { display: grid; gap: 5px; font-size:.88rem; font-weight:600; color:var(--tr-ink); }
+#view-team-reg .tr-player-row label { display: grid; grid-template-columns:26px minmax(0,1fr); align-items:center; gap: 6px; font-size:.88rem; font-weight:600; color:var(--tr-ink); }
 #view-team-reg .tr-player-row input {
   background: var(--tr-white); border: 1px solid var(--edge);
   border-radius: 5px; padding: 10px 11px; font: inherit;
@@ -862,9 +851,10 @@ if(here())load();
   min-height:44px; min-width:44px; padding:0 12px;
   border:1px solid var(--tr-line); border-radius:5px;
   background:var(--tr-wash); color:var(--tr-muted);
-  font: inherit; cursor:pointer; align-self: end;
+  font: inherit; cursor:pointer;
 }
-#view-team-reg .tr-player-row .tr-btn-remove:hover { background:var(--alarm-bg); border-color:var(--alarm-line); color:var(--alarm); }
+#view-team-reg .tr-btn-danger { background:none; color:var(--alarm); border-color:var(--alarm-line); }
+#view-team-reg .tr-btn-danger:hover:not(:disabled), #view-team-reg .tr-player-row .tr-btn-remove:hover:not(:disabled) { background:var(--alarm-bg); border-color:var(--alarm-line); color:var(--alarm); }
 
 /* ---- Contact row ---- */
 #view-team-reg .tr-contact-row {
@@ -957,30 +947,6 @@ if(here())load();
   background:var(--wash); padding:2px 7px; border-radius:4px;
 }
 
-/* ---- Status view ---- */
-#view-team-reg .tr-status-row {
-  display: flex; align-items:start; flex-wrap:wrap; gap:10px;
-  padding: 14px 0; border-bottom: 1px solid var(--tr-line);
-}
-#view-team-reg .tr-status-badge {
-  font: 600 .75rem/1 "Prompt",sans-serif; padding:3px 9px;
-  border-radius:20px; border:1px solid;
-}
-#view-team-reg .tr-status-badge.pending { background:var(--warn-bg); color:var(--warn); border-color:var(--warn-line); }
-#view-team-reg .tr-status-badge.approved { background:var(--tr-ok-bg); color:var(--tr-ok); border-color:var(--tr-ok-border); }
-#view-team-reg .tr-status-badge.rejected { background:var(--tr-err-bg); color:var(--tr-err); border-color:var(--tr-err-border); }
-#view-team-reg .tr-status-badge.cancelled { background:var(--wash); color:var(--edge); border-color:var(--edge); }
-
-/* ---- Teams list (public) ---- */
-#view-team-reg .tr-teams-row {
-  display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center;
-  padding:12px 0; border-bottom:1px solid var(--tr-line); font-size:.9rem;
-}
-#view-team-reg .tr-color-pill {
-  display:inline-flex; align-items:center; gap:5px;
-  padding:2px 10px; border-radius:20px; font-size:.78rem; font-weight:600;
-}
-
 /* ---- Consent ---- */
 #view-team-reg .tr-consent {
   display:flex; align-items:start; gap:10px;
@@ -1034,19 +1000,56 @@ if(here())load();
 @media(max-width:400px){
   #view-team-reg .tr-fee-list li { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
+#view-team-reg .tr-fee-header strong b { color:var(--pick-ink); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
 #view-team-reg .tr-fee-each { display:block; color:var(--tr-ink); font-size:15px; line-height:1.6; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
-#view-team-reg .tr-fee-header strong b { color:var(--pick); font-size:clamp(28px,4vw,40px); font-weight:700; line-height:1.3; white-space:nowrap; }
+/* ---- รายชื่อที่ลงไว้แล้ว ---- */
+#view-team-reg .tr-lists { display:flex; flex-wrap:wrap; gap:8px; margin:-4px 0 14px; }
+#view-team-reg .tr-list { min-height:56px; padding:8px 16px; border:1px solid var(--edge); border-radius:8px; background:var(--paper); color:var(--ink); font:inherit; text-align:start; cursor:pointer; }
+#view-team-reg .tr-list:hover { background:var(--wash); }
+#view-team-reg .tr-list[aria-pressed=true] { border-color:var(--teal); background:var(--tint); box-shadow:inset 0 0 0 1px var(--teal); }
+#view-team-reg .tr-list strong, #view-team-reg .tr-list small { display:block; line-height:1.5; }
+#view-team-reg :is(.tr-list,.tr-contact-row,.tr-roster,.tr-receipt) small { color:var(--muted); font-weight:400; }
+#view-team-reg input[aria-invalid=true] { border-color:var(--alarm); animation:shake .36s; }
+#view-team-reg .tr-unsaved { margin:0 auto 0 0; align-self:center; color:var(--warn); font-weight:600; }
+#view-team-reg .tr-actions:has(#trUnsaved:not([hidden])) { position:sticky; bottom:0; z-index:5; margin-inline:-10px; padding:12px 10px; background:var(--paper); }
+/* ---- หน้ารวมรายชื่อ ---- */
+#view-team-reg .tr-roster-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px 24px; }
+#view-team-reg .tr-roster-head h2 { margin:0; font-size:clamp(20px,2.2vw,26px); line-height:1.45; }
+#view-team-reg .tr-roster-head p { min-height:1.65em; color:var(--muted); font-variant-numeric:tabular-nums; }
+#view-team-reg .tr-save { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#view-team-reg .tr-save span { margin-inline-end:4px; font-weight:600; }
+#view-team-reg .tr-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:18px 0 10px; }
+#view-team-reg .tr-filters label { display:grid; gap:5px; font-size:.88rem; font-weight:600; }
+#view-team-reg .tr-filters :is(select,input) { width:100%; min-height:48px; padding:10px 12px; border:1px solid var(--edge); border-radius:6px; background:var(--paper); color:var(--ink); font:inherit; font-size:1rem; font-weight:400; }
+#view-team-reg .tr-roster { margin-top:26px; }
+#view-team-reg .tr-roster h3 { margin-bottom:10px; font-size:19px; line-height:1.5; }
+#view-team-reg .tr-roster-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr)); gap:12px; align-items:start; }
+#view-team-reg .tr-roster-card { padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--bg); }
+#view-team-reg .tr-roster-card h4 { display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px; font-size:17px; line-height:1.5; }
+#view-team-reg .tr-roster-card h4::before { content:''; width:18px; height:18px; border-radius:5px; background:var(--team); border:1px solid var(--edge); }
+#view-team-reg .tr-roster-card h4 span { color:var(--muted); font-weight:400; }
+#view-team-reg .tr-roster-card p { color:var(--muted); font-size:14px; line-height:1.6; }
+#view-team-reg .tr-roster-card ol { margin:10px 0 0; padding-inline-start:28px; line-height:1.9; overflow-wrap:anywhere; }
+#view-team-reg .tr-roster-tools { display:flex; gap:8px; margin-top:14px; }
+#view-team-reg .tr-roster-tools .tr-btn-secondary { flex:1; }
+/* ---- ความเคลื่อนไหว ---- */
+#view-team-reg #trPane-list { animation:rise .36s var(--slow); }
+#view-team-reg .tr-sheet > section { animation:slide .34s var(--slow); }
+#view-team-reg .tr-player-row { animation:rise .28s var(--slow); }
+#view-team-reg .tr-player-no { color:var(--muted); font-variant-numeric:tabular-nums; text-align:end; }
+#view-team-reg .tr-player-row.has-age { grid-template-columns:minmax(0,1fr) 62px auto; gap:6px; }
+#view-team-reg .tr-player-row .tr-player-age { padding-inline:4px; text-align:center; font-variant-numeric:tabular-nums; }
+#view-team-reg :is(.tr-player-name,.tr-player-age) { scroll-margin-block:110px 170px; }
+@keyframes slide { from { transform:translateX(22px); opacity:0; } }
+#view-team-reg .tr-choice { transition:border-color .15s,background .15s,transform .15s; }
+#view-team-reg .tr-choice:active, #view-team-reg .tr-btn:active { transform:scale(.98); }
+#view-team-reg .tr-receipt { position:relative; animation:pop .32s var(--slow); }
+#view-team-reg .tr-done { display:block; width:64px; height:64px; margin-bottom:12px; fill:none; stroke:#fff; stroke-width:4; stroke-linecap:round; stroke-linejoin:round; }
+#view-team-reg .tr-done circle { fill:#15803d; stroke:none; transform-origin:center; animation:tr-tick .4s cubic-bezier(.3,1.5,.5,1) both; }
+#view-team-reg .tr-done path { stroke-dasharray:1; animation:tr-draw .4s .3s var(--slow) both; }
+@keyframes tr-tick { from { transform:scale(0); } }
+@keyframes tr-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+#view-team-reg .tr-next { justify-content:flex-start; border-top:0; }
 /* ---- Responsive ---- */
 @media(max-width:760px) {
   #view-team-reg .tr-wizard {
@@ -1065,7 +1068,14 @@ if(here())load();
   #view-team-reg #trSportGrid .tr-choice { flex-direction:column; align-items:flex-start; gap:4px; padding:12px; }
   #view-team-reg .tr-contact-row { grid-template-columns: minmax(0,1fr); }
   #view-team-reg .tr-actions .tr-btn { flex:1 1 auto; }
+  #view-team-reg .tr-actions:has(#trUnsaved:not([hidden])) #trBtnBackToSport { display:none; }
+  #view-team-reg #trBtnDelete { width:100%; }
+  #view-team-reg .tr-save { width:100%; }
+  #view-team-reg .tr-save span { flex:1 0 100%; margin:0; }
+  #view-team-reg .tr-save .tr-btn { flex:1; padding:0 8px; }
+  #view-team-reg .tr-filters { grid-template-columns:minmax(0,1fr); }
 }
+@media(max-width:830px) { #view-team-reg .tr-actions:has(#trUnsaved:not([hidden])) { bottom:calc(66px + env(safe-area-inset-bottom)); } }
 @media(max-width:400px) {
   #view-team-reg .tr-tabs { gap:2px; }
   #view-team-reg .tr-tab { font-size:.78rem; padding:7px 8px; }
@@ -1086,29 +1096,29 @@ const TR = {
   configEmpty: false,    // โหลดสำเร็จแต่ยังไม่มีรายการเปิดรับสมัคร
 
   sel: {
-    tab: 'form',         // 'form' | 'status' | 'list'
+    tab: 'form',         // 'form' | 'list'
     team: '',            // facultyColor id ที่เลือก
     sport: '',           // sportId ที่เลือก
     step: 0,             // 0=เลือกทีม 1=เลือกกีฬา 2=ใส่ชื่อและส่ง
   },
 
   form: {
-    teamName: '',
-    phone: '',
-    players: [],         // [{name,position}]
-    consent: false,
+    phone: '',           // เบอร์ที่ใส่ไว้ก่อนเปิดรายชื่อเดิมขึ้นมาแก้
     requestId: null,
   },
 
+  teams: [],             // รายชื่อที่ลงไว้แล้วทั้งหมด
+  teamsReady: false,
+  teamsError: '',
+  edit: null,            // รายชื่อเดิมที่กำลังแก้ {id,updated,teamName,players} ถ้าลงใหม่เป็น null
+
   locked: false,         // ระหว่างส่งคำขอ
-  receipt: null,         // ผลจาก registerTeam สำเร็จ
   retryPayload: null,    // เก็บไว้ส่งซ้ำกรณี SERVICE_BUSY / network error
 };
 
 /* ---- helpers ---- */
 function trEsc(s){ return ESC(s ?? ''); }
 function teamColor(id){
-  const teams = window.Satun?.sports ? [] : [];
   // ดึงจาก getPublicData ที่ inject โดย Apps Script
   const satunData = window._satunPublicData;
   if(satunData?.teams){
@@ -1123,9 +1133,10 @@ function trErrorUI(code, message){
   const map = {
     INVALID_INPUT:        {msg: message || 'ข้อมูลไม่ถูกต้อง กรุณาตรวจสอบและแก้ไขก่อนส่งอีกครั้ง', retry: false},
     QUOTA_FULL:           {msg: 'ทีมนี้ส่งกีฬานี้ครบจำนวนแล้ว เลือกกีฬาอื่นหรือติดต่อผู้จัด', retry: false},
-    REQUEST_ID_CONFLICT:  {msg: 'ข้อมูลไม่ตรงกับที่เคยส่ง กรุณาตรวจสอบ ไม่สามารถแก้ไขใบสมัครที่ส่งแล้วได้', retry: false},
+    REQUEST_ID_CONFLICT:  {msg: 'ข้อมูลไม่ตรงกับที่เคยส่ง ดูที่แท็บ “รายชื่อทั้งหมด” แล้วแก้ไขจากตรงนั้น', retry: false},
+    CHANGED:              {msg: 'มีคนแก้หรือลบรายชื่อนี้ไปก่อน ดูรายชื่อล่าสุดแล้วลองอีกครั้ง', retry: false},
     REGISTRATION_CLOSED:  {msg: 'ปิดรับสมัครกีฬานี้แล้ว', retry: false},
-    SERVICE_BUSY:         {msg: 'ระบบไม่ว่างชั่วคราว ข้อมูลยังอยู่ กรุณากด "ลองส่งอีกครั้ง"', retry: true},
+    SERVICE_BUSY:         {msg: 'ระบบไม่ว่างชั่วคราว ชื่อที่ใส่ยังอยู่ครบ กรุณากดอีกครั้ง', retry: true},
   };
   return map[code] || {msg: message || 'เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง', retry: true};
 }
@@ -1151,6 +1162,7 @@ async function trLoadConfig(force=false){
       TR.config = result;
       TR.configError = null;
       TR.configEmpty = false;
+      trLoadTeams();
       // ปลดล็อกปุ่มส่งที่อาจถูก lock จากการโหลดล้มเหลวครั้งก่อน
       document.querySelectorAll('#trRegPane .tr-btn-primary').forEach(b=>b.disabled=false);
     }
@@ -1197,7 +1209,9 @@ function trSwitchTab(tab){
     $('trTab-'+t)?.setAttribute('aria-selected', String(t===tab));
     $('trPane-'+t)?.toggleAttribute('hidden', t!==tab);
   });
-  if(tab==='list') trLoadPublicTeams();
+  if(tab!=='list') return;
+  trRenderRoster();
+  return trLoadTeams();
 }
 
 /* ---- Render wizard step index ---- */
@@ -1215,6 +1229,7 @@ function trShowStep(step, scroll=true){
   ['trStepTeam','trStepSport','trStepPlayers'].forEach((id,i)=>{
     $(id)?.toggleAttribute('hidden', i!==step);
   });
+  if(step===1) trRenderSportStep(); // จำนวนคนที่ลงแล้วอาจเพิ่งเปลี่ยน
   trUpdateStepIndex(step);
   if(scroll){
     const pane = $('trRegPane');
@@ -1234,7 +1249,7 @@ function trRenderTeamStep(){
   }
   grid.innerHTML = teams.map(t=>{
     const lum = hexLuminance(t.color);
-    const ink = lum>.179 ? '#111' : '#fff';
+    const ink = lum>.179 ? '#000' : '#fff';
     return `<button type="button" class="tr-choice" data-tr-team="${trEsc(t.id)}"
       aria-pressed="${TR.sel.team===t.id}"
       style="background:${trEsc(t.color)};color:${ink};border-color:${trEsc(t.color)}">
@@ -1267,6 +1282,7 @@ function trRenderSportStep(){
   // group by sportName → แสดง type ภายใต้ชื่อกีฬา
   grid.innerHTML = sports.map(s=>{
     const closed = !s.open;
+    const people = TR.teams.filter(t=>t.facultyColor===TR.sel.team && t.sportId===s.sportId).reduce((n,t)=>n+t.players.length,0);
     const sport_icon = sportIcon(s.sportId);
     return `<button type="button" class="tr-choice${closed?' ':' '}"
       data-tr-sport="${trEsc(s.sportId)}"
@@ -1276,6 +1292,7 @@ function trRenderSportStep(){
       <span>
         <strong>${trEsc(s.sportName)} ${trEsc(s.type)}</strong>
         <small>${closed?'ปิดรับสมัคร':s.fee>0?s.fee.toLocaleString('th-TH')+' '+feeUnit(s.sportId):'ไม่มีค่าใช้จ่าย'}</small>
+        ${people?`<b class="tr-have">ลงแล้ว ${people} คน</b>`:''}
       </span>
     </button>`;
   }).join('');
@@ -1301,143 +1318,287 @@ function sportIcon(sportId){
   return '🏅';
 }
 
-/* ---- Render step 2: กรอกข้อมูลทีม ---- */
+/* ---- Render step 2: รายชื่อ ลงใหม่หรือแก้ของเดิมใช้ฟอร์มเดียวกัน ---- */
+const trClean = s => String(s ?? '').replace(/\s+/g,' ').trim();
+const trSport = () => TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
+const trRows = () => [...document.querySelectorAll('#trPlayerRows .tr-player-row')];
+const trInput = row => row.querySelector('.tr-player-name');
+/* หลังบ้านเป็นคนบอกว่ากีฬาไหนต้องใส่อายุ (askAge) */
+const trAgeInput = row => trSport()?.askAge ? row.querySelector('.tr-player-age') : null;
+const trDigits = s => String(s ?? '').replace(/[๐-๙]/g, d=>d.charCodeAt(0)-0x0e50);
+const trAge = row => trClean(trDigits(trAgeInput(row)?.value));
+const trPerson = (name, age) => age ? {name:trClean(name), age:Number(age)} : {name:trClean(name)};
+const trPlayers = () => trRows().map(row=>trPerson(trInput(row)?.value, trAge(row))).filter(p=>p.name);
+const trNames = () => trPlayers().map(p=>p.name);
+const trFind = (players, name) => players?.find(p=>p.name===name);
+const trPersonLi = p => `<li>${trEsc(p.name)}${p.age?` <small>${trEsc(p.age)} ปี</small>`:''}</li>`;
+const trTeamName = () => trClean($('trTeamName')?.value) || teamColor(TR.sel.team).name;
+const trListsHere = () => TR.teams.filter(t=>t.facultyColor===TR.sel.team && t.sportId===TR.sel.sport);
+const trAdded = () => trPlayers().filter(p=>{ const was=trFind(TR.edit?.players, p.name); return !was || was.age!==p.age; });
+
+function trDirty(){
+  return !!TR.edit && (JSON.stringify(trPlayers())!==JSON.stringify(TR.edit.players) || trTeamName()!==TR.edit.teamName || !!trClean($('trPhone')?.value));
+}
+/* ชื่อที่ยังไม่ได้บันทึกต้องไม่หายไปเงียบ ๆ */
+function trGuard(next){
+  if(!trDirty()) return next();
+  return window.Satun.confirm({title:'ทิ้งการแก้ไขที่ยังไม่ได้บันทึก?', text:'ชื่อที่เพิ่มหรือแก้ไว้จะหายไป', yes:'ทิ้งการแก้ไข', no:'กลับไปบันทึก'}).then(ok=>ok ? next() : undefined);
+}
+
 function trRenderPlayersStep(){
-  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
-  const h2 = $('trPlayersTitle');
-  if(h2 && sport) h2.textContent = `ใครลงแข่ง${sport.sportName} ${sport.type}`;
-  const hint = $('trPlayersHint');
-  if(hint && sport) hint.textContent = `ทีม${teamColor(TR.sel.team).name} ใส่ชื่อทีละคน หรือวางรายชื่อหลายบรรทัดได้เลย`;
-  trSyncAddPlayerBtn();
+  const sport = trSport(), team = teamColor(TR.sel.team).name, edit = TR.edit;
+  if(!sport) return;
+  const ageless = sport.askAge && edit ? edit.players.filter(p=>!p.age).length : 0;
+  $('trPlayersTitle').textContent = edit ? `รายชื่อ${sport.sportName} ${sport.type}` : `ใครลงแข่ง${sport.sportName} ${sport.type}`;
+  $('trPlayersHint').textContent = edit ? `ทีม${team} ลงไว้แล้ว ${edit.players.length} คน เพิ่ม แก้ หรือลบชื่อได้เลย ไม่ต้องรอผู้จัดยืนยัน` + (ageless ? ` ยังไม่มีอายุ ${ageless} คน กรุณาเติมให้ครบ` : '')
+    : `ทีม${team} ใส่ชื่อ${sport.askAge?'และอายุ':''}ทีละคน หรือวางรายชื่อหลายบรรทัดได้เลย`;
+  $('trPhoneHint').textContent = edit ? 'เว้นว่างไว้เพื่อใช้เบอร์เดิม' : 'ผู้จัดใช้ติดต่อกลับ ไม่แสดงบนเว็บไซต์';
+  $('trBtnDelete').hidden = !edit;
+  const lists = trListsHere(), box = $('trLists');
+  box.hidden = !lists.length;
+  box.innerHTML = lists.map((t,i)=>`<button type="button" class="tr-list" data-tr-list="${trEsc(t.id)}" aria-pressed="${t.id===edit?.id}"><strong>${trEsc(t.teamName===team ? 'ชุดที่ '+(i+1) : t.teamName)}</strong><small>${t.players.length} คน</small></button>`).join('')
+    + `<button type="button" class="tr-list" data-tr-list="" aria-pressed="${!edit}"><strong>＋ เพิ่มอีกทีม</strong><small>แยกจากชุดเดิม</small></button>`;
+  trSubmitLabel();
+  trSync();
+}
+function trSubmitLabel(){
+  $('trBtnSubmit').textContent = TR.locked ? 'กำลังบันทึก…' : TR.edit ? 'บันทึกการแก้ไข' : 'ส่งรายชื่อ';
 }
 
-function trPlayerRows(){
-  return [...document.querySelectorAll('#trPlayerRows .tr-player-row')]
-    .map(row=>({
-      name: row.querySelector('.tr-player-name')?.value?.trim()||'',
-      position: '', // ระบบหลังบ้านยังมีช่องนี้ แต่ฟอร์มไม่ถามแล้ว
-    }));
-}
+function trMaxPlayers(){ return trSport()?.maxPlayers || 15; }
 
-function trMaxPlayers(){
-  return TR.config?.sports.find(s=>s.sportId===TR.sel.sport)?.maxPlayers || 15;
-}
-
-function trAddPlayerRow(name=''){
+function trAddPlayerRow({name='', age=''}={}){
   const rows = $('trPlayerRows');
   if(!rows || rows.children.length >= trMaxPlayers()) return null;
   const div = document.createElement('div');
-  div.className='tr-player-row';
+  const asks = trSport()?.askAge;
+  div.className='tr-player-row'+(asks?' has-age':'');
   div.innerHTML=`<label><span class="tr-player-no"></span>
       <input class="tr-player-name" placeholder="ชื่อ นามสกุล" maxlength="100" autocomplete="off" enterkeyhint="next">
-    </label>
+    </label>${asks?'<input class="tr-player-age" inputmode="numeric" placeholder="อายุ" maxlength="4" autocomplete="off" enterkeyhint="next">':''}
     <button type="button" class="tr-btn-remove">ลบ</button>`;
-  const input = div.querySelector('.tr-player-name');
+  const input = trInput(div);
   input.value = name;
+  if(asks) trAgeInput(div).value = age;
+  // จำชื่อที่บันทึกไว้แล้ว เพื่อให้ปุ่มลบรู้ว่าต้องลบออกจากระบบด้วย
+  div.savedName = trFind(TR.edit?.players, name) ? name : '';
   rows.appendChild(div);
-  trSyncAddPlayerBtn();
+  trSync();
   return input;
 }
+function trFill(players){
+  $('trPlayerRows').innerHTML='';
+  players.forEach(p=>trAddPlayerRow(p));
+  if(TR.edit) trAddPlayerRow(); // ช่องว่างรอให้ลงชื่อต่อ
+  while($('trPlayerRows').children.length < (trSport()?.minPlayers||1)) trAddPlayerRow();
+}
+
+function trCloseList(){
+  if(!TR.edit) return;
+  TR.edit=null;
+  $('trPlayerRows').innerHTML='';
+  $('trTeamName').value='';
+  $('trPhone').value=TR.form.phone;
+}
+/* ไม่ใส่ id = ลงชุดใหม่ ชื่อที่พิมพ์ไว้แต่ยังไม่ได้ส่งจะตามไปด้วย */
+function trOpenList(id){
+  trCloseList();
+  const typed = trPlayers(), list = TR.teams.find(t=>t.id===id);
+  if(list){
+    TR.form.phone=$('trPhone').value||'';
+    $('trPhone').value='';
+    trSetEdit(list);
+    $('trTeamName').value=trFieldName(list);
+  }
+  $('trConsent').checked=false;
+  TR.form.requestId=null; TR.retryPayload=null;
+  const have=TR.edit?.players||[];
+  trFill([...have,...typed.filter(p=>!trFind(have, p.name))]);
+  trClearError();
+  trRenderPlayersStep();
+}
+function trSetEdit(list){ TR.edit={id:list.id, updated:list.updated, teamName:list.teamName, players:list.players}; }
+function trFieldName(list){ return list.teamName===teamColor(list.facultyColor).name ? '' : list.teamName; }
 
 /* วางรายชื่อหลายบรรทัดจาก LINE, Word หรือ Excel แล้วแยกเป็นคนละแถว */
 function trPastePlayers(target, text){
-  const names = text.split(/[\r\n]+/).map(line=>line.replace(/^\s*\d+\s*[.)\-:]?\s*/,'').replace(/\s+/g,' ').trim().slice(0,100)).filter(Boolean);
-  if(names.length<2) return false;
-  const empty = [...document.querySelectorAll('#trPlayerRows .tr-player-row')].map(row=>row.querySelector('.tr-player-name')).filter(input=>!input.value.trim());
-  if(empty.includes(target)) empty.unshift(...empty.splice(empty.indexOf(target),1));
+  const asks = trSport()?.askAge;
+  const people = trDigits(text).split(/[\r\n]+/).map(line=>{
+    const all = trClean(line.replace(/^\s*\d+\s*[.)\-:]?\s*/,''));
+    // "สมชาย ใจดี 35" หรือ "สมชาย ใจดี อายุ 35 ปี"
+    const [,name,age=''] = asks && all.match(/^(.*?\D)[\s,]*(?:อายุ)?\s*(\d{1,2})\s*(?:ปี)?$/) || [,all];
+    return {name:name.slice(0,100), age};
+  }).filter(p=>p.name);
+  if(people.length<2) return false;
+  const empty = trRows().filter(row=>!trClean(trInput(row).value)), own = empty.findIndex(row=>trInput(row)===target);
+  if(own>0) empty.unshift(...empty.splice(own,1));
   let left = 0;
-  names.forEach(name=>{
-    const input = empty.shift();
-    if(input) input.value = name;
-    else if(!trAddPlayerRow(name)) left++;
+  people.forEach(p=>{
+    const row = empty.shift();
+    if(!row){ if(!trAddPlayerRow(p)) left++; return; }
+    trInput(row).value = p.name;
+    if(p.age) trAgeInput(row).value = p.age;
   });
   TR.form.requestId = null;
-  if(left) trShowError(`ส่งได้ครั้งละไม่เกิน ${trMaxPlayers()} คน เหลืออีก ${left} คน ให้ส่งเพิ่มอีกครั้งหลังส่งชุดนี้`);
+  trSync();
+  if(left) trShowError(`ใส่ได้ไม่เกิน ${trMaxPlayers()} คนต่อหนึ่งชุด เหลืออีก ${left} คน ให้กด “เพิ่มอีกทีม” หลังส่งชุดนี้`);
   return true;
 }
 
-function trSyncAddPlayerBtn(){
-  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
-  const max = sport?.maxPlayers || 15;
-  const min = sport?.minPlayers || 1;
-  const count = document.querySelectorAll('#trPlayerRows .tr-player-row').length;
-  const addBtn = $('trAddPlayer');
-  if(addBtn) addBtn.disabled = TR.locked || count>=max;
-  // ปุ่มลบ disabled ถ้าเหลือแค่ min
-  document.querySelectorAll('#trPlayerRows .tr-btn-remove')
-    .forEach(b=>b.disabled = TR.locked || count<=min);
-  const counter = $('trPlayerCounter');
-  if(counter) counter.textContent = min>1 ? `ต้องมีอย่างน้อย ${min} คน ไม่เกิน ${max} คน` : `ส่งได้ครั้งละไม่เกิน ${max} คน`;
-  document.querySelectorAll('#trPlayerRows .tr-player-row').forEach((row,i)=>{
-    const label = row.querySelector('.tr-player-no');
-    if(label) label.textContent = `คนที่ ${i+1}`;
-    row.querySelector('.tr-btn-remove')?.setAttribute?.('aria-label', `ลบคนที่ ${i+1}`);
+function trSync(){
+  const sport = trSport(), max = sport?.maxPlayers||15, min = sport?.minPlayers||1, rows = trRows();
+  $('trAddPlayer').disabled = TR.locked || rows.length>=max;
+  $('trPlayerCounter').textContent = `ใส่แล้ว ${trNames().length} คน ` + (min>1 ? `ต้องมีอย่างน้อย ${min} คน ไม่เกิน ${max} คน` : `(ไม่เกิน ${max} คน)`);
+  rows.forEach((row,i)=>{
+    const label = row.querySelector('.tr-player-no'), button = row.querySelector('.tr-btn-remove');
+    if(label) label.textContent = i+1;
+    trInput(row)?.setAttribute?.('aria-label', `ชื่อ นามสกุล คนที่ ${i+1}`);
+    trAgeInput(row)?.setAttribute?.('aria-label', `อายุ คนที่ ${i+1}`);
+    button?.setAttribute?.('aria-label', `ลบคนที่ ${i+1}`);
+    if(button) button.disabled = TR.locked || (!TR.edit && rows.length<=min);
   });
+  $('trConsentRow').hidden = !!TR.edit && !trAdded().length;
+  $('trUnsaved').hidden = !trDirty();
 }
 
-/* ---- ส่งใบสมัคร ---- */
+/* ---- ลบ: ถามก่อนทุกครั้ง ---- */
+async function trRemoveRow(row){
+  const saved = row.savedName, name = saved || trClean(trInput(row)?.value), min = trSport()?.minPlayers||1;
+  const left = TR.edit?.players.filter(p=>p.name!==saved) || [], last = !!saved && left.length<min;
+  if(name && !await window.Satun.confirm({title:`ลบ “${name}”?`,
+    text: last ? `ต้องมีอย่างน้อย ${min} คน ถ้าลบชื่อนี้ รายชื่อจะหายไปทั้งรายการ` : saved ? 'ชื่อนี้จะออกจากรายชื่อทันที' : 'ชื่อนี้ยังไม่ได้ส่ง'})) return;
+  if(last) return trDropList(TR.edit, true);
+  if(saved){
+    const {id,updated,teamName} = TR.edit;
+    try{
+      const done = await trWrite('updateTeam', {id,updated,teamName,phone:'',players:left,consent:true});
+      trKeep(id, {updated:done.updated, players:left});
+      TR.edit.updated=done.updated; TR.edit.players=left;
+    }catch(err){ return trFail(err); }
+    window.Satun.toast(`ลบ “${name}” แล้ว`);
+  }
+  row.remove();
+  TR.form.requestId=null;
+  trRenderPlayersStep();
+}
+async function trDropList({id,updated,players,teamName}, asked=false){
+  const list = TR.teams.find(t=>t.id===id), where = list ? `ทีม${teamColor(list.facultyColor).name} ${trSportName(list.sportId)}` : teamName;
+  if(!asked && !await window.Satun.confirm({title:`ลบรายชื่อทั้ง ${players.length} คน?`, text:`${where} จะไม่มีรายชื่อชุดนี้อีก ถ้าลบผิด ผู้จัดกู้คืนให้ได้`, yes:'ลบทั้งหมด'})) return;
+  try{ await trWrite('cancelTeam', {id,updated}); }
+  catch(err){
+    if(TR.sel.tab==='form') return trFail(err);
+    if(err.code==='CHANGED') await trLoadTeams();
+    return window.Satun.toast(trErrorUI(err.code,err.message).msg);
+  }
+  TR.teams=TR.teams.filter(t=>t.id!==id);
+  if(TR.edit?.id===id) trOpenList();
+  trRenderRoster();
+  window.Satun.toast('ลบรายชื่อแล้ว');
+}
+
+/* ---- ส่งและบันทึก ---- */
 function trRequestId(){
   // การแก้ฟอร์มล้าง ID ของฉบับร่างได้ แต่ไม่ล้างคำขอที่ยังไม่ทราบผล
   return TR.retryPayload?.requestId || TR.form.requestId || crypto.randomUUID();
 }
+async function trWrite(method, payload){
+  TR.locked=true; trLoads++; trFreezeForm(true); trClearError();
+  try{ return await trSend(method, payload); }
+  finally{ TR.locked=false; trFreezeForm(false); }
+}
+function trKeep(id, change){ TR.teams=TR.teams.map(t=>t.id===id ? {...t,...change} : t); }
+
+async function trFail(err){
+  if(err.code==='CHANGED' && TR.edit) return trCatchUp();
+  const ui = trErrorUI(err.code || (err.httpStatus===503 ? 'SERVICE_BUSY' : null), err.message);
+  if(!ui.retry) TR.retryPayload = null;
+  trShowError(ui.msg, ui.retry && !!TR.retryPayload);
+}
+/* มีคนบันทึกไปก่อน: เอาฉบับล่าสุดมารวมกับสิ่งที่คนนี้เพิ่มหรือลบไว้ ไม่ให้ชื่อของใครหาย */
+async function trCatchUp(){
+  const {id,players:base,teamName} = TR.edit, mine = trPlayers(), renamed = trTeamName()!==teamName;
+  await trLoadTeams();
+  if(TR.teamsError) return trShowError('มีคนแก้รายชื่อนี้ไปก่อน แต่โหลดฉบับล่าสุดไม่สำเร็จ กรุณากดบันทึกอีกครั้ง');
+  const latest = TR.teams.find(t=>t.id===id);
+  if(!latest){
+    TR.edit=null;
+    trFill(mine);
+    trRenderPlayersStep();
+    return trShowError('รายชื่อนี้ถูกลบไปแล้ว ชื่อที่ใส่ไว้ยังอยู่ครบ ถ้าต้องการลงใหม่ ให้ใส่เบอร์โทรแล้วกดส่งรายชื่อ');
+  }
+  trSetEdit(latest);
+  if(!renamed) $('trTeamName').value=trFieldName(latest);
+  const now = TR.edit.players;
+  const kept = now.filter(p=>trFind(mine, p.name) || !trFind(base, p.name)).map(p=>{
+    const my = trFind(mine, p.name), was = trFind(base, p.name);
+    return my && was && my.age!==was.age ? my : p; // อายุที่คนนี้เพิ่งแก้
+  });
+  trFill([...kept, ...mine.filter(p=>!trFind(base, p.name) && !trFind(now, p.name))]);
+  trRenderPlayersStep();
+  trShowError('มีคนแก้รายชื่อนี้ก่อนหน้าคุณ ระบบรวมชื่อให้แล้ว ตรวจดูแล้วกดอีกครั้ง');
+}
 
 async function trSubmitRegistration(){
   if(TR.locked) return;
-  const sport = TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
-  const teamName = $('trTeamName')?.value?.trim()||teamColor(TR.sel.team).name;
-  const phone = $('trPhone')?.value?.trim()||'';
-  const players = trPlayerRows();
-  const consent = $('trConsent')?.checked||false;
+  const sport = trSport(), players = trPlayers(), names = players.map(p=>p.name), teamName = trTeamName(), phone = trClean($('trPhone')?.value), min = sport?.minPlayers||1;
 
   // ตรวจตามลำดับที่กรอก แล้วพาไปที่ช่องที่ต้องแก้
-  const minP = sport?.minPlayers||1;
-  const validPlayers = players.filter(p=>p.name);
-  const stop = (message, input) => { trShowError(message); input?.focus?.(); };
-  if(validPlayers.length < minP){
-    const blank = [...document.querySelectorAll('#trPlayerRows .tr-player-row')].map(row=>row.querySelector('.tr-player-name')).find(input=>!input.value.trim());
-    return stop(minP>1 ? `กรุณาใส่ชื่ออย่างน้อย ${minP} คน (ใส่แล้ว ${validPlayers.length} คน)` : 'กรุณาใส่ชื่อผู้เข้าแข่งขันอย่างน้อย 1 คน', blank);
+  const rows = trRows(), inputs = rows.map(trInput), blank = inputs.find(input=>!trClean(input.value));
+  const stop = (message, input) => {
+    trShowError(message);
+    if(!input) return;
+    // กล่องข้อความอยู่บนสุด แต่ช่องที่ต้องแก้อาจอยู่ล่างจอ ให้จอหยุดที่ช่อง แล้วบอกซ้ำตรงนั้น
+    input.setAttribute?.('aria-invalid','true');
+    input.focus?.({preventScroll:true});
+    input.scrollIntoView?.({behavior:'smooth', block:'center'});
+    window.Satun.toast(message);
+  };
+  if(names.length < min) return stop(min>1 ? `กรุณาใส่ชื่ออย่างน้อย ${min} คน (ใส่แล้ว ${names.length} คน)` : 'กรุณาใส่ชื่อผู้เข้าแข่งขันอย่างน้อย 1 คน', blank);
+  const nameless = rows.find(row=>trAge(row) && !trClean(trInput(row).value));
+  if(nameless) return stop('มีแถวที่ใส่อายุแล้วแต่ยังไม่ได้ใส่ชื่อ', trInput(nameless));
+  const twice = names.find((name,i)=>names.indexOf(name)!==i);
+  if(twice) return stop(`“${twice}” มีชื่อซ้ำกันในรายชื่อนี้ ลบออกหนึ่งแถว`, inputs.findLast(input=>trClean(input.value)===twice));
+  const ageless = sport?.askAge && rows.find(row=>trClean(trInput(row).value) && !/^(1[5-9]|[2-9]\d)$/.test(trAge(row)));
+  if(ageless) return stop(`กรุณาใส่อายุของ “${trClean(trInput(ageless).value)}” เป็นตัวเลข 15 ถึง 99`, trAgeInput(ageless));
+  if(!(TR.edit && !phone) && (!/^[0-9+\- ]{9,15}$/.test(phone) || phone.replace(/\D/g,'').length<9)) return stop('กรุณาใส่เบอร์โทรให้ครบ เช่น 0812345678', $('trPhone'));
+  if(trAdded().length && !$('trConsent').checked) return stop('กรุณาทำเครื่องหมายยินยอมก่อนส่งรายชื่อ', $('trConsent'));
+
+  if(TR.edit){
+    if(!trDirty()) return stop('ยังไม่ได้แก้อะไร เพิ่มหรือแก้ชื่อก่อนแล้วกดบันทึก', blank);
+    const {id,updated} = TR.edit;
+    try{
+      const done = await trWrite('updateTeam', {id,updated,teamName,phone,players,consent:true});
+      trKeep(id, {updated:done.updated, players, teamName});
+      TR.edit={id, updated:done.updated, teamName, players};
+      $('trPhone').value='';
+      trShowReceipt(id, sport, {facultyColor:TR.sel.team, teamName, phone, players}, true);
+    }catch(err){ await trFail(err); }
+    return;
   }
-  if(!/^[0-9+\- ]{9,15}$/.test(phone) || phone.replace(/\D/g,'').length<9) return stop('กรุณาใส่เบอร์โทรให้ครบ เช่น 0812345678', $('trPhone'));
-  if(!consent) return stop('กรุณาทำเครื่องหมายยินยอมก่อนส่งรายชื่อ', $('trConsent'));
 
   const pending = TR.retryPayload;
   TR.form.requestId = trRequestId();
-
   const payload = {
     facultyColor: TR.sel.team,
     sportId: TR.sel.sport,
     teamName,
     phone,
-    players: validPlayers,
+    players: players.map(p=>({position:'', ...p})), // ระบบหลังบ้านยังมีช่องตำแหน่ง แต่ฟอร์มไม่ถามแล้ว
     consent: true,
     requestId: TR.form.requestId,
   };
-
   // ทั้งสองปุ่มสร้าง payload จากฟอร์มปัจจุบันตามลำดับฟิลด์เดียวกันเสมอ
   if(pending && JSON.stringify(payload)!==JSON.stringify(pending)){
-    trShowError('ยังไม่ทราบผลการส่งครั้งก่อน กรุณาดูที่แท็บ “ส่งแล้ว” หรือเปลี่ยนข้อมูลกลับให้ตรงกับครั้งก่อนแล้วกดส่งอีกครั้ง');
+    trShowError('ยังไม่ทราบผลการส่งครั้งก่อน กรุณาดูที่แท็บ “รายชื่อทั้งหมด” หรือเปลี่ยนข้อมูลกลับให้ตรงกับครั้งก่อนแล้วกดส่งอีกครั้ง');
     return;
   }
   TR.retryPayload = payload;
-  TR.locked = true;
-  trFreezeForm(true);
-  trClearError();
-
   try{
-    const result = await trSend('registerTeam', payload);
-    TR.receipt = result;
+    const result = await trWrite('registerTeam', payload);
     TR.retryPayload = null;
-    TR.locked = false;
-    trFreezeForm(false);
-    trShowReceipt(result, sport, payload);
-  }catch(err){
-    TR.locked = false;
-    const code = err.code || (err.httpStatus===503 || err.message?.includes('503')?'SERVICE_BUSY':null);
-    const ui = trErrorUI(code, err.message);
-    if(!ui.retry) TR.retryPayload = null;
-    trShowError(ui.msg, ui.retry);
-    trFreezeForm(false);
-  }
+    trShowReceipt(result.id, sport, {facultyColor:payload.facultyColor, teamName, phone, players});
+    trLoadTeams(); // ให้แก้ไขต่อได้ทันทีด้วยฉบับที่ระบบบันทึก
+  }catch(err){ await trFail(err); }
 }
 
 async function trRetrySubmit(){
@@ -1447,12 +1608,11 @@ async function trRetrySubmit(){
 function trFreezeForm(frozen){
   document.querySelectorAll('#trRegPane input, #trRegPane button, #trRegPane textarea')
     .forEach(el=>{ el.disabled=frozen; });
-  const send = $('trBtnSubmit');
-  if(send) send.textContent = frozen ? 'กำลังส่ง…' : 'ส่งรายชื่อ';
+  trSubmitLabel();
   if(!frozen){
     trRenderSportStep(); // กีฬาที่ปิดรับต้องยังกดไม่ได้
     trUpdateStepIndex(TR.sel.step);
-    trSyncAddPlayerBtn();
+    trSync();
   }
 }
 
@@ -1461,7 +1621,7 @@ function trShowError(msg, canRetry=false){
   if(!el) return;
   el.hidden=false; el.className='tr-notice error';
   el.setAttribute('role','alert');
-  el.innerHTML=`<span>⚠️</span><span>${trEsc(msg)}</span>`
+  el.innerHTML=`<span aria-hidden="true">⚠️</span><span>${trEsc(msg)}</span>`
     +(canRetry?`<button id="trRetryBtn" class="tr-btn tr-btn-secondary" style="margin-left:auto;padding:0 16px;min-height:44px;min-width:44px" onclick="trRetrySubmit()">ลองส่งอีกครั้ง</button>`:'');
   el.scrollIntoView({behavior:'smooth', block:'center'});
 }
@@ -1471,8 +1631,8 @@ function trClearError(){
   if(el){el.hidden=true;el.innerHTML='';}
 }
 
-/* ---- แสดงใบรับรอง ---- */
-function trShowReceipt(result, sport, sent){
+/* ---- ส่งแล้ว ---- */
+function trShowReceipt(id, sport, sent, edited=false){
   const team = teamColor(sent.facultyColor);
   $('trRegPane').hidden=true;
   const el=$('trReceiptPane');
@@ -1480,98 +1640,157 @@ function trShowReceipt(result, sport, sent){
   el.hidden=false;
   el.innerHTML=`
     <div class="tr-receipt">
-      <h3 tabindex="-1">ส่งรายชื่อแล้ว ${sent.players.length} คน</h3>
-      <p class="tr-hint">ผู้จัดได้รับข้อมูลแล้ว บันทึกภาพหน้านี้ไว้เป็นหลักฐานได้</p>
+      <svg class="tr-done" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22"/><path pathLength="1" d="M14 25l7 7 14-15"/></svg>
+      <h3 tabindex="-1">${edited?'บันทึกแล้ว':'ลงทะเบียนแล้ว'} ${sent.players.length} คน</h3>
+      <p class="tr-hint">เรียบร้อยแล้ว ไม่ต้องรอยืนยัน กลับมาเพิ่ม แก้ หรือลบชื่อได้ทุกเมื่อจนกว่าจะปิดรับสมัคร</p>
       <ul class="tr-summary-list">
         <li><span>ทีม</span><span>${trEsc(team.name)}${sent.teamName!==team.name?' ('+trEsc(sent.teamName)+')':''}</span></li>
         <li><span>กีฬา</span><span>${trEsc(sport?.sportName||'')} ${trEsc(sport?.type||'')}</span></li>
-        <li><span>เบอร์โทร</span><span>${trEsc(sent.phone)}</span></li>
-        <li><span>เลขอ้างอิง</span><span><code>${trEsc(result.id)}</code></span></li>
+        ${sent.phone?`<li><span>เบอร์โทร</span><span>${trEsc(sent.phone)}</span></li>`:''}
+        <li><span>เลขอ้างอิง</span><span><code>${trEsc(id)}</code></span></li>
       </ul>
-      <ol class="tr-receipt-names">${sent.players.map(p=>`<li>${trEsc(p.name)}</li>`).join('')}</ol>
-      <p class="tr-hint">ใส่ชื่อผิดหรือต้องการเปลี่ยนตัว กรุณาติดต่อผู้จัดพร้อมเลขอ้างอิง</p>
+      <ol class="tr-receipt-names">${sent.players.map(trPersonLi).join('')}</ol>
     </div>
-    <div class="tr-actions" style="justify-content:flex-start;margin-top:18px">
+    <div class="tr-actions tr-next">
       <button type="button" class="tr-btn tr-btn-primary" onclick="trNewRegistration(true)">ลงกีฬาอื่นของทีม${trEsc(team.name)}</button>
+      <button type="button" class="tr-btn tr-btn-secondary" data-tr-edit="${trEsc(id)}">แก้ไขรายชื่อนี้</button>
       <button type="button" class="tr-btn tr-btn-secondary" onclick="trNewRegistration()">ลงชื่อให้ทีมอื่น</button>
     </div>`;
   el.scrollIntoView?.({behavior:'smooth', block:'start'});
+  if(!edited) window.Satun.celebrate?.(el.querySelector('.tr-receipt'));
 }
 
 /* sameTeam = เก็บทีม ชื่อทีม และเบอร์เดิมไว้ แล้วไปเลือกกีฬาถัดไป */
 function trNewRegistration(sameTeam=false){
+  trCloseList();
   if(!sameTeam) TR.sel.team='';
   TR.sel.sport='';
   TR.form.requestId=null;
-  TR.receipt=null; TR.retryPayload=null; TR.locked=false;
+  TR.retryPayload=null; TR.locked=false;
 
   const teamNameEl=$('trTeamName'), phoneEl=$('trPhone'), consentEl=$('trConsent');
   if(teamNameEl && !sameTeam) teamNameEl.value='';
-  if(phoneEl && !sameTeam) phoneEl.value='';
+  if(phoneEl && !sameTeam) phoneEl.value=TR.form.phone='';
   if(consentEl) consentEl.checked=false;
   const rows=$('trPlayerRows');
   if(rows) rows.innerHTML='';
 
-  $('trReceiptPane').hidden=true;
-  $('trReceiptPane').innerHTML='';
-  $('trRegPane').hidden=false;
+  trLeaveReceipt();
   trFreezeForm(false);
   trRenderTeamStep();
   trShowStep(sameTeam?1:0);
   trClearError();
 }
+function trLeaveReceipt(){
+  $('trReceiptPane').hidden=true;
+  $('trReceiptPane').innerHTML='';
+  $('trRegPane').hidden=TR.configEmpty;
+}
 
-/* ---- Tab: รายชื่อทีมสาธารณะ ---- */
-async function trLoadPublicTeams(){
+/* ---- รายชื่อที่ลงไว้แล้วทั้งหมด ---- */
+let trLoads=0; // คำตอบที่ถามไว้ก่อนการบันทึกหรือการโหลดครั้งใหม่ถือว่าเก่า ไม่ใช้
+function trLoadTeams(){
+  const load=++trLoads;
+  return window.Satun.rpc('getRegisteredTeams').then(result=>{
+    if(load!==trLoads) return;
+    TR.teams=(result?.teams||[]).map(t=>({...t, players:t.players.map(p=>trPerson(p.name, p.age)).filter(p=>p.name)})); TR.teamsError=''; TR.teamsReady=true;
+    const now=TR.edit && !TR.locked && TR.teams.find(t=>t.id===TR.edit.id);
+    // คนอื่นเพิ่งแก้ และคนนี้ยังไม่ได้พิมพ์อะไร แสดงฉบับล่าสุดให้เลย
+    if(now && now.updated!==TR.edit.updated && !trDirty() && !$('trRegPane').hidden) trOpenList(now.id);
+    else if(!TR.edit && TR.sel.sport && !TR.locked) trRenderPlayersStep();
+    trRenderSportStep();
+  },error=>{ if(load===trLoads) TR.teamsError=error.message||'โหลดรายชื่อไม่สำเร็จ'; }).then(trRenderRoster);
+}
+const trSportName = id => { const s=TR.config?.sports.find(s=>s.sportId===id); return s ? `${s.sportName} ${s.type}` : id; };
+
+function trEditList(id){
+  return trGuard(async()=>{
+    if(!TR.teams.some(t=>t.id===id)) await trLoadTeams();
+    const list=TR.teams.find(t=>t.id===id);
+    if(!list) return window.Satun.toast(TR.teamsError||'รายชื่อนี้ถูกลบไปแล้ว');
+    trCloseList(); $('trPlayerRows').innerHTML='';
+    TR.sel.team=list.facultyColor; TR.sel.sport=list.sportId;
+    trSwitchTab('form'); trLeaveReceipt();
+    trRenderTeamStep(); trRenderSportStep();
+    trOpenList(id);
+    trShowStep(2);
+  });
+}
+
+/* รายชื่อที่ตรงกับตัวกรอง เรียงตามกีฬาแล้วตามทีม ใช้ทั้งบนจอและในไฟล์ดาวน์โหลด */
+function trShown(){
+  const sports=(TR.config?.sports||[]).map(s=>s.sportId), teams=(window._satunPublicData?.teams||[]).map(t=>t.id);
+  const sport=$('trFilterSport').value||'', team=$('trFilterTeam').value||'', find=trClean($('trFilterText').value).toLowerCase();
+  const rank=(list,id)=>{ const i=list.indexOf(id); return i<0 ? list.length : i; };
+  return TR.teams.filter(t=>(!sport||t.sportId===sport) && (!team||t.facultyColor===team) && (!find||[t.teamName,...t.players.map(p=>p.name)].some(n=>n.toLowerCase().includes(find))))
+    .sort((a,b)=>rank(sports,a.sportId)-rank(sports,b.sportId) || rank(teams,a.facultyColor)-rank(teams,b.facultyColor));
+}
+function trOptions(id, all, items){
+  const el=$(id), now=el.value||'', html=`<option value="">${all}</option>`+items.map(([value,label])=>`<option value="${trEsc(value)}">${trEsc(label)}</option>`).join('');
+  if(el.innerHTML===html) return;
+  el.innerHTML=html; el.value=items.some(([value])=>value===now) ? now : '';
+}
+function trRenderRoster(){
   const el=$('trTeamsList');
   if(!el) return;
-  el.innerHTML='<div class="tr-skeleton" style="height:80px"></div>';
-  try{
-    const result = await window.Satun.rpc('getRegisteredTeams');
-    const teams = result?.teams||[];
-    const badge=$('trTeamsBadge');
-    if(badge){ badge.textContent=String(teams.length); badge.hidden=false; }
-    if(!teams.length){
-      el.innerHTML='<p class="tr-hint">ยังไม่มีทีมที่ส่งรายชื่อ</p>';
-      return;
-    }
-    // จัดกลุ่มตาม sportId
-    const grouped={};
-    teams.forEach(t=>{ (grouped[t.sportId]||(grouped[t.sportId]=[])).push(t); });
-    el.innerHTML = Object.entries(grouped).map(([sportId,list])=>{
-      const sport = TR.config?.sports.find(s=>s.sportId===sportId);
-      return `<div style="margin-bottom:20px">
-        <h4 style="font-size:.9rem;color:var(--tr-muted);margin:0 0 8px;font-weight:600;text-transform:uppercase;letter-spacing:.04em">
-          ${trEsc(sport?.sportName||sportId)} ${trEsc(sport?.type||'')}
-          <span style="background:#e0f2f1;color:var(--tr-teal-dk);border-radius:20px;padding:1px 8px;font-size:.75rem">${list.length} รายการ</span>
-        </h4>
-        ${list.map(t=>{
-          const tData=(window._satunPublicData?.teams||[]).find(x=>x.id===t.facultyColor);
-          const color=tData?.color||'#64748b';
-          const lum=hexLuminance(color);
-          const ink=lum>.179?'#111':'#fff';
-          const statusLabel={pending:'รอตรวจสอบ',approved:'ยืนยันแล้ว',rejected:'ไม่ผ่าน',cancelled:'ยกเลิก'}[t.status]||t.status;
-          return `<div class="tr-teams-row">
-            <span class="tr-color-pill" style="background:${trEsc(color)};color:${ink}">${trEsc(tData?.name||t.facultyColor)}</span>
-            ${t.teamName===tData?.name?'':`<strong style="font-size:.9rem">${trEsc(t.teamName)}</strong>`}
-            <span class="tr-status-badge ${trEsc(t.status)}">${trEsc(statusLabel)}</span>
-          </div>`;
-        }).join('')}
-      </div>`;
-    }).join('');
-  }catch(err){
-    $('trTeamsList').innerHTML=`<p class="tr-hint" style="color:var(--tr-err)">${trEsc(err.message)}</p>`;
+  const badge=$('trTeamsBadge');
+  badge.textContent=String(TR.teams.length); badge.hidden=!TR.teams.length;
+  trOptions('trFilterSport','ทุกกีฬา',(TR.config?.sports||[]).map(s=>[s.sportId,`${s.sportName} ${s.type}`]));
+  trOptions('trFilterTeam','ทุกทีม',(window._satunPublicData?.teams||[]).map(t=>[t.id,`${t.name} ${t.agency||''}`]));
+  const save=document.querySelectorAll('[data-tr-save]'), list=trShown(), people=list.reduce((n,t)=>n+t.players.length,0);
+  save.forEach(b=>{ b.disabled=!list.length; });
+  if(!TR.teamsReady){
+    $('trRosterCount').textContent='';
+    el.innerHTML=TR.teamsError ? `<p class="tr-hint" role="alert">${trEsc(TR.teamsError)}</p><button type="button" class="tr-btn tr-btn-secondary" onclick="trLoadTeams()">ลองใหม่</button>` : '<div class="tr-skeleton" style="height:120px"></div>';
+    return;
   }
+  $('trRosterCount').textContent = list.length ? `${list.length} รายการ รวม ${people} คน` : '';
+  if(!list.length){
+    el.innerHTML=TR.teams.length ? '<p class="tr-hint">ไม่พบรายชื่อที่ตรงกับตัวกรอง</p>' : '<p class="tr-hint">ยังไม่มีทีมที่ลงชื่อ</p>';
+    return;
+  }
+  const bySport=new Map();
+  list.forEach(t=>bySport.set(t.sportId,[...(bySport.get(t.sportId)||[]),t]));
+  el.innerHTML=[...bySport].map(([sportId,teams])=>{
+    const open=TR.config?.sports.find(s=>s.sportId===sportId)?.open;
+    return `<section class="tr-roster"><h3>${sportIcon(sportId)} ${trEsc(trSportName(sportId))} <small>${teams.reduce((n,t)=>n+t.players.length,0)} คน</small></h3><div class="tr-roster-grid">${teams.map(t=>{
+      const team=teamColor(t.facultyColor);
+      return `<article class="tr-roster-card" style="--team:${trEsc(team.color)}"><h4>${trEsc(team.name)}${t.teamName===team.name?'':` <span>${trEsc(t.teamName)}</span>`}</h4><p>${trEsc(team.agency||'')}</p>
+        <ol>${t.players.map(trPersonLi).join('')}</ol>
+        ${open?`<div class="tr-roster-tools"><button type="button" class="tr-btn tr-btn-secondary" data-tr-edit="${trEsc(t.id)}">เพิ่ม / แก้ไข</button><button type="button" class="tr-btn tr-btn-danger" data-tr-drop="${trEsc(t.id)}" aria-label="ลบรายชื่อ ${trEsc(team.name)} ${trEsc(trSportName(sportId))}">ลบ</button></div>`:'<p>ปิดรับสมัครแล้ว</p>'}</article>`;
+    }).join('')}</div></section>`;
+  }).join('');
+}
+
+/* ---- ดาวน์โหลดรายชื่อที่กรองไว้ ---- */
+function trReport(){
+  const label = id => { const el=$(id); return el.value ? (id==='trFilterSport' ? trSportName(el.value) : teamColor(el.value).name) : ''; };
+  const sport=label('trFilterSport'), team=label('trFilterTeam'), find=trClean($('trFilterText').value);
+  return {title:'รายชื่อผู้เข้าแข่งขัน กีฬา สา’สุข สตูล 2570', scope:[sport||'ทุกกีฬา', team||'ทุกทีม', find&&`ค้นหา “${find}”`].filter(Boolean).join(' • '),
+    when:new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})+' น.',
+    file:['รายชื่อผู้เข้าแข่งขัน',sport,team].filter(Boolean).join('_').replace(/[\\/:*?"<>|\s]+/g,'-'),
+    groups:trShown().map(t=>{ const s=TR.config?.sports.find(s=>s.sportId===t.sportId), c=teamColor(t.facultyColor);
+      return {sport:s?.sportName||t.sportId, type:s?.type||'', team:c.name, agency:c.agency||'', color:c.color, name:t.teamName===c.name?'':t.teamName, players:t.players}; })};
+}
+async function trSave(button){
+  const label=button.textContent;
+  button.disabled=true; button.textContent='กำลังสร้าง…';
+  try{ const report=trReport(); window.Satun.toast(await window.SatunReport.save(button.dataset.trSave, report, report.file)); }
+  catch(err){ window.Satun.toast('สร้างไฟล์ไม่สำเร็จ: '+err.message); }
+  finally{ button.disabled=false; button.textContent=label; }
 }
 
 /* ---- ส่งรายชื่อ ไม่ต้องเข้าสู่ระบบ ---- */
 async function trSend(method,...args){
-  const response = await fetch('/api/google',{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({method,args}),
-  });
-  const result = await response.json();
+  let response, result;
+  try{
+    response = await fetch('/api/google',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({method,args}),
+    });
+    result = await response.json();
+  }catch(e){ throw new Error('เชื่อมต่อไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง'); }
   if(!result.ok){
     const err = new Error(result.error||'เกิดข้อผิดพลาด');
     err.code = result.code||null;
@@ -1599,29 +1818,35 @@ function trWireEvents(){
   $('trTeamGrid')?.addEventListener('click',e=>{
     const btn=e.target.closest('[data-tr-team]');
     if(!btn||TR.locked) return;
-    TR.sel.team=btn.dataset.trTeam;
-    TR.sel.sport='';
-    TR.form.requestId=null;
-    trClearError();
-    trRenderTeamStep();
-    trRenderSportStep();
-    trShowStep(1);
+    return trGuard(()=>{
+      trCloseList();
+      TR.sel.team=btn.dataset.trTeam;
+      TR.sel.sport='';
+      TR.form.requestId=null;
+      trClearError();
+      trRenderTeamStep();
+      trRenderSportStep();
+      trShowStep(1);
+    });
   });
 
   // Sport choice
   $('trSportGrid')?.addEventListener('click',e=>{
     const btn=e.target.closest('[data-tr-sport]');
     if(!btn||TR.locked||btn.disabled) return;
-    TR.sel.sport=btn.dataset.trSport;
-    TR.form.requestId=null;
-    trRenderSportStep();
-    trRenderPlayersStep();
-    const sport=TR.config?.sports.find(s=>s.sportId===TR.sel.sport);
-    const rows=$('trPlayerRows');
-    // เปลี่ยนกีฬาแล้วชื่อที่ใส่ไว้ต้องยังอยู่
-    for(let i=rows.children.length;i<(sport?.minPlayers||1);i++) trAddPlayerRow();
-    trSyncAddPlayerBtn();
-    trShowStep(2);
+    return trGuard(()=>{
+      trCloseList();
+      TR.sel.sport=btn.dataset.trSport;
+      trRenderSportStep();
+      trOpenList(trListsHere()[0]?.id); // มีรายชื่ออยู่แล้วให้ลงต่อในชุดเดิม
+      trShowStep(2);
+      trLoadTeams();
+    });
+  });
+  $('trLists')?.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-tr-list]');
+    if(!btn||TR.locked||btn.dataset.trList===(TR.edit?.id||'')) return;
+    return trGuard(()=>trOpenList(btn.dataset.trList));
   });
 
   // Add/remove player
@@ -1629,10 +1854,11 @@ function trWireEvents(){
     if(!TR.locked) trAddPlayerRow()?.focus?.();
   });
   $('trPlayerRows')?.addEventListener('keydown',e=>{
-    if(e.key!=='Enter' || e.isComposing || !e.target.closest('.tr-player-name')) return;
+    if(e.key!=='Enter' || e.isComposing || !e.target.closest('input')) return;
     e.preventDefault();
-    const names=[...document.querySelectorAll('#trPlayerRows .tr-player-name')];
-    (names[names.indexOf(e.target)+1] || trAddPlayerRow())?.focus?.();
+    // ชื่อ → อายุ → ชื่อคนถัดไป
+    const inputs=trRows().flatMap(row=>[trInput(row), trAgeInput(row)].filter(Boolean));
+    (inputs[inputs.indexOf(e.target)+1] || trAddPlayerRow())?.focus?.();
   });
   $('trPlayerRows')?.addEventListener('paste',e=>{
     if(TR.locked || !e.target.closest('.tr-player-name')) return;
@@ -1640,17 +1866,28 @@ function trWireEvents(){
   });
   $('trPlayerRows')?.addEventListener('click',e=>{
     const btn=e.target.closest('.tr-btn-remove');
-    if(!btn||TR.locked) return;
-    const rows=$('trPlayerRows');
-    if(rows && rows.children.length>1){
-      btn.closest('.tr-player-row').remove();
-      trSyncAddPlayerBtn();
-      TR.form.requestId=null;
-    }
+    if(btn && !TR.locked) return trRemoveRow(btn.closest('.tr-player-row'));
   });
-  $('trPlayerRows')?.addEventListener('input',()=>{ TR.form.requestId=null; });
-  $('trTeamName')?.addEventListener('input',()=>{ TR.form.requestId=null; });
-  $('trPhone')?.addEventListener('input',()=>{ TR.form.requestId=null; });
+  for(const id of ['trPlayerRows','trTeamName','trPhone','trConsent']) $(id)?.addEventListener('input',e=>{
+    TR.form.requestId=null;
+    e?.target?.removeAttribute?.('aria-invalid');
+    trSync();
+  });
+  $('trBtnDelete')?.addEventListener('click',()=>{ if(TR.edit && !TR.locked) return trDropList(TR.edit); });
+
+  // รายชื่อทั้งหมด
+  for(const id of ['trFilterSport','trFilterTeam']) $(id)?.addEventListener('change',trRenderRoster);
+  $('trFilterText')?.addEventListener('input',trRenderRoster);
+  $('trPane-list')?.addEventListener('click',e=>{ const btn=e.target.closest('[data-tr-save]'); if(btn) return trSave(btn); });
+  // เบราว์เซอร์ในแอป LINE บันทึกไฟล์ไม่ได้ ต้องเปิดออกมาข้างนอก
+  if(/\bLine\//.test(globalThis.navigator?.userAgent||'')) $('trLineNote').hidden=false;
+  for(const id of ['trTeamsList','trReceiptPane']) $(id)?.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-tr-edit],[data-tr-drop]');
+    if(!btn||TR.locked) return;
+    if(btn.dataset.trEdit) return trEditList(btn.dataset.trEdit);
+    const list=TR.teams.find(t=>t.id===btn.dataset.trDrop);
+    if(list) return trDropList(list);
+  });
 
   $('trBtnBackToSport')?.addEventListener('click',()=>trShowStep(1));
 
@@ -1688,7 +1925,179 @@ window.trSwitchTab=trSwitchTab;
 window.trRetrySubmit=trRetrySubmit;
 window.trNewRegistration=trNewRegistration;
 window.trLoadConfig=trLoadConfig;
+window.trLoadTeams=trLoadTeams;
+// ปิดหน้าทั้งที่ยังไม่ได้ส่ง เบราว์เซอร์จะถามก่อน
+window.addEventListener('beforeunload',e=>{ if(trDirty() || (!TR.edit && trNames().length && !$('trRegPane').hidden)) e.preventDefault(); });
 
+})();
+</script>
+
+<!-- ===== ไฟล์รายชื่อ: Excel, PDF, PNG สร้างในเครื่องผู้ใช้ ไม่ส่งรายชื่อออกไปที่อื่น ===== -->
+<script>
+(()=>{'use strict';
+const encode=text=>new TextEncoder().encode(text);
+const join=parts=>{const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let at=0;for(const p of parts){out.set(p,at);at+=p.length}return out};
+
+// ---- ZIP แบบไม่บีบอัด ใช้ห่อไฟล์ Excel และภาพหลายหน้า ----
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+const crc=bytes=>{let c=~0;for(const b of bytes)c=CRC[(c^b)&255]^(c>>>8);return ~c>>>0};
+const little=(size,...values)=>Uint8Array.from(values.flatMap(v=>Array.from({length:size},(_,i)=>(v>>>8*i)&255)));
+function zip(files){
+ const body=[],index=[];let at=0;
+ for(const [name,data] of files){
+  // บิต 11 บอกว่าชื่อไฟล์เป็น UTF-8 วันที่ใช้ค่าต่ำสุดที่รูปแบบ ZIP รับได้ (1 ม.ค. 1980)
+  const label=encode(name),shared=join([little(2,20,0x800,0,0,33),little(4,crc(data),data.length,data.length),little(2,label.length,0)]);
+  const local=join([little(4,0x04034b50),shared,label]);
+  body.push(local,data);index.push(join([little(4,0x02014b50),little(2,20),shared,little(2,0,0,0),little(4,0,at),label]));at+=local.length+data.length;
+ }
+ const list=join(index);
+ return join([...body,list,little(4,0x06054b50),little(2,0,0,files.length,files.length),little(4,list.length,at),little(2,0)]);
+}
+
+// ---- Excel ----
+const xml=text=>String(text).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const column=i=>String.fromCharCode(65+i);
+const DECL='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',MAIN='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const S={title:1,note:2,head:3,text:4,number:5,strong:6};
+function sheet(rows,{widths,merge=[],freeze,filter,landscape}){
+ const cell=(v,r,c)=>{const [value,style=0]=Array.isArray(v)?v:[v],ref=column(c)+r;
+  return typeof value==='number'?`<c r="${ref}" s="${style}"><v>${value}</v></c>`:value===''?`<c r="${ref}" s="${style}"/>`:`<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`};
+ return DECL+`<worksheet ${MAIN}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${landscape?' tabSelected="1"':''}><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+  +`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+  +`<sheetData>${rows.map((row,i)=>row.length?`<row r="${i+1}">${row.map((v,c)=>cell(v,i+1,c)).join('')}</row>`:'').join('')}</sheetData>`
+  +(filter?`<autoFilter ref="${filter}"/>`:'')+(merge.length?`<mergeCells count="${merge.length}">${merge.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')
+  +`<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${landscape?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;Rหน้า &amp;P/&amp;N</oddFooter></headerFooter></worksheet>`;
+}
+function xlsx({title,scope,when,groups}){
+ const total=groups.reduce((n,g)=>n+g.players.length,0),note=`${scope} • ${groups.length} รายการ รวม ${total} คน • ข้อมูล ณ ${when}`;
+ const head=['ลำดับ','กีฬา','ประเภท','ทีม','หน่วยงาน','ชื่อทีม','ชื่อ - นามสกุล','อายุ (ปี)','ลายมือชื่อ','หมายเหตุ'];
+ let no=0;const people=groups.flatMap(g=>g.players.map(({name,age=''})=>[[++no,S.number],...[g.sport,g.type,g.team,g.agency,g.name,name].map(v=>[v,S.text]),[age,S.number],['',S.text],['',S.text]]));
+ const end=4+people.length,list=[[[title,S.title]],[[note,S.note]],[],head.map(v=>[v,S.head]),...people,[],[],['','','','','','','ลงชื่อ ............................................. ผู้รายงาน'],['','','','','','','(.............................................................)'],['','','','','','','วันที่ ........../........................../................']];
+ const teams=[...new Set(groups.map(g=>g.team))],games=[...new Set(groups.map(g=>`${g.sport} ${g.type}`.trim()))];
+ const count=(game,team)=>groups.filter(g=>(!game||`${g.sport} ${g.type}`.trim()===game)&&(!team||g.team===team)).reduce((n,g)=>n+g.players.length,0);
+ const line=(label,game)=>[[label,game?S.text:S.strong],...[...teams,''].map(team=>[count(game,team),team&&game?S.number:S.strong])];
+ const summary=[[['จำนวนผู้เข้าแข่งขันแต่ละกีฬา แยกตามทีม (คน)',S.title]],[[note,S.note]],[],['กีฬา',...teams,'รวม'].map(v=>[v,S.head]),...games.map(game=>line(game,game)),line('รวม','')];
+ const border='<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>';
+ const fonts=[[16,'111827'],[22,'111827','<b/>'],[15,'475569'],[16,'FFFFFF','<b/>'],[16,'111827','<b/>']].map(([size,color,bold=''])=>`<font>${bold}<sz val="${size}"/><color rgb="FF${color}"/><name val="TH SarabunPSK"/></font>`);
+ const styles=DECL+`<styleSheet ${MAIN}><fonts count="5">${fonts.join('')}</fonts>`
+  +'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill></fills>'
+  +`<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${border}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
+  +`<cellXfs count="7">${[[0,0,0],[1,0,0],[2,0,0],[3,2,1,'center'],[0,0,1],[0,0,1,'center'],[4,0,1,'center']].map(([f,fill,b,align])=>`<xf numFmtId="0" fontId="${f}" fillId="${fill}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${align?` applyAlignment="1"><alignment horizontal="${align}" vertical="center"/></xf>`:'/>'}`).join('')}</cellXfs></styleSheet>`;
+ const names=['รายชื่อ','สรุปจำนวน'],type='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+ return zip([
+  ['[Content_Types].xml',DECL+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/>${names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${type}worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',DECL+`<workbook ${MAIN} xmlns:r="${REL}"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${names[0]}'!$A$4:$J$${end}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'${names[0]}'!$4:$4</definedName></definedNames></workbook>`],
+  ['xl/_rels/workbook.xml.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId3" Type="${REL}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',styles],
+  ['xl/worksheets/sheet1.xml',sheet(list,{widths:[8,16,12,12,30,18,34,10,26,20],merge:['A1:J1','A2:J2'],freeze:4,filter:`A4:J${end}`,landscape:true})],
+  ['xl/worksheets/sheet2.xml',sheet(summary,{widths:[26,...teams.map(()=>12),12],freeze:4})]
+ ].map(([name,text])=>[name,encode(text)]));
+}
+
+// ---- จัดหน้า A4 สำหรับ PDF และ PNG ----
+const PAGE={width:1240,height:1754,left:70,first:262,next:84,end:1664},HEAD=118,ROW=46,GAP=30,SIGN=230;
+function pages(groups){
+ const out=[];let page,y;
+ const start=()=>{y=out.length?PAGE.next:PAGE.first;out.push(page=[])};
+ const put=(item,height)=>{page.push({...item,y,height});y+=height};
+ start();
+ for(const group of groups){
+  // หัวทีมต้องมีชื่อตามมาในหน้าเดียวกันอย่างน้อยสองคน
+  if(page.length&&y+HEAD+ROW*Math.min(2,group.players.length)>PAGE.end)start();
+  put({kind:'head',group},HEAD);
+  group.players.forEach((person,i)=>{
+   if(y+ROW>PAGE.end){start();put({kind:'head',group,again:true},HEAD)}
+   put({kind:'row',no:i+1,group,...person},ROW);
+  });
+  y+=GAP;
+ }
+ if(y+SIGN>PAGE.end)start();
+ put({kind:'sign'},SIGN);
+ return out;
+}
+const PLAIN=[['ลำดับ',90],['ชื่อ - นามสกุล',500],['ลายมือชื่อ',290],['หมายเหตุ',220]],AGED=[['ลำดับ',90],['ชื่อ - นามสกุล',450],['อายุ (ปี)',110],['ลายมือชื่อ',260],['หมายเหตุ',190]];
+const columns=group=>group.players.some(p=>p.age)?AGED:PLAIN;
+async function draw({title,scope,when,groups},type){
+ await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 30px Prompt','กีฬา Aa 0'))).catch(()=>{});
+ const logo=new Image();logo.src='/assets/logo.webp';await logo.decode().catch(()=>{});
+ const sheets=pages(groups),people=groups.reduce((n,g)=>n+g.players.length,0),scale=1.6,out=[],{width,left}=PAGE,right=width-left;
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+ const say=(text,x,y,size,{weight=400,color='#111827',align='left',room=Infinity}={})=>{
+  ctx.textAlign=align;ctx.fillStyle=color;
+  do ctx.font=`${weight} ${size}px Prompt, "Noto Sans Thai", Tahoma, sans-serif`;while(ctx.measureText(text).width>room&&(size-=1)>15);
+  ctx.fillText(text,x,y,room===Infinity?undefined:room);
+ };
+ const rule=(x1,y1,x2,y2,color='#94a3b8',thick=1.2)=>{ctx.fillStyle=color;x1===x2?ctx.fillRect(x1-thick/2,y1,thick,y2-y1):ctx.fillRect(x1,y1-thick/2,x2-x1,thick)};
+ const grid=(top,bottom,cols)=>{let x=left;rule(x,top,x,bottom);for(const [,w] of cols)rule(x+=w,top,x,bottom)};
+ for(const [i,items] of sheets.entries()){
+  canvas.width=width*scale;canvas.height=PAGE.height*scale;ctx.scale(scale,scale);ctx.textBaseline='alphabetic';
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,width,PAGE.height);
+  if(!i){
+   if(logo.naturalWidth)ctx.drawImage(logo,left,60,120,120*logo.naturalHeight/logo.naturalWidth);
+   say(title,left+146,102,38,{weight:700,room:right-left-146});say(scope,left+146,146,26,{weight:600,color:'#0f766e',room:right-left-146});
+   say(`${groups.length} รายการ รวม ${people} คน • ข้อมูล ณ ${when}`,left+146,184,22,{color:'#475569',room:right-left-146});
+   rule(left,226,right,226,'#0f766e',3);
+  }
+  for(const {kind,y,group,again,no,name,age} of items){
+   const cols=group&&columns(group);
+   if(kind==='head'){
+    ctx.fillStyle=/^#[a-f0-9]{6}$/i.test(group.color||'')?group.color:'#64748b';ctx.fillRect(left,y+8,16,52);
+    say(`${group.sport} ${group.type}  ${group.team}${again?' (ต่อ)':''}`,left+32,y+30,27,{weight:700,room:right-left-190});
+    say([group.agency,group.name&&(group.name.startsWith('ทีม')?'':'ทีม ')+group.name].filter(Boolean).join(' • '),left+32,y+59,20,{color:'#475569',room:right-left-190});
+    say(`${group.players.length} คน`,right,y+34,24,{weight:600,align:'right'});
+    ctx.fillStyle='#0f766e';ctx.fillRect(left,y+74,right-left,HEAD-74);
+    let x=left;for(const [label,w] of cols){say(label,x+w/2,y+103,21,{weight:600,color:'#fff',align:'center'});x+=w}
+   }else if(kind==='row'){
+    say(String(no),left+cols[0][1]/2,y+31,22,{align:'center'});say(name,left+cols[0][1]+18,y+31,23,{room:cols[1][1]-32});
+    if(age)say(String(age),left+cols[0][1]+cols[1][1]+cols[2][1]/2,y+31,22,{align:'center'});
+    grid(y,y+ROW,cols);rule(left,y+ROW,right,y+ROW);
+   }else{
+    ['ลงชื่อ ................................................................ ผู้รายงาน','( ................................................................ )','ตำแหน่ง .............................................................','วันที่ ............ / ................................ / ................'].forEach((text,n)=>say(text,right-290,y+62+n*48,22,{align:'center'}));
+   }
+  }
+  rule(left,PAGE.height-66,right,PAGE.height-66,'#cbd5e1');
+  say(`${title} • ${location.host}`,left,PAGE.height-34,19,{color:'#475569'});say(`หน้า ${i+1}/${sheets.length}`,right,PAGE.height-34,19,{color:'#475569',align:'right'});
+  const blob=await new Promise(done=>canvas.toBlob(done,type,.92));if(!blob)throw Error('สร้างภาพไม่สำเร็จ');
+  out.push({bytes:new Uint8Array(await blob.arrayBuffer()),width:canvas.width,height:canvas.height});
+ }
+ return out;
+}
+function pdf(images){
+ const parts=[],at=[];let size=0;
+ const write=part=>{const bytes=typeof part==='string'?encode(part):part;parts.push(bytes);size+=bytes.length};
+ const object=(head,stream)=>{at.push(size);write(`${at.length} 0 obj\n${head}\n`);if(stream){write('stream\n');write(stream);write('\nendstream\n')}write('endobj\n')};
+ const A4='595.28 0 0 841.89',first=3;
+ write('%PDF-1.4\n');write(Uint8Array.of(37,226,227,207,211,10));
+ object('<< /Type /Catalog /Pages 2 0 R >>');
+ object(`<< /Type /Pages /Count ${images.length} /Kids [${images.map((_,i)=>`${first+i*3} 0 R`).join(' ')}] >>`);
+ images.forEach((image,i)=>{
+  const page=first+i*3,paint=encode(`q ${A4} 0 0 cm /P Do Q`);
+  object(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Contents ${page+1} 0 R /Resources << /XObject << /P ${page+2} 0 R >> >> >>`);
+  object(`<< /Length ${paint.length} >>`,paint);
+  object(`<< /Type /XObject /Subtype /Image /Width ${image.width} /Height ${image.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${image.bytes.length} >>`,image.bytes);
+ });
+ const start=size;
+ write(`xref\n0 ${at.length+1}\n0000000000 65535 f \n${at.map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<< /Size ${at.length+1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`);
+ return join(parts);
+}
+
+const TYPES={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf',png:'image/png',zip:'application/zip'};
+/* คืนข้อความบอกผล ภาพหลายหน้ารวมเป็น zip ไฟล์เดียว เบราว์เซอร์จะได้ไม่ถามซ้ำทุกหน้า */
+async function save(kind,report,name){
+ let data,end=kind,told='ดาวน์โหลดแล้ว';
+ if(kind==='xlsx')data=xlsx(report);
+ else{
+  const images=await draw(report,kind==='pdf'?'image/jpeg':'image/png');
+  if(kind==='pdf')data=pdf(images);
+  else if(images.length===1)data=images[0].bytes;
+  else{end='zip';data=zip(images.map((image,i)=>[`${name}-หน้า${String(i+1).padStart(2,'0')}.png`,image.bytes]));told=`ดาวน์โหลดแล้ว ${images.length} หน้า รวมเป็นไฟล์ zip`}
+ }
+ const url=URL.createObjectURL(new Blob([data],{type:TYPES[end]})),link=document.createElement('a');
+ link.href=url;link.download=`${name}.${end}`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ return told;
+}
+window.SatunReport={save,xlsx,pdf,zip,pages,draw,PAGE};
 })();
 </script>
 
