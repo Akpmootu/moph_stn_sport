@@ -15,7 +15,7 @@ test('nothing runs across the page on a day without matches or before the first 
 test('a match in its own time slot runs across the page with both teams',async()=>{
   const {hidden,items}=await ticker('2027-01-04T06:10:00Z');
   assert.equal(hidden,false);assert.equal(items.length,1);
-  assert.match(items[0],/ฟุตซอลหญิง.*คปสอ\.ท่าแพ พบ คปสอ\.ควนโดน/);
+  assert.match(items[0],/ฟุตซอลหญิง.*คปสอ\.มะนัง พบ รพ\.สตูล/);
 });
 
 test('a match the scorer marked as live replaces the guess from the timetable',async()=>{

@@ -41,6 +41,39 @@ const FORMER_NEWS={
  n2:'ฟุตซอล บาสเกตบอล และวอลเลย์บอล (ชาย/หญิง) ทีมละ 800 บาท แบดมินตัน สีละ 800 บาท E-Sport และเปตอง ไม่มีค่าใช้จ่าย รวมทุกรายการเป็นเงิน 5,600 บาท ชำระภายในวันที่ 4 มกราคม 2570',
  n3:'วันเสาร์ที่ 23 มกราคม 2570 ชิงชนะเลิศกีฬาประเภททีม พร้อมกรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์ เวลาและสถานที่จะประกาศอีกครั้ง'
 };
+// ลำดับคู่ฟุตซอลรอบแรกก่อนโปรแกรมฉบับ 29 ธ.ค. 2569 เลขคู่เดิมกลายเป็นคู่อื่น รูปแบบ {eventKey:ชื่อเดิม}
+const FORMER_FUTSAL=(()=>{
+ const labels={};let no=0;
+ for(const [group,a,b] of [
+  ['B','คปสอ.ท่าแพ','คปสอ.ควนโดน'],['B','คปสอ.ละงู','คปสอ.ควนกาหลง'],['A','คปสอ.ทุ่งหว้า','สสจ.+ สสอ.เมืองสตูล'],['A','คปสอ.มะนัง','รพ.สตูล'],
+  ['B','คปสอ.ควนกาหลง','คปสอ.ท่าแพ'],['B','คปสอ.ละงู','คปสอ.ควนโดน'],['A','สสจ.+ สสอ.เมืองสตูล','คปสอ.มะนัง'],['A','รพ.สตูล','คปสอ.ทุ่งหว้า'],
+  ['A','สสจ.+ สสอ.เมืองสตูล','รพ.สตูล'],['A','คปสอ.ทุ่งหว้า','คปสอ.มะนัง'],['B','คปสอ.ละงู','คปสอ.ท่าแพ'],['B','คปสอ.ควนโดน','คปสอ.ควนกาหลง']])
+  for(const gender of ['หญิง','ชาย'])labels['futsal-2570-'+(++no)]=`ฟุตซอล${gender} คู่ที่ ${no} (รอบแรก สาย ${group}): ${a} พบ ${b}`;
+ return labels;
+})();
+// รอบชิงฟุตซอลเดิมยังไม่ประกาศเวลา (00:00)
+const formerStart_=seed=>/^futsal-2570-3[12]$/.test(seed.eventKey)?seed.startsAt.replace('T13:00','T00:00'):seed.startsAt;
+// The futsal numbers now mean other pairs, so every group row must be untouched before any is renamed.
+// A row still carrying a former name marks the sheet as pending; once renamed, later runs leave it alone.
+function renamedEvents_(events){
+ const seeds=new Map(SEED_EVENTS.map(e=>[e.eventKey,e])),scored=new Set(rows_('Scores').map(s=>s.eventKey)),same=(a,b)=>Date.parse(a)===Date.parse(b);
+ const pending=events.some(e=>FORMER_FUTSAL[e.eventKey]===e.label),blocked=[];
+ const former=e=>{
+  const seed=seeds.get(e.eventKey);
+  // แบดมินตันเปลี่ยนเฉพาะชื่อรอบ ส่วนบาสเกตบอลเดิมใช้ชื่อย่อ เช่น ทุ่งหว้า และ สสจ.
+  if(seed&&e.sport==='badminton')return seed.label.replace('(รอบคัดเลือก)','(รอบ 8 ทีม)');
+  return seed&&e.sport==='basketball'?seed.label.replace('สสจ.+ สสอ.เมืองสตูล','สสจ.').replace(/คปสอ\./g,''):FORMER_FUTSAL[e.eventKey];
+ };
+ const renamed=events.map(e=>{
+  const seed=seeds.get(e.eventKey);if(!seed)return e;
+  if(pending&&/^futsal-2570-3[12]$/.test(e.eventKey)&&same(e.startsAt,formerStart_(seed)))return {...e,startsAt:seed.startsAt};
+  const futsal=pending&&FORMER_FUTSAL[e.eventKey],stale=former(e)===e.label&&e.label!==seed.label;
+  if((stale&&e.sport!=='badminton'&&scored.has(e.eventKey))||(futsal&&e.label!==seed.label&&(!stale||e.status!=='scheduled'||!same(e.startsAt,seed.startsAt))))blocked.push(e.eventKey);
+  return stale?{...e,label:seed.label}:e;
+ });
+ if(blocked.length)throw new Error('คู่ที่ลำดับเปลี่ยนมีการแก้ไขหรือมีผลคะแนนแล้ว: '+blocked.join(', ')+' กรุณาตรวจชีต Events และ Scores ก่อน ยังไม่มีการเปลี่ยนข้อมูล');
+ return renamed;
+}
 // Rows as they should stand on the revised calendar: only matches still on the day first published move.
 // Sports.dates changes in the same run, so a later run leaves days managers picked since then alone.
 function revisedEvents_(events){
@@ -56,7 +89,7 @@ function revisedEvents_(events){
   if(finals[e.eventKey])return seed?[{...e,startsAt:seed.startsAt,label:seed.label}]:[];
   if(!seed)return [e];
   const day=Number(seed.startsAt.slice(8,10)),former=FORMER_DAYS[e.sport][day];
-  return [former&&Date.parse(e.startsAt)===Date.parse(seed.startsAt.replace('-'+pad(day)+'T','-'+pad(former)+'T'))?{...e,startsAt:seed.startsAt}:e];
+  return [former&&Date.parse(e.startsAt)===Date.parse(formerStart_(seed).replace('-'+pad(day)+'T','-'+pad(former)+'T'))?{...e,startsAt:seed.startsAt}:e];
  });
 }
 // Owner runs this once per calendar change from the Apps Script editor: setup never touches rows that already exist.
@@ -66,7 +99,7 @@ function updateSchedule2570(){
  return locked_(()=>{
   const old=/^(esport|petanque|badminton|volleyball|basketball|futsal|athletics)-1[12]-\d{1,2}$/;
   if(rows_('Scores').some(s=>old.test(s.eventKey)))throw new Error('มีผลคะแนนผูกกับโปรแกรมเดิม กรุณาตรวจชีต Scores ก่อน ยังไม่มีการเปลี่ยนข้อมูล');
-  const current=rows_('Events'),kept=revisedEvents_(current.filter(e=>!old.test(e.eventKey))),keys=new Set(kept.map(e=>e.eventKey));
+  const current=rows_('Events'),kept=renamedEvents_(revisedEvents_(current.filter(e=>!old.test(e.eventKey)))),keys=new Set(kept.map(e=>e.eventKey));
   const added=SEED_EVENTS.filter(e=>!keys.has(e.eventKey)),removed=current.length-kept.length,moved=kept.filter(e=>!current.includes(e)).length;
   if(added.length||removed||moved){
    const sheet=db_().getSheetByName('Events'),width=TABLES.Events.length;
