@@ -14,7 +14,7 @@ test('a visitor without a team sees who plays whom on the next match day',async(
   assert.match(nodes.dayTitle.textContent,/วันแข่งถัดไป.*4 มกราคม/);assert.match(strip(nodes.dayNote.innerHTML),/อีก 11 วัน/);
   const list=rows(nodes.dayList.innerHTML);
   assert.equal(list.length,8);
-  assert.match(list[0],/13:00.*ฟุตซอลหญิง.*คปสอ\.ท่าแพ.*คปสอ\.ควนโดน/);
+  assert.match(list[0],/13:00.*ฟุตซอลหญิง.*คปสอ\.มะนัง.*รพ\.สตูล/);
   assert.equal(nodes.teamBoard.innerHTML,'');
   assert.equal((nodes.teamPicker.innerHTML.match(/data-my-team="/g)||[]).length,8);
 });
@@ -53,7 +53,7 @@ test('the followed team sees its next opponent, day and time first',async()=>{
 });
 
 test('a finished match moves to results and the next one takes its place',async()=>{
-  const {nodes}=await follow('purple',h=>score(h,'futsal-2570-7','คปสอ.มะนัง','รพ.สตูล',1,3),{now:'2027-01-05T01:00:00Z'});
+  const {nodes}=await follow('purple',h=>score(h,'futsal-2570-1','คปสอ.มะนัง','รพ.สตูล',1,3),{now:'2027-01-05T01:00:00Z'});
   const text=strip(nodes.teamBoard.innerHTML);
   assert.match(text,/ผลล่าสุดของทีม.*มะนัง 1 รพ\.สตูล ✓ 3/);
   assert.match(text,/นัดต่อไป/);
@@ -61,7 +61,7 @@ test('a finished match moves to results and the next one takes its place',async(
 
 test('progress shows standing, knockout stage and events still without a draw',async()=>{
   const {nodes}=await follow('sky',h=>{
-    score(h,'futsal-2570-5','คปสอ.ทุ่งหว้า','สสจ.+ สสอ.เมืองสตูล',2,0);
+    score(h,'futsal-2570-3','คปสอ.ทุ่งหว้า','สสจ.+ สสอ.เมืองสตูล',2,0);
     score(h,'badminton-2570-md2','ควนกาหลง','ทุ่งหว้า',0,2);
     score(h,'badminton-2570-wd1','สสจ./เมืองสตูล','ทุ่งหว้า',2,0);
   });
@@ -69,7 +69,7 @@ test('progress shows standing, knockout stage and events still without a draw',a
   const of=name=>parts.find(p=>p.includes(name));
   const futsal=parts.find(p=>/ฟุตซอล(ชาย|หญิง).*อันดับ 1 จาก 4/.test(p));
   assert.ok(futsal,parts.join('\n'));assert.match(futsal,/แข่งแล้ว 1 จาก 3 นัด/);
-  assert.match(of('ชายคู่'),/รอบรองชนะเลิศ/);assert.match(of('หญิงคู่'),/จบที่รอบ 8 ทีม/);assert.match(of('คู่ผสม'),/รอบ 8 ทีม/);
+  assert.match(of('ชายคู่'),/รอบรองชนะเลิศ/);assert.match(of('หญิงคู่'),/จบที่รอบคัดเลือก/);assert.match(of('คู่ผสม'),/อยู่รอบคัดเลือก/);
   assert.match(of('อีสปอร์ต'),/รอประกาศคู่แข่งขัน/);assert.match(of('เปตอง'),/รอประกาศคู่แข่งขัน/);
 });
 
@@ -162,7 +162,7 @@ test('the back button returns to the previous page',async()=>{
 
 test('results list finished matches, newest first, and explain an empty list',async()=>{
   assert.match(strip((await site(fresh())).nodes.resultList.innerHTML),/ยังไม่มีผล/);
-  const {nodes}=await site(fresh(h=>{score(h,'futsal-2570-7','คปสอ.มะนัง','รพ.สตูล',1,3);score(h,'badminton-2570-md2','ควนกาหลง','ทุ่งหว้า',0,2)}));
+  const {nodes}=await site(fresh(h=>{score(h,'futsal-2570-1','คปสอ.มะนัง','รพ.สตูล',1,3);score(h,'badminton-2570-md2','ควนกาหลง','ทุ่งหว้า',0,2)}));
   const list=rows(nodes.resultList.innerHTML);
   assert.equal(list.length,2);assert.match(list[0],/ชายคู่/);assert.match(nodes.resultCount.textContent,/2 จาก 124/);
   assert.equal(rows(nodes.latestResults.innerHTML).length,2);
@@ -174,6 +174,6 @@ test('labels written by managers are escaped everywhere they appear',async()=>{
 });
 
 test('progress says a sport is being played while its match is live',async()=>{
-  const {nodes}=await follow('sky',h=>edit(h,'futsal-2570-5',{status:'live'}),{now:'2027-01-04T08:10:00Z'});
+  const {nodes}=await follow('sky',h=>edit(h,'futsal-2570-3',{status:'live'}),{now:'2027-01-04T08:10:00Z'});
   assert.ok(nodes.teamBoard.innerHTML.split('class="progress-row').slice(1).map(strip).some(p=>/ฟุตซอล.*กำลังแข่งขัน.*พบ สสจ/.test(p)));
 });

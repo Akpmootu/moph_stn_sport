@@ -14,19 +14,19 @@ test('before any result the letter announces the opening day',async()=>{
   const l=await letter('futsal');
   assert.equal(l.kind,'preview');
   assert.equal(l.headline,'ฟุตซอลเริ่มแข่ง 4 มกราคม');
-  assert.equal(names(l.lead),'คปสอ.ท่าแพ v คปสอ.ควนโดน');
+  assert.equal(names(l.lead),'คปสอ.มะนัง v รพ.สตูล');
   assert.ok(l.lead.teams.every(t=>t.score===undefined&&/^#/.test(t.color)));
   assert.equal(l.results.length,0);
   assert.equal(l.next.rows.length,7);
 });
 
 test('after a match day the letter leads with the last result and lists the others and the next day',async()=>{
-  const l=await letter('futsal',h=>{score(h,'futsal-2570-7','คปสอ.มะนัง','รพ.สตูล',1,3);score(h,'futsal-2570-8','คปสอ.มะนัง','รพ.สตูล',4,2);score(h,'futsal-2570-1','คปสอ.ท่าแพ','คปสอ.ควนโดน',2,2)},'2027-01-04T12:00:00Z');
+  const l=await letter('futsal',h=>{score(h,'futsal-2570-7','คปสอ.ละงู','คปสอ.ควนกาหลง',1,3);score(h,'futsal-2570-8','คปสอ.ละงู','คปสอ.ควนกาหลง',4,2);score(h,'futsal-2570-1','คปสอ.มะนัง','รพ.สตูล',2,2)},'2027-01-04T12:00:00Z');
   assert.equal(l.kind,'result');
-  assert.equal(l.headline,'คปสอ.มะนัง ชนะ รพ.สตูล');
+  assert.equal(l.headline,'คปสอ.ละงู ชนะ คปสอ.ควนกาหลง');
   assert.deepEqual(l.lead.teams.map(t=>[t.score,t.won]),[[4,true],[2,false]]);
   assert.match(l.lead.day,/4 มกราคม 2570/);
-  assert.deepEqual(l.results.map(names),['คปสอ.ท่าแพ v คปสอ.ควนโดน','คปสอ.มะนัง v รพ.สตูล']);
+  assert.deepEqual(l.results.map(names),['คปสอ.มะนัง v รพ.สตูล','คปสอ.ละงู v คปสอ.ควนกาหลง']);
   assert.equal(l.waiting,5);
   assert.match(l.next.day,/8 มกราคม/);
   assert.equal(l.next.rows.length,8);
@@ -34,14 +34,14 @@ test('after a match day the letter leads with the last result and lists the othe
 });
 
 test('matches still to come on the same day are the next ones',async()=>{
-  const l=await letter('futsal',h=>score(h,'futsal-2570-1','คปสอ.ท่าแพ','คปสอ.ควนโดน',1,0),'2027-01-04T06:40:00Z');
+  const l=await letter('futsal',h=>score(h,'futsal-2570-1','คปสอ.มะนัง','รพ.สตูล',1,0),'2027-01-04T06:40:00Z');
   assert.match(l.next.day,/4 มกราคม/);
   assert.ok(l.next.rows.every(r=>r.time!=='13:00'));
   assert.equal(l.waiting,0);
 });
 
 test('a live match is shown as live, and its running score is not reported as a result',async()=>{
-  const l=await letter('futsal',h=>{score(h,'futsal-2570-1','คปสอ.ท่าแพ','คปสอ.ควนโดน',1,0);score(h,'futsal-2570-2','คปสอ.ท่าแพ','คปสอ.ควนโดน',0,1);edit(h,'futsal-2570-2',{status:'live'})},'2027-01-04T06:40:00Z');
+  const l=await letter('futsal',h=>{score(h,'futsal-2570-1','คปสอ.มะนัง','รพ.สตูล',1,0);score(h,'futsal-2570-2','คปสอ.มะนัง','รพ.สตูล',0,1);edit(h,'futsal-2570-2',{status:'live'})},'2027-01-04T06:40:00Z');
   assert.equal(l.lead.key,'futsal-2570-1');
   assert.equal(l.results.length,0);
   assert.equal(l.next.rows[0].live,true);
@@ -80,11 +80,11 @@ test('volleyball winners include both losing semi-finalists as joint third',asyn
 });
 
 test('any played or coming match can be put in the lead',async()=>{
-  const setup=h=>{score(h,'futsal-2570-7','คปสอ.มะนัง','รพ.สตูล',1,3);score(h,'futsal-2570-9','คปสอ.ควนกาหลง','คปสอ.ท่าแพ',1,0)},now='2027-01-08T12:00:00Z';
+  const setup=h=>{score(h,'futsal-2570-7','คปสอ.ละงู','คปสอ.ควนกาหลง',1,3);score(h,'futsal-2570-9','รพ.สตูล','คปสอ.ทุ่งหว้า',1,0)},now='2027-01-08T12:00:00Z';
   const latest=await letter('futsal',setup,now),older=await letter('futsal',setup,now,'futsal-2570-7'),coming=await letter('futsal',setup,now,'futsal-2570-17');
   assert.equal(latest.lead.no,9);assert.equal(older.lead.no,7);
   assert.match(older.next.day,/11 มกราคม/);
-  assert.equal(coming.kind,'preview');assert.equal(coming.headline,'สสจ.+ สสอ.เมืองสตูล พบ รพ.สตูล');
+  assert.equal(coming.kind,'preview');assert.equal(coming.headline,'คปสอ.ทุ่งหว้า พบ คปสอ.มะนัง');
   assert.ok(coming.next.rows.every(r=>r.key!=='futsal-2570-17'));
   const keys=latest.choices.flatMap(g=>g.items.map(i=>i.key));
   assert.ok(keys.includes('futsal-2570-7')&&keys.includes('futsal-2570-17')&&!keys.includes('futsal-2570-10'));

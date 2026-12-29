@@ -40,7 +40,7 @@ test('in the group stage every pair in a group meets exactly once, for women and
   const groups={
     futsal:{A:[k('มะนัง'),k('ทุ่งหว้า'),S,'รพ.สตูล'],B:[k('ละงู'),k('ควนกาหลง'),k('ท่าแพ'),k('ควนโดน')]},
     volleyball:{A:[k('ท่าแพ'),k('ละงู'),k('ควนโดน'),k('ควนกาหลง')],B:[k('มะนัง'),S,k('ทุ่งหว้า'),'รพ.สตูล']},
-    basketball:{A:['รพ.สตูล','ทุ่งหว้า','ละงู','ควนโดน'],B:['ควนกาหลง','ท่าแพ','มะนัง','สสจ.']}};
+    basketball:{A:['รพ.สตูล',k('ทุ่งหว้า'),k('ละงู'),k('ควนโดน')],B:[k('ควนกาหลง'),k('ท่าแพ'),k('มะนัง'),S]}};
   for(const [sport,byGroup] of Object.entries(groups))for(const [group,teams] of Object.entries(byGroup))for(const gender of ['หญิง','ชาย']){
     const pairs=of(events,sport).map(e=>e.label.match(/^\S+?(หญิง|ชาย) คู่ที่ \d+ \(รอบแรก สาย (.)\): (.+) พบ (.+)$/))
       .filter(m=>m&&m[1]===gender&&m[2]===group).map(m=>[m[3],m[4]].sort().join('|')).sort();
@@ -49,23 +49,36 @@ test('in the group stage every pair in a group meets exactly once, for women and
   }
 });
 
+test('futsal follows the organisers’ programme match by match',()=>{
+  const S='สสจ.+ สสอ.เมืองสตูล',k=n=>'คปสอ.'+n,H='รพ.สตูล';
+  const programme=[[4,'A',k('มะนัง'),H],[4,'A',k('ทุ่งหว้า'),S],[4,'B',k('ท่าแพ'),k('ควนโดน')],[4,'B',k('ละงู'),k('ควนกาหลง')],
+    [8,'A',H,k('ทุ่งหว้า')],[8,'A',S,k('มะนัง')],[8,'B',k('ละงู'),k('ควนโดน')],[8,'B',k('ควนกาหลง'),k('ท่าแพ')],
+    [11,'A',k('ทุ่งหว้า'),k('มะนัง')],[11,'A',S,H],[11,'B',k('ควนโดน'),k('ควนกาหลง')],[11,'B',k('ละงู'),k('ท่าแพ')]];
+  const events=published(fresh()).events;
+  programme.forEach(([on,group,a,b],i)=>['หญิง','ชาย'].forEach((gender,j)=>{
+    const no=i*2+j+1,e=events.find(e=>e.eventKey==='futsal-2570-'+no),minutes=13*60+(no-1)%8*30;
+    assert.equal(e.label,`ฟุตซอล${gender} คู่ที่ ${no} (รอบแรก สาย ${group}): ${a} พบ ${b}`);
+    assert.deepEqual([day(e),time(e)],[on,`${Math.floor(minutes/60)}:${String(minutes%60).padStart(2,'0')}`]);
+  }));
+});
+
 test('badminton draws put all eight units in each event once',()=>{
   const {events}=published(fresh());
   const units=['สสจ./เมืองสตูล','ควนกาหลง','ท่าแพ','มะนัง','รพ.สตูล','ควนโดน','ทุ่งหว้า','ละงู'].sort();
   for(const type of ['ชายคู่','หญิงคู่','คู่ผสม']){
     const list=of(events,'badminton').filter(e=>e.label.includes(type));
     assert.equal(list.length,7,type);
-    assert.deepEqual(list.filter(e=>e.label.includes('รอบ 8 ทีม')).flatMap(e=>e.label.split(': ')[1].split(' พบ ')).sort(),units,type);
+    assert.deepEqual(list.filter(e=>e.label.includes('(รอบคัดเลือก)')).flatMap(e=>e.label.split(': ')[1].split(' พบ ')).sort(),units,type);
   }
 });
 
-test('team-sport finals are on 22 January and only volleyball has a time',()=>{
+test('team-sport finals are on 22 January and only basketball still waits for a time',()=>{
   const {events}=published(fresh());
   const finals=events.filter(e=>['futsal','basketball','volleyball'].includes(e.sport)&&e.label.includes('ชิงชนะเลิศ')&&!e.label.includes('รอบรอง'));
   assert.equal(finals.length,6);
   // เที่ยงคืนหมายถึงยังไม่ประกาศเวลา
   assert.ok(finals.every(e=>day(e)===22));
-  assert.ok(finals.filter(e=>e.sport!=='volleyball').every(e=>time(e)==='00:00'));
+  assert.ok(of(finals,'basketball').every(e=>time(e)==='00:00'));assert.deepEqual(of(finals,'futsal').map(time),['13:00','13:00']);
   assert.deepEqual(of(finals,'volleyball').map(e=>[time(e),e.label]),[['15:30','วอลเลย์บอลหญิง คู่ที่ 29 (ชิงชนะเลิศ): ผู้ชนะคู่ที่ 25 พบ ผู้ชนะคู่ที่ 26'],['16:30','วอลเลย์บอลชาย คู่ที่ 30 (ชิงชนะเลิศ): ผู้ชนะคู่ที่ 27 พบ ผู้ชนะคู่ที่ 28']]);
   assert.ok(!of(events,'volleyball').some(e=>e.label.includes('ชิงอันดับ 3')));
 });
@@ -127,8 +140,51 @@ const FORMER_VOLLEY=[
   [32,'23T00:00','วอลเลย์บอลชาย คู่ที่ 32 (ชิงชนะเลิศ): ผู้ชนะคู่ที่ 27 พบ ผู้ชนะคู่ที่ 28']];
 const FORMER={futsal:{22:23},basketball:{22:23},volleyball:{7:13,13:20,20:22},petanque:{21:7}};
 const FORMER_DATES={futsal:[4,8,11,18,23],basketball:[5,12,15,19,23],volleyball:[6,13,20,22,23],petanque:[7]};
+// ลำดับคู่และชื่อหน่วยงานที่ขึ้นเว็บก่อนโปรแกรมฟุตซอลและระเบียบบาสเกตบอลฉบับ 29 ธ.ค. 2569
+const FORMER_FUTSAL_PAIRS=['B): คปสอ.ท่าแพ พบ คปสอ.ควนโดน','B): คปสอ.ละงู พบ คปสอ.ควนกาหลง','A): คปสอ.ทุ่งหว้า พบ สสจ.+ สสอ.เมืองสตูล','A): คปสอ.มะนัง พบ รพ.สตูล',
+  'B): คปสอ.ควนกาหลง พบ คปสอ.ท่าแพ','B): คปสอ.ละงู พบ คปสอ.ควนโดน','A): สสจ.+ สสอ.เมืองสตูล พบ คปสอ.มะนัง','A): รพ.สตูล พบ คปสอ.ทุ่งหว้า',
+  'A): สสจ.+ สสอ.เมืองสตูล พบ รพ.สตูล','A): คปสอ.ทุ่งหว้า พบ คปสอ.มะนัง','B): คปสอ.ละงู พบ คปสอ.ท่าแพ','B): คปสอ.ควนโดน พบ คปสอ.ควนกาหลง'];
+function before29Dec(){
+  const h=fresh();
+  h.sheets.get('Events').rows.slice(1).forEach(row=>{
+    const no=Number(row[0].match(/^futsal-2570-(\d+)$/)?.[1]);
+    if(no&&no<=24)row[5]=`ฟุตซอล${no%2?'หญิง':'ชาย'} คู่ที่ ${no} (รอบแรก สาย ${FORMER_FUTSAL_PAIRS[Math.ceil(no/2)-1]}`;
+    if(no>30)row[2]=row[2].replace('T13:00','T00:00');
+    if(row[1]==='badminton')row[5]=row[5].replace('รอบคัดเลือก','รอบ 8 ทีม');
+    if(row[1]==='basketball')row[5]=row[5].replace('สสจ.+ สสอ.เมืองสตูล','สสจ.').replaceAll('คปสอ.','');
+  });
+  return h;
+}
+
+test('the new futsal order and basketball names replace the former ones, once',()=>{
+  const h=before29Dec(),want=published(fresh()),get=key=>published(h).events.find(e=>e.eventKey===key);
+  assert.match(get('futsal-2570-1').label,/ท่าแพ พบ คปสอ\.ควนโดน/);assert.match(get('basketball-2570-4f').label,/: มะนัง พบ สสจ\.$/);
+  h.api.saveEvent({...get('futsal-2570-1'),venue:'โรงยิม'});
+  // แบดมินตันเปลี่ยนแค่ชื่อรอบ คู่ที่มีผลแล้วจึงเปลี่ยนได้
+  h.api.saveScore({eventKey:'badminton-2570-md1',teamA:'สสจ./เมืองสตูล',teamB:'ละงู',a:2,b:0});
+  const result=h.api.updateSchedule2570();
+  assert.deepEqual(plain(result),{removed:0,moved:62,added:0,kept:124,news:0});
+  assert.equal(get('futsal-2570-1').venue,'โรงยิม');
+  assert.deepEqual(published(h).events.map(e=>({...e,venue:''})),want.events.map(e=>({...e,venue:''})));
+  // ผู้จัดการแก้หลังอัปเดตแล้ว รันซ้ำต้องไม่ทับ
+  h.api.saveEvent({...get('futsal-2570-31'),startsAt:'2027-01-22T00:00:00+07:00'});h.api.saveEvent({...get('futsal-2570-3'),status:'postponed'});
+  h.api.saveScore({eventKey:'futsal-2570-1',teamA:'ก',teamB:'ข',a:1,b:0});
+  const after=published(h);h.api.updateSchedule2570();assert.deepEqual(published(h),after);
+});
+
+test('the futsal order is left for a person when a match was scored, moved or renamed',()=>{
+  const row=(h,key)=>published(h).events.find(e=>e.eventKey===key);
+  for(const change of [
+    h=>h.api.saveScore({eventKey:'futsal-2570-7',teamA:'ก',teamB:'ข',a:1,b:0}),
+    h=>h.api.saveEvent({...row(h,'futsal-2570-7'),startsAt:'2027-01-04T17:00:00+07:00'}),
+    h=>h.api.saveEvent({...row(h,'futsal-2570-7'),label:'ฟุตซอลหญิง คู่ที่ 7 (รอบแรก สาย A): ก พบ ข'})]){
+    const h=before29Dec();change(h);const before=published(h);
+    assert.throws(()=>h.api.updateSchedule2570(),/futsal-2570-7 /);assert.deepEqual(published(h),before);
+  }
+});
+
 function before25Dec(){
-  const h=fresh(),pad=n=>String(n).padStart(2,'0'),events=h.sheets.get('Events').rows;
+  const h=before29Dec(),pad=n=>String(n).padStart(2,'0'),events=h.sheets.get('Events').rows;
   for(let i=events.length-1;i>0;i--)if(/^volleyball-2570-(29|30)$/.test(events[i][0]))events.splice(i,1);
   events.slice(1).forEach(row=>{const d=Number(row[2].slice(8,10)),was=FORMER[row[1]]?.[d];if(was)row[2]=row[2].replace('-01-'+pad(d),'-01-'+pad(was))});
   for(const [no,start,label] of FORMER_VOLLEY)events.push(['volleyball-2570-'+no,'volleyball','2027-01-'+start+':00+07:00','รอประกาศสถานที่','scheduled',label]);
@@ -158,7 +214,7 @@ test('moving the calendar keeps scores, venues, renamed teams and days managers 
   h.api.saveEvent({...get('volleyball-2570-9'),venue:'สนามกลาง',label:'วอลเลย์บอลหญิง คู่ที่ 9 (รอบแรก สาย A): ก พบ ข'});
   h.api.saveEvent({...get('volleyball-2570-10'),startsAt:'2027-01-16T09:00:00+07:00'});
   h.api.saveEvent({...get('volleyball-2570-30'),venue:'โรงยิม'});
-  h.api.saveScore({eventKey:'futsal-2570-1',teamA:'ก',teamB:'ข',a:1,b:0});
+  h.api.saveScore({eventKey:'esport-2570-1',teamA:'ก',teamB:'ข',a:1,b:0});
   h.api.updateNews({id:'n1',type:'ประกาศ',title:'ปฏิทินการแข่งขันกีฬา ประจำปี 2570',body:'ผู้จัดการแก้เนื้อหาเอง'});
   h.api.updateSchedule2570();
   assert.equal(day(get('volleyball-2570-9')),7);assert.equal(get('volleyball-2570-9').venue,'สนามกลาง');assert.match(get('volleyball-2570-9').label,/ก พบ ข/);
@@ -211,11 +267,11 @@ test('calendar opens on January 2570 with one entry per sport per day',async()=>
   assert.match(strip(cells[13]),/กวป\./);assert.match(strip(cells[21]),/ชิงชนะเลิศ/);assert.doesNotMatch(strip(cells[22]),/ชิงชนะเลิศ/);
 });
 
-test('each sport shows its format and rules, and its matches are in the schedule',async()=>{
+test('each sport shows its format, and its matches are in the schedule',async()=>{
   const {nodes,click}=await site(),part=id=>strip(nodes.sportPrograms.innerHTML.split(`id="program-${id}"`)[1].split('</details>')[0]);
-  assert.match(part('basketball'),/40 ปี/);assert.match(part('badminton'),/21 แต้ม/);assert.match(part('petanque'),/รอประกาศ/);
+  assert.match(part('basketball'),/สาย B: คปสอ\.ควนกาหลง.*สสจ\.\+ สสอ\.เมืองสตูล/);assert.match(part('badminton'),/21 แมตช์/);assert.match(part('petanque'),/รอประกาศ/);
   click({day:'all'});const agenda=strip(nodes.agenda.innerHTML);
-  assert.match(agenda,/คปสอ\.ท่าแพ คปสอ\.ควนโดน/);assert.match(agenda,/รอเวลา/);assert.match(agenda,/ตั้งแต่ 10:00/);assert.match(agenda,/เวลารายคู่จะแจ้งให้ทราบอีกครั้ง/);
+  assert.match(agenda,/คปสอ\.มะนัง รพ\.สตูล/);assert.match(agenda,/รอเวลา/);assert.match(agenda,/ตั้งแต่ 10:00/);assert.match(agenda,/เวลารายคู่จะแจ้งให้ทราบอีกครั้ง/);
 });
 
 const TEAMS=['สสจ.+ สสอ.เมืองสตูล','รพ.สตูล'];
@@ -255,7 +311,7 @@ test('volleyball has no third-place match: both losing semi-finalists share it',
 test('knockout sports run from eight teams to the champion',async()=>{
   const nodes=await bracket('badminton','แบดมินตันคู่ผสม'),cols=columns(nodes);
   assert.equal(cols.length,4);
-  assert.match(cols[0],/สสจ\.\/เมืองสตูล.*ควนโดน/);assert.match(cols[2],/ผู้ชนะคู่ที่ 5/);assert.match(cols[3],/ชนะเลิศ/);
+  assert.match(cols[0],/รอบคัดเลือก.*สสจ\.\/เมืองสตูล.*ควนโดน/);assert.match(columns(await bracket('esport'))[0],/รอบ 8 ทีม/);assert.match(cols[2],/ผู้ชนะคู่ที่ 5/);assert.match(cols[3],/ชนะเลิศ/);
 });
 
 test('saved scores send winners through to the champion',async()=>{
@@ -276,10 +332,38 @@ test('a score still in play sends nobody through',async()=>{
 });
 
 test('group tables add up results without declaring who qualifies',async()=>{
-  const nodes=await bracket('futsal','ฟุตซอลหญิง',h=>h.api.saveScore({eventKey:'futsal-2570-7',teamA:'รพ.สตูล',teamB:'คปสอ.มะนัง',a:3,b:1}));
+  const nodes=await bracket('futsal','ฟุตซอลหญิง',h=>h.api.saveScore({eventKey:'futsal-2570-1',teamA:'รพ.สตูล',teamB:'คปสอ.มะนัง',a:3,b:1}));
   const rows=nodes.bracketView.innerHTML.split('class="group"')[1].split('<tr>').slice(2).map(strip);
-  assert.match(rows[0],/รพ\.สตูล 1 1 0 0 3–1/);assert.match(rows[3],/มะนัง 1 0 0 1 1–3/);
+  assert.match(rows[0],/รพ\.สตูล 1 1 0 0 3–1 3/);assert.match(rows[3],/มะนัง 1 0 0 1 1–3 0/);
   assert.match(columns(nodes)[0],/ที่ 1 สาย A/);
+});
+
+test('group tables rank by the points and head-to-head of the rules',async()=>{
+  const table=async(sport,category,group,results)=>{
+    const nodes=await bracket(sport,category,h=>results.forEach(([no,teamA,teamB,a,b])=>h.api.saveScore({eventKey:sport+'-2570-'+no,teamA,teamB,a,b})));
+    return nodes.bracketView.innerHTML.split('class="group"')[group].split('<tr>').slice(2).map(strip);
+  };
+  const S='สสจ.+ สสอ.เมืองสตูล',MN='คปสอ.มะนัง',TW='คปสอ.ทุ่งหว้า',H='รพ.สตูล';
+  // ทุ่งหว้าและมะนังมี 3 แต้มเท่ากัน ผลต่างประตูของมะนังดีกว่า แต่ทุ่งหว้าชนะในนัดที่พบกัน
+  const futsal=await table('futsal','ฟุตซอลหญิง',1,[[1,MN,H,9,0],[17,TW,MN,1,0],[3,TW,S,0,5]]);
+  assert.match(futsal[0],/สสจ.* 3 $/);assert.match(futsal[1],/ทุ่งหว้า.* 3 $/);assert.match(futsal[2],/มะนัง.* 3 $/);
+  // บาสเกตบอลแพ้ได้ 1 แต้ม
+  const basketball=await table('basketball','บาสเกตบอลชาย',1,[['1m',H,TW,40,30]]);
+  assert.match(basketball[0],/รพ\.สตูล.* 2 $/);assert.match(basketball[1],/ทุ่งหว้า.* 1 $/);
+  assert.doesNotMatch((await bracket('volleyball','วอลเลย์บอลชาย')).bracketView.innerHTML,/แต้ม/);
+});
+
+test('the rules page follows the organisers’ documents and links to the files',async()=>{
+  const {nodes,goto,location}=await site(),text=()=>strip(nodes.rulesView.innerHTML);
+  const pick=id=>nodes.rulesSports.listeners.click({target:{closest:()=>({dataset:{rulesSport:id}})}});
+  goto('#rules?sport=basketball');
+  assert.match(text(),/ควอเตอร์ละ 15 นาที.*ควอเตอร์ละ 12 นาที/);assert.match(text(),/40 ปีขึ้นไป 2530 ลงไป ต้องอยู่ในสนาม 2 คน/);assert.match(text(),/ชนะ 2 แต้ม แพ้ 1 แต้ม/);
+  pick('futsal');assert.equal(location.hash,'#rules?sport=futsal');
+  assert.match(text(),/ไม่เกิน 15 คน/);assert.match(text(),/35–39 ปี 2531–2535 1 คน/);assert.match(text(),/ชนะ 3 แต้ม เสมอ 1 แต้ม/);assert.match(text(),/ยิงจุดโทษ/);assert.match(text(),/สกอร์ 0-2/);
+  pick('badminton');assert.match(text(),/21 แต้ม/);assert.match(text(),/ได้เพียง 1 ประเภท/);
+  pick('volleyball');assert.match(text(),/ยังไม่มีระเบียบฉบับเต็ม/);assert.doesNotMatch(nodes.rulesView.innerHTML,/assets\/docs/);
+  const html=fs.readFileSync(path.join(__dirname,'../apps-script/Index.html'),'utf8'),files=[...html.matchAll(/file:'([\w-]+\.\w+)'/g)].map(m=>m[1]);
+  assert.equal(files.length,3);for(const file of files)assert.ok(fs.existsSync(path.join(__dirname,'../assets/docs',file)),file);
 });
 
 test('a sport without a draw says so',async()=>{
@@ -289,7 +373,7 @@ test('a sport without a draw says so',async()=>{
 test('choosing a match fills in its teams on the score form',async()=>{
   const {nodes}=await site();
   nodes.scoreEvent.value='futsal-2570-1';nodes.scoreEvent.listeners.change();
-  assert.equal(nodes.scoreTeamA.value,'คปสอ.ท่าแพ');assert.equal(nodes.scoreTeamB.value,'คปสอ.ควนโดน');
+  assert.equal(nodes.scoreTeamA.value,'คปสอ.มะนัง');assert.equal(nodes.scoreTeamB.value,'รพ.สตูล');
   nodes.scoreEvent.value='futsal-2570-25';nodes.scoreEvent.listeners.change();
   assert.equal(nodes.scoreTeamA.value,'');
 });
@@ -297,7 +381,7 @@ test('choosing a match fills in its teams on the score form',async()=>{
 test('one menu entry leads to signing up',()=>{
   const html=fs.readFileSync(path.join(__dirname,'../apps-script/Index.html'),'utf8');
   const nav=html.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0],routes=[...nav.matchAll(/data-route="([^"]+)"/g)].map(m=>m[1]);
-  assert.deepEqual(routes,['home','schedule','results','news','register','admin','manager']);
+  assert.deepEqual(routes,['home','schedule','results','rules','news','register','admin','manager']);
   assert.equal((html.match(/<nav class="signup-steps"/g)||[]).length,2);
   assert.doesNotMatch(html,/class="top-cta"/);
 });
