@@ -1134,6 +1134,8 @@ const RULES={
    ['การแข่งขัน',['แข่ง 2 ใน 3 เซต เซตละ 21 แต้ม','ไม่แบ่งช่วงอายุ','ทีมที่แพ้ตกรอบ ทีมที่ชนะผ่านเข้าสู่รอบต่อไป']],
    ['ข้อกำหนดนักกีฬา',['นักกีฬา 1 คน ลงแข่งขันได้เพียง 1 ประเภทเท่านั้น','ชายคู่ หญิงคู่ และคู่ผสม ต้องใช้รายชื่อนักกีฬาแยกกัน']]]}
 };
+// Apps Script cannot serve repository files, so that page links to the copies on the public site.
+const ruleFile=file=>window.SATUN_VERCEL?`href="/assets/docs/${file}" download`:`href="https://mophstnsport.vercel.app/assets/docs/${file}" target="_blank" rel="noopener"`;
 let rulesSport='',rulesHTML='';
 function drawRules(){
  if(!sports.length)return;
@@ -1143,7 +1145,7 @@ function drawRules(){
  rulesSport=sport.id;
  const picker=list.map(s=>`<button type="button" data-rules-sport="${escapeHTML(s.id)}" aria-pressed="${s===sport}"><span aria-hidden="true">${escapeHTML(s.icon)}</span> ${escapeHTML(s.name)}</button>`).join('');
  const side=s=>`<section class="rule-side"><h3>${s.name}</h3><dl>${s.facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${s.ages?`<table class="rule-ages"><caption>ลงสนามตามกลุ่มอายุ</caption><thead><tr><th scope="col">กลุ่มอายุ</th><th scope="col">ปีเกิด (พ.ศ.)</th><th scope="col">จำนวน</th></tr></thead><tbody>${s.ages.map(([age,born,count])=>`<tr><th scope="row">${age}</th><td>${born}</td><td>${count}</td></tr>`).join('')}</tbody></table><p class="day-note">${s.ageNote}</p>`:''}</section>`;
- const body=`<h2>${escapeHTML(sport.name)}</h2>${rules?'':'<p class="rule-pending">ยังไม่มีระเบียบฉบับเต็มของกีฬานี้ แสดงเฉพาะรูปแบบที่ประกาศแล้ว</p>'}${SPORT_FACTS[sport.id]?items(SPORT_FACTS[sport.id]):''}<div class="rule-actions">${rules?`<a class="btn btn-lime" href="/assets/docs/${rules.file}" download>ดาวน์โหลด${rules.fileName} (${rules.file.split('.').pop().toUpperCase()})</a>`:''}${sport.id==='athletics'?'':`<button type="button" class="btn btn-outline" data-bracket-link="${escapeHTML(sport.id)}">ดูสายการแข่งขัน</button>`}</div>${rules?.sides?`<div class="rule-sides">${rules.sides.map(side).join('')}</div>`:''}${rules?`<div class="rule-notes">${rules.notes.map(([title,facts])=>`<section><h3>${title}</h3>${items(facts)}</section>`).join('')}</div>`:''}`;
+ const body=`<h2>${escapeHTML(sport.name)}</h2>${rules?'':'<p class="rule-pending">ยังไม่มีระเบียบฉบับเต็มของกีฬานี้ แสดงเฉพาะรูปแบบที่ประกาศแล้ว</p>'}${SPORT_FACTS[sport.id]?items(SPORT_FACTS[sport.id]):''}<div class="rule-actions">${rules?`<a class="btn btn-lime" ${ruleFile(rules.file)}>ดาวน์โหลด${rules.fileName} (${rules.file.split('.').pop().toUpperCase()})</a>`:''}${sport.id==='athletics'?'':`<button type="button" class="btn btn-outline" data-bracket-link="${escapeHTML(sport.id)}">ดูสายการแข่งขัน</button>`}</div>${rules?.sides?`<div class="rule-sides">${rules.sides.map(side).join('')}</div>`:''}${rules?`<div class="rule-notes">${rules.notes.map(([title,facts])=>`<section><h3>${title}</h3>${items(facts)}</section>`).join('')}</div>`:''}`;
  document.getElementById('rulesScene').src='/assets/scene-'+encodeURIComponent(sport.id)+'.webp';
  if(picker+body===rulesHTML)return;
  rulesHTML=picker+body;

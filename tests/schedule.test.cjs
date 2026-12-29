@@ -366,6 +366,12 @@ test('the rules page follows the organisers’ documents and links to the files'
   assert.equal(files.length,3);for(const file of files)assert.ok(fs.existsSync(path.join(__dirname,'../assets/docs',file)),file);
 });
 
+test('rule files download from the public site when the page is served by Apps Script',async()=>{
+  const link=async vercel=>(await openSite(fresh(),{vercel})).nodes.rulesView.innerHTML.match(/<a class="btn btn-lime" ([^>]*)>/)[1];
+  assert.equal(await link(true),'href="/assets/docs/futsal-2570.pdf" download');
+  assert.equal(await link(false),'href="https://mophstnsport.vercel.app/assets/docs/futsal-2570.pdf" target="_blank" rel="noopener"');
+});
+
 test('a sport without a draw says so',async()=>{
   assert.match(strip((await bracket('petanque')).bracketView.innerHTML),/รอประกาศคู่แข่งขัน/);
 });
