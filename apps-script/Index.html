@@ -1072,7 +1072,8 @@ const clock=date=>date.toLocaleTimeString('en-GB',{timeZone:'Asia/Bangkok',hour:
 const thaiDate=(date,options)=>date.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',...options});
 const undecided=e=>clock(e.date)==='00:00';
 // Matches of one sport sharing a start time only have a published session start, not their own time.
-const sharesStart=e=>events.some(other=>other!==e&&other.id===e.id&&other.date.getTime()===e.date.getTime());
+// The futsal programme prints a time for every match, so its two finals at 13.00 are both exactly that.
+const sharesStart=e=>e.id!=='futsal'&&events.some(other=>other!==e&&other.id===e.id&&other.date.getTime()===e.date.getTime());
 function timeText(e){
  if(undecided(e))return 'รอประกาศเวลา';
  return sharesStart(e)?`เริ่ม ${clock(e.date)} น. • เวลารายคู่จะแจ้งให้ทราบอีกครั้ง`:`${clock(e.date)} น.`;
@@ -1098,11 +1099,11 @@ for(const id of ['homeVenues','scheduleVenues'])document.getElementById(id).inne
 const SHARED_THIRD=new Set(['volleyball']);
 const SPORT_FACTS={
  futsal:['ประเภททีมชายและทีมหญิง','สาย A: คปสอ.มะนัง, คปสอ.ทุ่งหว้า, สสจ.+ สสอ.เมืองสตูล, รพ.สตูล','สาย B: คปสอ.ละงู, คปสอ.ควนกาหลง, คปสอ.ท่าแพ, คปสอ.ควนโดน','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ มีชิงอันดับ 3'],
- volleyball:['ประเภททีมชายและทีมหญิง','สาย A: คปสอ.ท่าแพ, คปสอ.ละงู, คปสอ.ควนโดน, คปสอ.ควนกาหลง','สาย B: คปสอ.มะนัง, สสจ.+ สสอ.เมืองสตูล, คปสอ.ทุ่งหว้า, รพ.สตูล','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ','ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศครองอันดับ 3 ร่วมกัน'],
+ volleyball:['ประเภททีมชายและทีมหญิง ไม่แบ่งรุ่นอายุ','ใช้กติกาสากลทั่วไป','สาย A: คปสอ.ท่าแพ, คปสอ.ละงู, คปสอ.ควนโดน, คปสอ.ควนกาหลง','สาย B: คปสอ.มะนัง, สสจ.+ สสอ.เมืองสตูล, คปสอ.ทุ่งหว้า, รพ.สตูล','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ','ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศครองอันดับ 3 ร่วมกัน'],
  basketball:['ประเภททีมชายและทีมหญิง','สาย A: รพ.สตูล, คปสอ.ทุ่งหว้า, คปสอ.ละงู, คปสอ.ควนโดน','สาย B: คปสอ.ควนกาหลง, คปสอ.ท่าแพ, คปสอ.มะนัง, สสจ.+ สสอ.เมืองสตูล','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ มีชิงอันดับ 3'],
  badminton:['ประเภทชายคู่ หญิงคู่ และคู่ผสม ประเภทละ 8 หน่วยงาน รวม 21 แมตช์','รอบคัดเลือกหาทีมเข้ารอบรองชนะเลิศ แล้วหาผู้ชนะเข้าสู่รอบชิงชนะเลิศ'],
  esport:['ROV 8 ทีม แข่งจบในวันเดียว','แพ้คัดออก แข่งแบบ 1 เกมตัดสินผล'],
- petanque:['รอประกาศประเภทและคู่แข่งขัน'],
+ petanque:['ประเภทชายคู่ หญิงคู่ และคู่ผสม','แบ่ง 2 รุ่นอายุ: ไม่เกิน 45 ปี และ 45 ปีขึ้นไป','แข่งขันตามกติกาการแข่งขันเปตอง','รอประกาศคู่แข่งขัน'],
  athletics:['วันเสาร์ที่ 23 มกราคม 2570 พร้อมกีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์','รอบชิงชนะเลิศฟุตซอล บาสเกตบอล และวอลเลย์บอล แข่งก่อนหน้าหนึ่งวัน คือศุกร์ที่ 22 มกราคม 2570']
 };
 // ถ้อยคำตามเอกสารของผู้จัด (ฟุตซอล PDF, บาสเกตบอลและแบดมินตัน DOCX) แก้ที่นี่เมื่อผู้จัดส่งฉบับใหม่ แล้วเปลี่ยนไฟล์ใน assets/docs ด้วย
@@ -1122,7 +1123,7 @@ const RULES={
  basketball:{file:'basketball-2570.docx',fileName:'ระเบียบและทะเบียนรายชื่อบาสเกตบอล',
   sides:[
    {name:'ทีมชาย',facts:[['ส่งรายชื่อ','ไม่จำกัดจำนวน ตัวสำรองไม่จำกัด'],['ลงแข่งขัน','5 คน'],['เวลาแข่งขัน','เล่น 2 ควอเตอร์ ควอเตอร์ละ 15 นาที (ไม่มีหยุดเวลา)'],['พักครึ่ง','3 นาที'],['ขอเวลานอก','ครึ่งละ 1 นาที/ทีม'],['กติกา','ตามระเบียบสากลทั่วไป']],
-    ages:[['ไม่เกิน 40 ปี','2531 ขึ้นไป','ไม่เกิน 3 คน'],['40 ปีขึ้นไป','2530 ลงไป','ต้องอยู่ในสนาม 2 คน']],ageNote:AGE_SWAP},
+    ages:[['ไม่เกิน 40 ปี','2531 ขึ้นไป','ไม่เกิน 3 คน'],['40 ปีขึ้นไป','2530 ลงไป','ต้องอยู่ในสนามตลอดเวลา 2 คน']],ageNote:AGE_SWAP},
    {name:'ทีมหญิง',facts:[['ส่งรายชื่อ','ไม่จำกัดจำนวน ตัวสำรองไม่จำกัด'],['ลงแข่งขัน','5 คน'],['กลุ่มอายุ','ไม่แบ่งอายุ (ไม่จำกัด)'],['เวลาแข่งขัน','เล่น 2 ควอเตอร์ ควอเตอร์ละ 12 นาที (ไม่มีหยุดเวลา)'],['พักครึ่ง','3 นาที'],['ขอเวลานอก','ครึ่งละ 1 นาที/ทีม'],['กติกา','ตามระเบียบสากลทั่วไป']]}],
   notes:[
    ['คุณสมบัตินักกีฬา',['ข้าราชการ พนักงานราชการ ลูกจ้าง ฯลฯ ทุกตำแหน่งที่ทำงานสังกัดสาธารณสุขสตูล เล่นได้ไม่จำกัดระยะเวลาทำงาน','ผู้เกษียณราชการสังกัดที่เกษียณ และบุคลากรสหกรณ์ออมทรัพย์สาธารณสุข อยู่สังกัด รพ.สตูล']],
@@ -1209,8 +1210,13 @@ const statusMark=e=>STATUS[e.status]&&e.status!=='final'?` • <span class="stat
 const matchCard=m=>`<article class="match"><header>คู่ที่ ${m.no} • ${shortWhen(m.e)}${statusMark(m.e)}</header>${sidesMarkup(m)}</article>`;
 // Group points from the organisers' rules. Sports without published points keep the order by wins.
 const POINTS={futsal:{won:3,drawn:1,lost:0},basketball:{won:2,drawn:0,lost:1}};
+// Teams that are still level stand in the order the draw lists them, A1 to A4 and B1 to B4.
+function drawOrder(m){
+ const line=`สาย ${m?.round.match(GROUP_ROUND)?.[1]}: `;
+ return SPORT_FACTS[m?.e.id]?.find(fact=>fact.startsWith(line))?.slice(line.length).split(', ')||[];
+}
 function standings(list){
- const points=POINTS[list[0]?.e.id];
+ const points=POINTS[list[0]?.e.id],order=drawOrder(list[0]),place=r=>order.includes(r.team)?order.indexOf(r.team):order.length;
  const table=new Map();
  for(const m of list)m.teams.forEach((team,i)=>{
   if(!table.has(team))table.set(team,{team,played:0,won:0,drawn:0,lost:0,scored:0,conceded:0});
@@ -1218,7 +1224,7 @@ function standings(list){
   const row=table.get(team);row.played++;row.scored+=m.score[i];row.conceded+=m.score[1-i];
   if(m.winner===undefined)row.drawn++;else if(m.winner===i)row.won++;else row.lost++;
  });
- const all=[...table.values()],goals=(a,b)=>(b.scored-b.conceded)-(a.scored-a.conceded)||b.scored-a.scored;
+ const all=[...table.values()].sort((a,b)=>place(a)-place(b)),goals=(a,b)=>(b.scored-b.conceded)-(a.scored-a.conceded)||b.scored-a.scored;
  if(!points)return all.sort((a,b)=>b.won-a.won||b.drawn-a.drawn||goals(a,b));
  for(const row of all)row.points=row.won*points.won+row.drawn*points.drawn+row.lost*points.lost;
  // Level on points: results among the level teams first, then goal difference, then goals scored.

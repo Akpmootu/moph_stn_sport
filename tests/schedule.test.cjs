@@ -338,6 +338,21 @@ test('group tables add up results without declaring who qualifies',async()=>{
   assert.match(columns(nodes)[0],/ที่ 1 สาย A/);
 });
 
+test('group tables start in the order of the draw',async()=>{
+  const names=async(sport,category)=>(await bracket(sport,category)).bracketView.innerHTML.split('class="group"').slice(1).map(g=>g.split('<tr>').slice(2).map(r=>strip(r).split(' 0 ')[0].trim()));
+  const S='สสจ.+ สสอ.เมืองสตูล';
+  for(const type of ['หญิง','ชาย'])assert.deepEqual(await names('futsal','ฟุตซอล'+type),[['คปสอ.มะนัง','คปสอ.ทุ่งหว้า',S,'รพ.สตูล'],['คปสอ.ละงู','คปสอ.ควนกาหลง','คปสอ.ท่าแพ','คปสอ.ควนโดน']]);
+  assert.deepEqual(await names('basketball','บาสเกตบอลชาย'),[['รพ.สตูล','คปสอ.ทุ่งหว้า','คปสอ.ละงู','คปสอ.ควนโดน'],['คปสอ.ควนกาหลง','คปสอ.ท่าแพ','คปสอ.มะนัง',S]]);
+});
+
+test('both futsal finals show the 13.00 the programme prints, not a session start',async()=>{
+  const {nodes}=await openSite(fresh(),{now:'2027-01-22T01:00:00Z'});
+  const finals=nodes.dayList.innerHTML.split('<li>').map(strip).filter(r=>/ฟุตซอล/.test(r));
+  assert.equal(finals.length,2);
+  for(const row of finals){assert.match(row,/13:00/);assert.doesNotMatch(row,/ตั้งแต่/)}
+  assert.match(columns(await bracket('futsal','ฟุตซอลชาย'))[1],/22 ม\.ค\. • 13:00 น\./);
+});
+
 test('group tables rank by the points and head-to-head of the rules',async()=>{
   const table=async(sport,category,group,results)=>{
     const nodes=await bracket(sport,category,h=>results.forEach(([no,teamA,teamB,a,b])=>h.api.saveScore({eventKey:sport+'-2570-'+no,teamA,teamB,a,b})));
@@ -357,11 +372,13 @@ test('the rules page follows the organisers’ documents and links to the files'
   const {nodes,goto,location}=await site(),text=()=>strip(nodes.rulesView.innerHTML);
   const pick=id=>nodes.rulesSports.listeners.click({target:{closest:()=>({dataset:{rulesSport:id}})}});
   goto('#rules?sport=basketball');
-  assert.match(text(),/ควอเตอร์ละ 15 นาที.*ควอเตอร์ละ 12 นาที/);assert.match(text(),/40 ปีขึ้นไป 2530 ลงไป ต้องอยู่ในสนาม 2 คน/);assert.match(text(),/ชนะ 2 แต้ม แพ้ 1 แต้ม/);
+  assert.match(text(),/ควอเตอร์ละ 15 นาที.*ควอเตอร์ละ 12 นาที/);assert.match(text(),/40 ปีขึ้นไป 2530 ลงไป ต้องอยู่ในสนามตลอดเวลา 2 คน/);assert.match(text(),/ชนะ 2 แต้ม แพ้ 1 แต้ม/);
   pick('futsal');assert.equal(location.hash,'#rules?sport=futsal');
   assert.match(text(),/ไม่เกิน 15 คน/);assert.match(text(),/35–39 ปี 2531–2535 1 คน/);assert.match(text(),/ชนะ 3 แต้ม เสมอ 1 แต้ม/);assert.match(text(),/ยิงจุดโทษ/);assert.match(text(),/สกอร์ 0-2/);
   pick('badminton');assert.match(text(),/21 แต้ม/);assert.match(text(),/ได้เพียง 1 ประเภท/);
-  pick('volleyball');assert.match(text(),/ยังไม่มีระเบียบฉบับเต็ม/);assert.doesNotMatch(nodes.rulesView.innerHTML,/assets\/docs/);
+  pick('petanque');assert.match(text(),/ชายคู่ หญิงคู่ และคู่ผสม.*ไม่เกิน 45 ปี และ 45 ปีขึ้นไป/);
+  pick('badminton');assert.match(text(),/ไม่แบ่งช่วงอายุ/);assert.doesNotMatch(text(),/45 ปี/);
+  pick('volleyball');assert.match(text(),/ไม่แบ่งรุ่นอายุ.*กติกาสากลทั่วไป/);assert.match(text(),/ยังไม่มีระเบียบฉบับเต็ม/);assert.doesNotMatch(nodes.rulesView.innerHTML,/assets\/docs/);
   const html=fs.readFileSync(path.join(__dirname,'../apps-script/Index.html'),'utf8'),files=[...html.matchAll(/file:'([\w-]+\.\w+)'/g)].map(m=>m[1]);
   assert.equal(files.length,3);for(const file of files)assert.ok(fs.existsSync(path.join(__dirname,'../assets/docs',file)),file);
 });
