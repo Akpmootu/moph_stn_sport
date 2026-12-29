@@ -338,6 +338,21 @@ test('group tables add up results without declaring who qualifies',async()=>{
   assert.match(columns(nodes)[0],/ที่ 1 สาย A/);
 });
 
+test('group tables start in the order of the draw',async()=>{
+  const names=async(sport,category)=>(await bracket(sport,category)).bracketView.innerHTML.split('class="group"').slice(1).map(g=>g.split('<tr>').slice(2).map(r=>strip(r).split(' 0 ')[0].trim()));
+  const S='สสจ.+ สสอ.เมืองสตูล';
+  for(const type of ['หญิง','ชาย'])assert.deepEqual(await names('futsal','ฟุตซอล'+type),[['คปสอ.มะนัง','คปสอ.ทุ่งหว้า',S,'รพ.สตูล'],['คปสอ.ละงู','คปสอ.ควนกาหลง','คปสอ.ท่าแพ','คปสอ.ควนโดน']]);
+  assert.deepEqual(await names('basketball','บาสเกตบอลชาย'),[['รพ.สตูล','คปสอ.ทุ่งหว้า','คปสอ.ละงู','คปสอ.ควนโดน'],['คปสอ.ควนกาหลง','คปสอ.ท่าแพ','คปสอ.มะนัง',S]]);
+});
+
+test('both futsal finals show the 13.00 the programme prints, not a session start',async()=>{
+  const {nodes}=await openSite(fresh(),{now:'2027-01-22T01:00:00Z'});
+  const finals=nodes.dayList.innerHTML.split('<li>').map(strip).filter(r=>/ฟุตซอล/.test(r));
+  assert.equal(finals.length,2);
+  for(const row of finals){assert.match(row,/13:00/);assert.doesNotMatch(row,/ตั้งแต่/)}
+  assert.match(columns(await bracket('futsal','ฟุตซอลชาย'))[1],/22 ม\.ค\. • 13:00 น\./);
+});
+
 test('group tables rank by the points and head-to-head of the rules',async()=>{
   const table=async(sport,category,group,results)=>{
     const nodes=await bracket(sport,category,h=>results.forEach(([no,teamA,teamB,a,b])=>h.api.saveScore({eventKey:sport+'-2570-'+no,teamA,teamB,a,b})));

@@ -1072,7 +1072,8 @@ const clock=date=>date.toLocaleTimeString('en-GB',{timeZone:'Asia/Bangkok',hour:
 const thaiDate=(date,options)=>date.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',...options});
 const undecided=e=>clock(e.date)==='00:00';
 // Matches of one sport sharing a start time only have a published session start, not their own time.
-const sharesStart=e=>events.some(other=>other!==e&&other.id===e.id&&other.date.getTime()===e.date.getTime());
+// The futsal programme prints a time for every match, so its two finals at 13.00 are both exactly that.
+const sharesStart=e=>e.id!=='futsal'&&events.some(other=>other!==e&&other.id===e.id&&other.date.getTime()===e.date.getTime());
 function timeText(e){
  if(undecided(e))return 'รอประกาศเวลา';
  return sharesStart(e)?`เริ่ม ${clock(e.date)} น. • เวลารายคู่จะแจ้งให้ทราบอีกครั้ง`:`${clock(e.date)} น.`;
@@ -1209,8 +1210,13 @@ const statusMark=e=>STATUS[e.status]&&e.status!=='final'?` • <span class="stat
 const matchCard=m=>`<article class="match"><header>คู่ที่ ${m.no} • ${shortWhen(m.e)}${statusMark(m.e)}</header>${sidesMarkup(m)}</article>`;
 // Group points from the organisers' rules. Sports without published points keep the order by wins.
 const POINTS={futsal:{won:3,drawn:1,lost:0},basketball:{won:2,drawn:0,lost:1}};
+// Teams that are still level stand in the order the draw lists them, A1 to A4 and B1 to B4.
+function drawOrder(m){
+ const line=`สาย ${m?.round.match(GROUP_ROUND)?.[1]}: `;
+ return SPORT_FACTS[m?.e.id]?.find(fact=>fact.startsWith(line))?.slice(line.length).split(', ')||[];
+}
 function standings(list){
- const points=POINTS[list[0]?.e.id];
+ const points=POINTS[list[0]?.e.id],order=drawOrder(list[0]),place=r=>order.includes(r.team)?order.indexOf(r.team):order.length;
  const table=new Map();
  for(const m of list)m.teams.forEach((team,i)=>{
   if(!table.has(team))table.set(team,{team,played:0,won:0,drawn:0,lost:0,scored:0,conceded:0});
@@ -1218,7 +1224,7 @@ function standings(list){
   const row=table.get(team);row.played++;row.scored+=m.score[i];row.conceded+=m.score[1-i];
   if(m.winner===undefined)row.drawn++;else if(m.winner===i)row.won++;else row.lost++;
  });
- const all=[...table.values()],goals=(a,b)=>(b.scored-b.conceded)-(a.scored-a.conceded)||b.scored-a.scored;
+ const all=[...table.values()].sort((a,b)=>place(a)-place(b)),goals=(a,b)=>(b.scored-b.conceded)-(a.scored-a.conceded)||b.scored-a.scored;
  if(!points)return all.sort((a,b)=>b.won-a.won||b.drawn-a.drawn||goals(a,b));
  for(const row of all)row.points=row.won*points.won+row.drawn*points.drawn+row.lost*points.lost;
  // Level on points: results among the level teams first, then goal difference, then goals scored.
