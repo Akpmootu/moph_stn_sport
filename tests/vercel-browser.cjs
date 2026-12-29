@@ -7,7 +7,7 @@ const {chromium}=require('playwright');const fs=require('node:fs');const http=re
  const routes={'/api/google':require('../api/google'),'/api/manage':require('../api/manage'),'/api/auth/session':require('../api/auth/session'),'/api/auth/logout':require('../api/auth/logout')};
  const server=http.createServer(async(req,res)=>{
   if(routes[req.url]){const chunks=[];for await(const chunk of req)chunks.push(chunk);if(chunks.length)req.body=JSON.parse(Buffer.concat(chunks).toString());if(req.headers.origin)req.headers.origin=process.env.APP_BASE_URL;res.status=n=>{res.statusCode=n;return res};res.json=data=>{res.setHeader('Content-Type','application/json');res.end(JSON.stringify(data))};return routes[req.url](req,res)}
-  const file=req.url.startsWith('/assets/')?'public'+req.url:'public/index.html';res.setHeader('Content-Type',file.endsWith('.svg')?'image/svg+xml':file.endsWith('.webp')?'image/webp':'text/html; charset=utf-8');res.end(fs.readFileSync(file));
+  const file=/^\/(assets|icons)\/|\.(js|ico|webmanifest)$/.test(req.url)?'public'+req.url:'public/index.html';if(file.endsWith('.js'))res.setHeader('Content-Type','text/javascript');else res.setHeader('Content-Type',file.endsWith('.svg')?'image/svg+xml':file.endsWith('.webp')?'image/webp':'text/html; charset=utf-8');res.end(fs.readFileSync(file));
  });await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});const context=await browser.newContext({acceptDownloads:true});const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));const base='http://127.0.0.1:'+server.address().port;
