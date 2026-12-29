@@ -130,7 +130,8 @@ test('the schedule can be narrowed to a day, a sport and a team',async()=>{
   click({day:'all'});assert.equal(rows(nodes.agenda.innerHTML).length,124);
   nodes.calendarTeam.listeners.change({target:{value:'orange'}});assert.equal(rows(nodes.agenda.innerHTML).length,21);
   assert.match(strip(nodes.agendaNote.innerHTML),/อีสปอร์ต.*ยังไม่ประกาศคู่/);
-  nodes.calendarFilter.listeners.change({target:{value:'basketball'}});
+  nodes.calendarSports.listeners.click({target:{closest:()=>({dataset:{calendarSport:'basketball'}})}});
+  assert.match(nodes.calendarSports.innerHTML,/data-calendar-sport="basketball" aria-pressed="true"/);
   const list=rows(nodes.agenda.innerHTML);assert.equal(list.length,6);assert.ok(list.every(r=>/ละงู/.test(r)&&/บาสเกตบอล/.test(r)));
 });
 
@@ -176,4 +177,30 @@ test('labels written by managers are escaped everywhere they appear',async()=>{
 test('progress says a sport is being played while its match is live',async()=>{
   const {nodes}=await follow('sky',h=>edit(h,'futsal-2570-3',{status:'live'}),{now:'2027-01-04T08:10:00Z'});
   assert.ok(nodes.teamBoard.innerHTML.split('class="progress-row').slice(1).map(strip).some(p=>/ฟุตซอล.*กำลังแข่งขัน.*พบ สสจ/.test(p)));
+});
+
+test('sports are picked from picture cards that say how many matches each has',async()=>{
+  const {nodes,click}=await site(fresh());
+  const html=nodes.calendarSports.innerHTML,cards=html.split('<button').slice(1);
+  assert.equal(cards.length,8);assert.match(cards[0],/data-calendar-sport="all" aria-pressed="true"/);
+  const futsal=cards.find(c=>/card-futsal\.webp/.test(c));assert.match(strip(futsal),/ฟุตซอล 32 คู่/);
+  nodes.calendarTeam.listeners.change({target:{value:'orange'}});
+  assert.match(strip(nodes.calendarSports.innerHTML),/อีสปอร์ต รอจับคู่/);
+  nodes.calendarSports.listeners.click({target:{closest:()=>({dataset:{calendarSport:'futsal'}})}});
+  click({goDay:'all',goTeam:'all'});assert.match(nodes.calendarSports.innerHTML,/data-calendar-sport="all" aria-pressed="true"/);
+  nodes.resultSports.listeners.click({target:{closest:()=>({dataset:{resultSport:'badminton'}})}});
+  assert.match(nodes.resultSports.innerHTML,/data-result-sport="badminton" aria-pressed="true"/);
+});
+
+test('each day names its hours without promising a last match it does not know',async()=>{
+  const {nodes,click}=await site(fresh()),hours=day=>{click({day});return strip(nodes.agenda.innerHTML.split('</header>')[0])};
+  assert.match(hours('2027-1-4'),/คู่แรก 13:00 น\. คู่สุดท้าย 16:30 น\./);
+  assert.match(hours('2027-1-21'),/เริ่ม 10:00 น\./);assert.doesNotMatch(hours('2027-1-21'),/คู่สุดท้าย/);
+  assert.match(hours('2027-1-22'),/เริ่ม 13:00 น\. บางคู่รอประกาศเวลา/);
+});
+
+test('a team is named by its colour, with text that reads on that colour',async()=>{
+  const {nodes,click}=await site(fresh());click({day:'all'});
+  const html=nodes.agenda.innerHTML;
+  for(const [color,name,ink] of [['#eab308','เหลือง','#000'],['#2563eb','น้ำเงิน','#fff'],['#22c55e','เขียว','#000']])assert.ok(html.includes(`style="--team:${color};--on-team:${ink}" data-color="${name}"`),name);
 });

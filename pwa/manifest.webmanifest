@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "กีฬา สา’สุข สตูล 2570",
+  "short_name": "กีฬาสา’สุข",
+  "description": "ตารางแข่ง ผลและสาย ระเบียบกีฬา และรับสมัครกีฬาสาธารณสุขจังหวัดสตูล",
+  "lang": "th",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#07090d",
+  "background_color": "#07090d",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "ตารางแข่ง", "url": "/#schedule", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "ผลและสาย", "url": "/#results", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "ลงชื่อผู้เข้าแข่งขัน", "url": "/#team-reg", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
