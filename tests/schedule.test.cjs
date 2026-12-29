@@ -372,11 +372,13 @@ test('the rules page follows the organisers’ documents and links to the files'
   const {nodes,goto,location}=await site(),text=()=>strip(nodes.rulesView.innerHTML);
   const pick=id=>nodes.rulesSports.listeners.click({target:{closest:()=>({dataset:{rulesSport:id}})}});
   goto('#rules?sport=basketball');
-  assert.match(text(),/ควอเตอร์ละ 15 นาที.*ควอเตอร์ละ 12 นาที/);assert.match(text(),/40 ปีขึ้นไป 2530 ลงไป ต้องอยู่ในสนาม 2 คน/);assert.match(text(),/ชนะ 2 แต้ม แพ้ 1 แต้ม/);
+  assert.match(text(),/ควอเตอร์ละ 15 นาที.*ควอเตอร์ละ 12 นาที/);assert.match(text(),/40 ปีขึ้นไป 2530 ลงไป ต้องอยู่ในสนามตลอดเวลา 2 คน/);assert.match(text(),/ชนะ 2 แต้ม แพ้ 1 แต้ม/);
   pick('futsal');assert.equal(location.hash,'#rules?sport=futsal');
   assert.match(text(),/ไม่เกิน 15 คน/);assert.match(text(),/35–39 ปี 2531–2535 1 คน/);assert.match(text(),/ชนะ 3 แต้ม เสมอ 1 แต้ม/);assert.match(text(),/ยิงจุดโทษ/);assert.match(text(),/สกอร์ 0-2/);
   pick('badminton');assert.match(text(),/21 แต้ม/);assert.match(text(),/ได้เพียง 1 ประเภท/);
-  pick('volleyball');assert.match(text(),/ยังไม่มีระเบียบฉบับเต็ม/);assert.doesNotMatch(nodes.rulesView.innerHTML,/assets\/docs/);
+  pick('petanque');assert.match(text(),/ชายคู่ หญิงคู่ และคู่ผสม.*ไม่เกิน 45 ปี และ 45 ปีขึ้นไป/);
+  pick('badminton');assert.match(text(),/ไม่แบ่งช่วงอายุ/);assert.doesNotMatch(text(),/45 ปี/);
+  pick('volleyball');assert.match(text(),/ไม่แบ่งรุ่นอายุ.*กติกาสากลทั่วไป/);assert.match(text(),/ยังไม่มีระเบียบฉบับเต็ม/);assert.doesNotMatch(nodes.rulesView.innerHTML,/assets\/docs/);
   const html=fs.readFileSync(path.join(__dirname,'../apps-script/Index.html'),'utf8'),files=[...html.matchAll(/file:'([\w-]+\.\w+)'/g)].map(m=>m[1]);
   assert.equal(files.length,3);for(const file of files)assert.ok(fs.existsSync(path.join(__dirname,'../assets/docs',file)),file);
 });
