@@ -787,6 +787,12 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 .venue-from strong { color:var(--pick-ink); font-size:18px; }
 .venue-from small { display:block; font-size:14px; }
 .venues .btn { min-height:44px; }
+[data-text] { white-space:pre-line; }
+[data-text][hidden] { display:none; }
+.final-days :is(strong,span,small) { display:block; }
+.cal-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#calendarMonths:not([hidden]) { display:flex; gap:8px; }
+#calendarMonths .btn { min-width:44px; min-height:44px; padding:0; font-size:20px; }
 .venue-line { display:block; }
 .map-link { display:inline-flex; align-items:center; min-height:44px; margin:-10px 0; padding:0 4px; color:var(--teal-dk); font-weight:600; text-decoration:underline; text-underline-offset:4px; }
 .next-match .next-links { display:flex; flex-wrap:wrap; gap:0 20px; }
@@ -843,7 +849,7 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <body>
 <div class="topline"></div>
 <header class="masthead"><div class="wrap headinner">
-<a href="#home" class="brand" data-route="home" aria-label="กลับหน้าแรก"><div class="brandmark"><img src="assets/logo.webp" alt="โลโก้ กีฬา สา’สุข สตูล 2570"></div><div><div class="brandname">กีฬา สา’สุข สตูล</div><div class="brandsub">SATUN SPORTS FOR HEALTH 2570</div></div></a>
+<a href="#home" class="brand" data-route="home" aria-label="กลับหน้าแรก"><div class="brandmark"><img data-pic="logo" data-name="โลโก้" src="assets/logo.webp" alt="โลโก้ กีฬา สา’สุข สตูล 2570"></div><div><div class="brandname" data-text="site-name" data-name="ชื่อบนหัวเว็บ">กีฬา สา’สุข สตูล</div><div class="brandsub" data-text="site-sub" data-name="บรรทัดเล็กใต้ชื่อ">SATUN SPORTS FOR HEALTH 2570</div></div></a>
 <nav class="nav" id="mainNav" aria-label="เมนูหลัก"><button class="navbtn active" data-route="home">หน้าแรก</button><button class="navbtn" data-route="schedule">ตารางแข่ง</button><button class="navbtn" data-route="results">ผลและสาย</button><button class="navbtn" data-route="rules">ระเบียบกีฬา</button><button class="navbtn" data-route="news">ข่าว</button><button class="navbtn nav-signup" data-route="register">สมัครแข่งขัน</button><button class="navbtn" data-route="admin" hidden>จัดการข้อมูล</button><a class="navbtn" href="#manager" data-route="manager">ผู้ดูแลเว็บ</a></nav>
 <button type="button" class="theme-toggle" id="themeToggle" aria-label="เปลี่ยนเป็นธีมสว่าง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="sun" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/><path class="moon" d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg></button>
 <button class="navmenu" id="menuToggle" aria-label="เปิดเมนู" aria-expanded="false">☰</button>
@@ -854,20 +860,20 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <nav class="document-path" aria-label="เส้นทางหน้าเว็บ"><a href="#home" data-route="home">กีฬา สา’สุข สตูล</a><span aria-hidden="true">/</span><strong id="currentPageName" aria-current="page"></strong></nav>
 <section class="view active" id="view-home">
   <header class="home-head">
-    <img src="assets/scene-athletics.webp" alt="" width="1240" height="900" fetchpriority="high">
-    <div><h1>กีฬา สา’สุข สตูล 2570</h1><p id="homeStatus">แข่งขัน 4–23 มกราคม 2570</p>
+    <img data-pic="home-scene" data-name="ภาพใหญ่หน้าแรก" src="assets/scene-athletics.webp" alt="" width="1240" height="900" fetchpriority="high">
+    <div><h1 data-text="home-title" data-name="หัวข้อหน้าแรก">กีฬา สา’สุข สตูล 2570</h1><p id="homeStatus">แข่งขัน 4–23 มกราคม 2570</p>
       <div class="home-actions"><button type="button" class="btn btn-lime" data-route="team-reg">ลงชื่อผู้เข้าแข่งขัน</button><button type="button" class="btn btn-outline" data-route="schedule">ดูตารางแข่ง</button></div></div>
   </header>
   <section class="fees" id="home-fee-section" aria-labelledby="feeTitle">
     <div class="fees-about">
-      <h2 id="feeTitle">ค่าดำเนินการ</h2>
-      <p class="fees-due">ชำระภายในวันที่ <strong>4 มกราคม 2570</strong></p>
-      <p class="fee-note">ราคาต่อกีฬา รวมทีมชายและหญิง หรือทุกประเภทของกีฬานั้น ใช้เป็นค่ากรรมการ ค่าน้ำ/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ</p>
-      <div class="fees-contact"><p>ติดต่อชำระเงิน / สอบถาม<br><strong>นายพีรพล สอนอำไพ</strong><br><a href="tel:0988858630">โทร. 098-885-8630</a></p>
-        <img src="assets/line-group.webp" width="376" height="150" loading="lazy" alt="QR Code กลุ่มไลน์ผู้รับผิดชอบกีฬา สธ."></div>
+      <h2 id="feeTitle" data-text="home-fee" data-name="หัวข้อค่าดำเนินการ">ค่าดำเนินการ</h2>
+      <p class="fees-due">ชำระภายในวันที่ <strong id="feeDue">4 มกราคม 2570</strong></p>
+      <p class="fee-note" id="feeNote">ราคาต่อกีฬา รวมทีมชายและหญิง หรือทุกประเภทของกีฬานั้น ใช้เป็นค่ากรรมการ ค่าน้ำ/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ</p>
+      <div class="fees-contact"><p id="feeContact">ติดต่อชำระเงิน / สอบถาม<br><strong>นายพีรพล สอนอำไพ</strong><br><a href="tel:0988858630">โทร. 098-885-8630</a></p>
+        <img data-pic="line-group" data-name="QR กลุ่มไลน์" src="assets/line-group.webp" width="376" height="150" loading="lazy" alt="QR Code กลุ่มไลน์ผู้รับผิดชอบกีฬา สธ."></div>
     </div>
     <div>
-      <ul class="home-fee-list" aria-label="ค่าดำเนินการแยกตามชนิดกีฬา">
+      <ul class="home-fee-list" id="homeFeeList" aria-label="ค่าดำเนินการแยกตามชนิดกีฬา">
         <li><img src="assets/card-futsal.webp" alt="" width="360" height="522" loading="lazy"><span>ฟุตซอล (ชาย/หญิง)</span> <b><small>คปสอ.ละ</small> 1,000 <small>บาท</small></b></li>
         <li><img src="assets/card-basketball.webp" alt="" width="360" height="522" loading="lazy"><span>บาสเกตบอล (ชาย/หญิง)</span> <b><small>คปสอ.ละ</small> 1,000 <small>บาท</small></b></li>
         <li><img src="assets/card-volleyball.webp" alt="" width="360" height="522" loading="lazy"><span>วอลเลย์บอล (ชาย/หญิง)</span> <b><small>คปสอ.ละ</small> 1,000 <small>บาท</small></b></li>
@@ -876,11 +882,11 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
         <li><img src="assets/card-petanque.webp" alt="" width="360" height="522" loading="lazy"><span>เปตอง</span> <b class="free">ไม่มีค่าใช้จ่าย</b></li>
         <li class="fee-total"><span>รวมทุกรายการ</span> <b>4,000 <small>บาท</small></b></li>
       </ul>
-      <details class="fee-poster"><summary>ดูภาพประกาศ</summary><img src="assets/fee-poster.webp" width="1200" height="1600" loading="lazy" alt="ประกาศรายการค่าดำเนินการกิจกรรมกีฬาสาธารณสุข จังหวัดสตูล 2570"></details>
+      <details class="fee-poster"><summary>ดูภาพประกาศ</summary><img data-same-pic="fee-poster" src="assets/fee-poster.webp" width="1200" height="1600" loading="lazy" alt="ประกาศรายการค่าดำเนินการกิจกรรมกีฬาสาธารณสุข จังหวัดสตูล 2570"></details>
     </div>
   </section>
   <section class="follow" id="followTeam" aria-labelledby="followTitle">
-    <div id="followIntro"><h2 id="followTitle">เลือกทีมของคุณ</h2><p>ดูนัดต่อไป ผล และความคืบหน้าของทีมในที่เดียว</p></div>
+    <div id="followIntro"><h2 id="followTitle" data-text="home-follow" data-name="หัวข้อเลือกทีม">เลือกทีมของคุณ</h2><p data-text="home-follow-note" data-name="คำอธิบายเลือกทีม">ดูนัดต่อไป ผล และความคืบหน้าของทีมในที่เดียว</p></div>
     <div id="teamPicker" class="team-grid"><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div>
     <div id="teamBoard"></div>
   </section>
@@ -895,43 +901,43 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
       <section id="latestSection" aria-labelledby="latestTitle" hidden><h2 id="latestTitle">ผลล่าสุด</h2><ul class="match-list" id="latestResults"></ul><button type="button" class="text-link" data-route="results">ดูผลทั้งหมด →</button></section>
     </div>
   </div>
-  <section class="home-section" aria-labelledby="homeVenuesTitle"><h2 id="homeVenuesTitle">สถานที่แข่งขัน</h2><ul class="venues" id="homeVenues"></ul></section>
-  <section class="home-section" aria-labelledby="sportsTitle"><h2 id="sportsTitle">ดูสายและผลตามกีฬา</h2><div class="sports-list" id="sportsHome"></div></section>
+  <section class="home-section" aria-labelledby="homeVenuesTitle"><h2 id="homeVenuesTitle" data-text="home-venues" data-name="หัวข้อสถานที่">สถานที่แข่งขัน</h2><ul class="venues" id="homeVenues"></ul></section>
+  <section class="home-section" aria-labelledby="sportsTitle"><h2 id="sportsTitle" data-text="home-sports" data-name="หัวข้อกีฬา">ดูสายและผลตามกีฬา</h2><div class="sports-list" id="sportsHome"></div></section>
   <section class="home-section" aria-labelledby="managerTitle">
-    <h2 id="managerTitle">สำหรับผู้จัดการทีม</h2>
+    <h2 id="managerTitle" data-text="home-manager" data-name="หัวข้อผู้จัดการทีม">สำหรับผู้จัดการทีม</h2>
     <div class="todo-grid">
-      <div class="todo"><h3>แจ้งผู้รับผิดชอบทีม</h3><p>ระบุหัวหน้าทีมและทีมงานของแต่ละกีฬา</p><p id="coordinatorStatus"></p><button type="button" class="btn todo-main" data-route="register">แจ้งผู้รับผิดชอบ</button></div>
-      <div class="todo"><h3>ลงชื่อผู้เข้าแข่งขัน</h3><p>ใส่ชื่อแล้วส่งได้เลย ลงแทนคนอื่นหรือทั้งทีมก็ได้ ไม่ต้องเข้าสู่ระบบ</p><button type="button" class="btn btn-outline" data-route="team-reg">ลงชื่อเลย</button></div>
-      <div class="todo"><h3>ระเบียบกีฬา</h3><p>กลุ่มอายุ เวลาแข่งขัน การคิดคะแนน และแบบทะเบียนรายชื่อนักกีฬา</p><button type="button" class="btn btn-outline" data-route="rules">อ่านระเบียบ</button></div>
+      <div class="todo"><h3 data-text="home-lead" data-name="กล่องที่ 1 หัวข้อ">แจ้งผู้รับผิดชอบทีม</h3><p data-text="home-lead-note" data-name="กล่องที่ 1 คำอธิบาย">ระบุหัวหน้าทีมและทีมงานของแต่ละกีฬา</p><p id="coordinatorStatus"></p><button type="button" class="btn todo-main" data-route="register">แจ้งผู้รับผิดชอบ</button></div>
+      <div class="todo"><h3 data-text="home-entry" data-name="กล่องที่ 2 หัวข้อ">ลงชื่อผู้เข้าแข่งขัน</h3><p data-text="home-entry-note" data-name="กล่องที่ 2 คำอธิบาย">ใส่ชื่อแล้วส่งได้เลย ลงแทนคนอื่นหรือทั้งทีมก็ได้ ไม่ต้องเข้าสู่ระบบ</p><button type="button" class="btn btn-outline" data-route="team-reg">ลงชื่อเลย</button></div>
+      <div class="todo"><h3 data-text="home-rules" data-name="กล่องที่ 3 หัวข้อ">ระเบียบกีฬา</h3><p data-text="home-rules-note" data-name="กล่องที่ 3 คำอธิบาย">กลุ่มอายุ เวลาแข่งขัน การคิดคะแนน และแบบทะเบียนรายชื่อนักกีฬา</p><button type="button" class="btn btn-outline" data-route="rules">อ่านระเบียบ</button></div>
     </div>
   </section>
   <!-- Shown by pwa/install.js, on the public site only. -->
-  <section class="install" id="installApp" aria-labelledby="installTitle" hidden><img src="assets/logo.webp" alt="" width="56" height="58" loading="lazy"><div><h2 id="installTitle">เพิ่มเว็บนี้ลงหน้าจอโทรศัพท์</h2><p id="installText"></p></div><button type="button" class="btn btn-lime" id="installAction" hidden></button></section>
+  <section class="install" id="installApp" aria-labelledby="installTitle" hidden><img data-same-pic="logo" src="assets/logo.webp" alt="" width="56" height="58" loading="lazy"><div><h2 id="installTitle">เพิ่มเว็บนี้ลงหน้าจอโทรศัพท์</h2><p id="installText"></p></div><button type="button" class="btn btn-lime" id="installAction" hidden></button></section>
   <section class="home-section" aria-labelledby="homeNewsTitle">
-    <div class="home-heading"><h2 id="homeNewsTitle">ข่าวและประกาศ</h2><button type="button" class="text-link" data-route="news">ดูข่าวทั้งหมด →</button></div>
+    <div class="home-heading"><h2 id="homeNewsTitle" data-text="home-news" data-name="หัวข้อข่าว">ข่าวและประกาศ</h2><button type="button" class="text-link" data-route="news">ดูข่าวทั้งหมด →</button></div>
     <div class="news-layout" id="homeNews"></div>
   </section>
 </section>
-<section class="view" id="view-schedule"><div class="pagehead"><img class="scene" src="assets/scene-volleyball.webp" alt="" width="1240" height="900" decoding="async"><h1>ตารางแข่งขัน</h1><p id="scheduleRange">4–23 มกราคม 2570 เวลาอาจเปลี่ยนแปลง ผู้จัดจะแจ้งให้ทราบอีกครั้ง</p></div>
+<section class="view" id="view-schedule"><div class="pagehead"><img data-pic="schedule-scene" data-name="ภาพหน้าตารางแข่ง" class="scene" src="assets/scene-volleyball.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="schedule-title" data-name="หัวข้อหน้าตารางแข่ง">ตารางแข่งขัน</h1><p id="scheduleRange" data-text="schedule-note" data-name="คำอธิบายหน้าตารางแข่ง">4–23 มกราคม 2570 เวลาอาจเปลี่ยนแปลง ผู้จัดจะแจ้งให้ทราบอีกครั้ง</p></div>
 <div class="sport-picker" id="calendarSports" role="group" aria-label="เลือกกีฬา"></div>
 <div class="tool-row"><select class="filter" id="calendarTeam" aria-label="กรองตามทีม"><option value="all">ทุกทีม</option></select></div>
 <div class="day-strip" id="dayStrip" role="group" aria-label="เลือกวันแข่งขัน"></div>
 <div id="agenda" tabindex="-1" aria-label="รายการแข่งขันตามวันที่เลือก"></div><p class="day-note" id="agendaNote"></p>
-<section class="programs" aria-labelledby="scheduleVenuesTitle"><h2 id="scheduleVenuesTitle">สถานที่แข่งขัน</h2><ul class="venues" id="scheduleVenues"></ul></section>
-<section class="programs" aria-labelledby="monthTitle"><h2 id="monthTitle">ปฏิทินทั้งเดือน</h2><p class="day-note">กดรายการเพื่อดูคู่แข่งขันของวันนั้น</p>
-<div class="calendar-layout"><div class="panel calendar-wrap"><div class="cal-title" id="calendarTitle"></div><div id="calendarGrid" class="calendar-grid" role="grid" aria-label="ปฏิทินกีฬา"></div><div class="calendar-bottom">14 ม.ค. เป็นวัน กวป. ไม่มีการแข่งขัน</div><details class="fee-poster"><summary>ดูภาพปฏิทิน</summary><img src="assets/calendar-poster.webp" width="1200" height="1600" loading="lazy" alt="ปฏิทินการแข่งขันกีฬา ประจำปี 2570 เดือนมกราคม 2570"></details></div><div class="aside-stack"><div class="panel"><h3>ช่วงสุดท้าย</h3><p><strong>ศุกร์ที่ 22 มกราคม 2570</strong><br>รอบชิงชนะเลิศฟุตซอล บาสเกตบอล วอลเลย์บอล<br><small>ฟุตซอลเริ่ม 13:00 วอลเลย์บอลหญิง 15:30 ชาย 16:30 บาสเกตบอลรอประกาศเวลา</small></p><p><strong>เสาร์ที่ 23 มกราคม 2570</strong><br>กรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์<br><small>รอประกาศเวลา</small></p></div></div></div></section>
-<section class="programs" aria-labelledby="programsTitle"><h2 id="programsTitle">รูปแบบและระเบียบแต่ละกีฬา</h2><div id="sportPrograms"></div></section></section>
-<section class="view" id="view-results"><div class="pagehead"><img id="resultScene" class="scene" src="assets/scene-athletics.webp" alt="" width="1240" height="900" decoding="async"><h1>ผลและสายการแข่งขัน</h1><p>เลือกกีฬาและประเภท ทีมที่ชนะจะเลื่อนไปรอบถัดไปเมื่อผู้จัดบันทึกผล</p></div><div class="sport-picker" id="bracketSports" role="group" aria-label="เลือกกีฬา"></div><div class="chips" id="bracketCategories" role="group" aria-label="เลือกประเภท"></div><div class="letter-links"><span>ประชาสัมพันธ์ผลและแมตช์ถัดไปของกีฬานี้</span><button type="button" class="btn btn-outline" data-letter="current">ทำจดหมายข่าว</button></div><div id="bracketView"></div><h2 id="resultListTitle">ผลการแข่งขันรายคู่</h2><p class="day-note" id="resultCount"></p><div class="sport-picker" id="resultSports" role="group" aria-label="กรองผลตามกีฬา"></div><div class="tool-row"><select id="resultsStatus" class="filter" aria-label="เลือกสถานะ"><option value="completed" selected>ประกาศผลแล้ว</option><option value="live">กำลังแข่งขัน</option><option value="pending">รอบันทึกผล</option><option value="postponed">เลื่อนการแข่งขัน</option><option value="cancelled">ยกเลิก</option><option value="all">ทุกสถานะ</option></select><input id="resultSearch" class="filter" placeholder="ค้นหาหน่วยงาน หรือประเภทกีฬา" aria-label="ค้นหาผลการแข่งขัน"></div><ul class="match-list" id="resultList"></ul></section>
-<section class="view" id="view-rules"><div class="pagehead"><img id="rulesScene" class="scene" src="assets/scene-futsal.webp" alt="" width="1240" height="900" decoding="async"><h1>ระเบียบกีฬา</h1><p>กลุ่มอายุ เวลาแข่งขัน การคิดคะแนน และเอกสารของแต่ละกีฬา ประจำปีงบประมาณ พ.ศ. 2570</p></div><div class="sport-picker" id="rulesSports" role="group" aria-label="เลือกกีฬา"></div><div id="rulesView"></div></section>
-<section class="view" id="view-news"><div class="pagehead"><img class="scene" src="assets/scene-badminton.webp" alt="" width="1240" height="900" decoding="async"><h1>ข่าวและกิจกรรม</h1><p>ศูนย์ประชาสัมพันธ์ ข่าวกิจกรรม รายงานการแข่งขัน และประกาศจากฝ่ายจัดการแข่งขัน</p></div><div class="tool-row"><div class="seg" id="newsFilters"><button data-newstype="all" class="sel">ทั้งหมด</button><button data-newstype="ข่าว">ข่าวกิจกรรม</button><button data-newstype="ประกาศ">ประกาศ</button><button data-newstype="รายงาน">รายงานกิจกรรม</button></div></div><div class="letter-links"><span>จดหมายข่าวหน้าเดียวของแต่ละกีฬา พร้อมผลล่าสุดและแมตช์ถัดไป</span><button type="button" class="btn btn-outline" data-letter="">เปิดจดหมายข่าว</button></div><div class="news-layout" id="newsList"></div></section>
-<section class="view" id="view-newsletter"><div class="pagehead"><img class="scene" src="assets/scene-petanque.webp" alt="" width="1240" height="900" decoding="async"><h1>จดหมายข่าว</h1><p>เลือกกีฬา แล้วบันทึกเป็นภาพไปประชาสัมพันธ์ได้เลย ผลและแมตช์ถัดไปมาจากข้อมูลล่าสุดบนเว็บ</p></div>
+<section class="programs" aria-labelledby="scheduleVenuesTitle"><h2 id="scheduleVenuesTitle" data-text="schedule-venues" data-name="หัวข้อสถานที่">สถานที่แข่งขัน</h2><ul class="venues" id="scheduleVenues"></ul></section>
+<section class="programs" aria-labelledby="monthTitle"><h2 id="monthTitle" data-text="schedule-month" data-name="หัวข้อปฏิทิน">ปฏิทินทั้งเดือน</h2><p class="day-note">กดรายการเพื่อดูคู่แข่งขันของวันนั้น</p>
+<div class="calendar-layout"><div class="panel calendar-wrap"><div class="cal-head"><div class="cal-title" id="calendarTitle"></div><div id="calendarMonths" hidden><button type="button" class="btn btn-outline" data-month="-1" aria-label="เดือนก่อนหน้า">‹</button><button type="button" class="btn btn-outline" data-month="1" aria-label="เดือนถัดไป">›</button></div></div><div id="calendarGrid" class="calendar-grid" role="grid" aria-label="ปฏิทินกีฬา"></div><div class="calendar-bottom" data-text="schedule-month-note" data-name="หมายเหตุใต้ปฏิทิน">14 ม.ค. เป็นวัน กวป. ไม่มีการแข่งขัน</div><details class="fee-poster"><summary>ดูภาพปฏิทิน</summary><img data-same-pic="calendar-poster" src="assets/calendar-poster.webp" width="1200" height="1600" loading="lazy" alt="ปฏิทินการแข่งขันกีฬา ประจำปี 2570 เดือนมกราคม 2570"></details></div><div class="aside-stack"><div class="panel final-days"><h3 data-text="final-title" data-name="กล่องข้างปฏิทิน หัวข้อ">ช่วงสุดท้าย</h3><p><strong data-text="final-1-day" data-name="วันที่ 1">ศุกร์ที่ 22 มกราคม 2570</strong> <span data-text="final-1-what" data-name="วันที่ 1 มีอะไร">รอบชิงชนะเลิศฟุตซอล บาสเกตบอล วอลเลย์บอล</span> <small data-text="final-1-time" data-name="วันที่ 1 เวลา">ฟุตซอลเริ่ม 13:00 วอลเลย์บอลหญิง 15:30 ชาย 16:30 บาสเกตบอลรอประกาศเวลา</small></p><p><strong data-text="final-2-day" data-name="วันที่ 2">เสาร์ที่ 23 มกราคม 2570</strong> <span data-text="final-2-what" data-name="วันที่ 2 มีอะไร">กรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์</span> <small data-text="final-2-time" data-name="วันที่ 2 เวลา">รอประกาศเวลา</small></p></div></div></div></section>
+<section class="programs" aria-labelledby="programsTitle"><h2 id="programsTitle" data-text="schedule-programs" data-name="หัวข้อรูปแบบกีฬา">รูปแบบและระเบียบแต่ละกีฬา</h2><div id="sportPrograms"></div></section></section>
+<section class="view" id="view-results"><div class="pagehead"><img id="resultScene" class="scene" src="assets/scene-athletics.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="results-title" data-name="หัวข้อหน้าผล">ผลและสายการแข่งขัน</h1><p data-text="results-note" data-name="คำอธิบายหน้าผล">เลือกกีฬาและประเภท ทีมที่ชนะจะเลื่อนไปรอบถัดไปเมื่อผู้จัดบันทึกผล</p></div><div class="sport-picker" id="bracketSports" role="group" aria-label="เลือกกีฬา"></div><div class="chips" id="bracketCategories" role="group" aria-label="เลือกประเภท"></div><div class="letter-links"><span>ประชาสัมพันธ์ผลและแมตช์ถัดไปของกีฬานี้</span><button type="button" class="btn btn-outline" data-letter="current">ทำจดหมายข่าว</button></div><div id="bracketView"></div><h2 id="resultListTitle">ผลการแข่งขันรายคู่</h2><p class="day-note" id="resultCount"></p><div class="sport-picker" id="resultSports" role="group" aria-label="กรองผลตามกีฬา"></div><div class="tool-row"><select id="resultsStatus" class="filter" aria-label="เลือกสถานะ"><option value="completed" selected>ประกาศผลแล้ว</option><option value="live">กำลังแข่งขัน</option><option value="pending">รอบันทึกผล</option><option value="postponed">เลื่อนการแข่งขัน</option><option value="cancelled">ยกเลิก</option><option value="all">ทุกสถานะ</option></select><input id="resultSearch" class="filter" placeholder="ค้นหาหน่วยงาน หรือประเภทกีฬา" aria-label="ค้นหาผลการแข่งขัน"></div><ul class="match-list" id="resultList"></ul></section>
+<section class="view" id="view-rules"><div class="pagehead"><img id="rulesScene" class="scene" src="assets/scene-futsal.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="rules-title" data-name="หัวข้อหน้าระเบียบ">ระเบียบกีฬา</h1><p data-text="rules-note" data-name="คำอธิบายหน้าระเบียบ">กลุ่มอายุ เวลาแข่งขัน การคิดคะแนน และเอกสารของแต่ละกีฬา ประจำปีงบประมาณ พ.ศ. 2570</p></div><div class="sport-picker" id="rulesSports" role="group" aria-label="เลือกกีฬา"></div><div id="rulesView"></div></section>
+<section class="view" id="view-news"><div class="pagehead"><img data-pic="news-scene" data-name="ภาพหน้าข่าว" class="scene" src="assets/scene-badminton.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="news-title" data-name="หัวข้อหน้าข่าว">ข่าวและกิจกรรม</h1><p data-text="news-note" data-name="คำอธิบายหน้าข่าว">ศูนย์ประชาสัมพันธ์ ข่าวกิจกรรม รายงานการแข่งขัน และประกาศจากฝ่ายจัดการแข่งขัน</p></div><div class="tool-row"><div class="seg" id="newsFilters"><button data-newstype="all" class="sel">ทั้งหมด</button><button data-newstype="ข่าว">ข่าวกิจกรรม</button><button data-newstype="ประกาศ">ประกาศ</button><button data-newstype="รายงาน">รายงานกิจกรรม</button></div></div><div class="letter-links"><span>จดหมายข่าวหน้าเดียวของแต่ละกีฬา พร้อมผลล่าสุดและแมตช์ถัดไป</span><button type="button" class="btn btn-outline" data-letter="">เปิดจดหมายข่าว</button></div><div class="news-layout" id="newsList"></div></section>
+<section class="view" id="view-newsletter"><div class="pagehead"><img data-pic="newsletter-scene" data-name="ภาพหน้าจดหมายข่าว" class="scene" src="assets/scene-petanque.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="newsletter-title" data-name="หัวข้อจดหมายข่าว">จดหมายข่าว</h1><p data-text="newsletter-note" data-name="คำอธิบายจดหมายข่าว">เลือกกีฬา แล้วบันทึกเป็นภาพไปประชาสัมพันธ์ได้เลย ผลและแมตช์ถัดไปมาจากข้อมูลล่าสุดบนเว็บ</p></div>
 <div class="letter"><div class="chips chips-scroll" id="letterSports" role="group" aria-label="เลือกกีฬา"></div>
 <figure class="letter-page"><canvas id="letterCanvas" width="1240" height="1754" role="img" aria-label="จดหมายข่าว" aria-describedby="letterText"></canvas><figcaption class="letter-text" id="letterText"></figcaption></figure>
 <div class="letter-tools"><button type="button" class="btn" data-letter-save disabled>บันทึกภาพ</button><button type="button" class="btn btn-outline" data-letter-share disabled hidden>แชร์ภาพ</button><button type="button" class="btn btn-outline" data-letter-print disabled>พิมพ์ / PDF</button></div>
 <div class="letter-edit"><div><label for="letterMatch">คู่เด่น</label><select id="letterMatch"></select></div><div><label for="letterHeadline">พาดหัว</label><input type="text" id="letterHeadline" maxlength="90" autocomplete="off"><p class="letter-hint">เว้นว่างไว้ ระบบจะเขียนตามผลให้</p></div>
 <div class="letter-photo"><span>ภาพหลัก</span><input type="file" id="letterPhoto" accept="image/*"><label for="letterPhoto" class="btn btn-outline">ใช้รูปจากสนาม</label><button type="button" class="btn btn-outline" id="letterPhotoClear" hidden>กลับไปใช้ภาพเดิม</button><p class="letter-hint">รูปอยู่ในเครื่องของคุณ ไม่ถูกส่งขึ้นเว็บ</p></div></div></div><div id="letterPrint"></div></section>
 <section class="view" id="view-register">
-<header class="pagehead reg-header"><img class="scene" src="assets/scene-futsal.webp" alt="" width="1240" height="900" decoding="async"><h1 id="regPageTitle">แจ้งผู้รับผิดชอบทีม</h1><p id="regPageIntro">เลือกทีม เลือกกีฬา แล้วใส่ชื่อกับเบอร์โทรหัวหน้าทีม ไม่ต้องเข้าสู่ระบบ</p><nav class="signup-steps" aria-label="เลือกประเภทการสมัคร"><button type="button" data-route="register" aria-current="page"><strong>1. แจ้งผู้รับผิดชอบทีม</strong><small>หัวหน้าทีมของแต่ละกีฬา</small></button><button type="button" data-route="team-reg"><strong>2. ลงชื่อผู้เข้าแข่งขัน</strong><small>ลงแทนกันได้</small></button></nav></header>
+<header class="pagehead reg-header"><img data-pic="register-scene" data-name="ภาพหน้าแจ้งผู้รับผิดชอบ" class="scene" src="assets/scene-futsal.webp" alt="" width="1240" height="900" decoding="async"><h1 id="regPageTitle" data-text="register-title" data-name="หัวข้อหน้าแจ้งผู้รับผิดชอบ">แจ้งผู้รับผิดชอบทีม</h1><p id="regPageIntro" data-text="register-note" data-name="คำอธิบายหน้าแจ้งผู้รับผิดชอบ">เลือกทีม เลือกกีฬา แล้วใส่ชื่อกับเบอร์โทรหัวหน้าทีม ไม่ต้องเข้าสู่ระบบ</p><nav class="signup-steps" aria-label="เลือกประเภทการสมัคร"><button type="button" data-route="register" aria-current="page"><strong>1. แจ้งผู้รับผิดชอบทีม</strong><small>หัวหน้าทีมของแต่ละกีฬา</small></button><button type="button" data-route="team-reg"><strong>2. ลงชื่อผู้เข้าแข่งขัน</strong><small>ลงแทนกันได้</small></button></nav></header>
 <div id="legacyRegistration" hidden><div class="form-shell"><div class="form-card"><h2>ข้อมูลการสมัคร</h2><p class="help">ข้อมูลจะส่งให้ฝ่ายจัดการแข่งขันและจัดเก็บใน Google Sheets ของผู้จัด</p><form id="registrationForm"><div class="fields"><div class="field full"><label for="regSport">ประเภทกีฬา <span>*</span></label><select id="regSport" required><option value="">เลือกประเภทกีฬา</option></select></div><div class="field"><label for="regType">รูปแบบสมัคร <span>*</span></label><select id="regType" required><option value="">เลือกรูปแบบ</option><option value="ทีม">สมัครแบบทีม</option><option value="บุคคล">สมัครแบบบุคคล</option></select></div><div class="field"><label for="regAgency">หน่วยงาน / สังกัด <span>*</span></label><input id="regAgency" placeholder="เช่น สสอ. / รพ. / สสจ." required maxlength="120"></div><div class="field"><label for="regName">ชื่อผู้ประสานงาน <span>*</span></label><input id="regName" placeholder="ชื่อ - นามสกุล" required maxlength="100"></div><div class="field"><label for="regPhone">เบอร์ติดต่อ <span>*</span></label><input id="regPhone" type="tel" inputmode="tel" placeholder="0xxxxxxxxx" required pattern="[0-9+\- ]{9,15}"></div><div class="field"><label for="regTeam">ชื่อทีมหรือชื่อผู้เข้าแข่งขัน</label><input id="regTeam" placeholder="ระบุชื่อทีม / นักกีฬา" maxlength="120"></div><div class="field"><label for="regEmail">อีเมล (ถ้ามี)</label><input id="regEmail" type="email" placeholder="name@example.com" maxlength="120"></div><div class="field full"><label for="regNote">หมายเหตุถึงฝ่ายจัดการแข่งขัน</label><textarea id="regNote" rows="3" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)" maxlength="800"></textarea></div></div><div class="form-note">🔒 ข้อมูลติดต่อใช้เพื่อประสานงานการแข่งขัน ผู้ดูแล dh.satun@gmail.com เข้าถึงข้อมูลใบสมัครได้ กรุณาติดต่อผู้จัดเพื่อแก้ไขหรือลบข้อมูล</div><label class="consent"><input type="checkbox" id="regConsent" required><span>ยินยอมให้ผู้จัดเก็บข้อมูลใน Google Sheets เพื่อประสานงานการแข่งขัน</span></label><div class="submitting"><button class="btn btn-sky" type="submit">ส่งใบสมัคร ➜</button><span class="submit-msg">รับเลขอ้างอิงหลังบันทึกสำเร็จ</span></div></form></div><aside class="reg-legacy-index"><div class="reg-label">ในแบบฟอร์มนี้</div><a href="#regSport" data-legacy-field="regSport"><b>01</b> รายการสมัคร</a><a href="#regName" data-legacy-field="regName"><b>02</b> ข้อมูลผู้ประสานงาน</a><a href="#regConsent" data-legacy-field="regConsent"><b>03</b> ยืนยันการสมัคร</a></aside></div></div>
 <div id="coordinatorWizard" hidden>
 <ol class="wizard-progress" aria-label="ขั้นตอนการลงทะเบียน">
@@ -946,9 +952,9 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 </div></div>
 <section id="receiptStep" hidden><div id="registrationReceipt" class="receipt-card"></div><div class="submitting"><button type="button" id="sameTeam" class="btn btn-lime"></button><button type="button" id="savePng" class="btn btn-outline">บันทึกภาพ PNG</button><button type="button" id="saveJpg" class="btn btn-outline">บันทึกภาพ JPG</button><button type="button" id="newCoordinator" class="btn btn-outline">แจ้งของทีมอื่น</button></div><p class="help">ภาพยืนยันมีเบอร์โทรหัวหน้าทีม โปรดตรวจสอบผู้รับก่อนแชร์</p></section></section>
 <section class="view" id="view-team-reg">
-<header class="pagehead tr-header"><img class="scene" src="assets/scene-basketball.webp" alt="" width="1240" height="900" decoding="async">
-  <h1>ลงชื่อผู้เข้าแข่งขัน</h1>
-  <p>เลือกทีม เลือกกีฬา ใส่ชื่อ แล้วกดส่ง ลงแทนกันได้ กลับมาเพิ่ม แก้ หรือลบชื่อได้เอง ไม่ต้องเข้าสู่ระบบ</p>
+<header class="pagehead tr-header"><img data-pic="entry-scene" data-name="ภาพหน้าลงชื่อ" class="scene" src="assets/scene-basketball.webp" alt="" width="1240" height="900" decoding="async">
+  <h1 data-text="entry-title" data-name="หัวข้อหน้าลงชื่อ">ลงชื่อผู้เข้าแข่งขัน</h1>
+  <p data-text="entry-note" data-name="คำอธิบายหน้าลงชื่อ">เลือกทีม เลือกกีฬา ใส่ชื่อ แล้วกดส่ง ลงแทนกันได้ กลับมาเพิ่ม แก้ หรือลบชื่อได้เอง ไม่ต้องเข้าสู่ระบบ</p>
   <nav class="signup-steps" aria-label="เลือกประเภทการสมัคร"><button type="button" data-route="register"><strong>1. แจ้งผู้รับผิดชอบทีม</strong><small>หัวหน้าทีมของแต่ละกีฬา</small></button><button type="button" data-route="team-reg" aria-current="page"><strong>2. ลงชื่อผู้เข้าแข่งขัน</strong><small>ลงแทนกันได้</small></button></nav>
 </header>
 
@@ -958,24 +964,24 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <!-- การ์ดค่าดำเนินการ -->
 <details class="tr-fee-card">
   <summary class="tr-fee-header">
-    <span>
+    <span id="trFeeSummary">
       <strong>ค่าดำเนินการ <b>4,000 บาท</b> ต่อ คปสอ.</strong>
       <span class="tr-fee-each">ฟุตซอล บาสเกตบอล วอลเลย์บอล แบดมินตัน กีฬาละ 1,000 บาท</span>
       <span class="tr-fee-deadline">ชำระภายในวันที่ 4 มกราคม 2570</span>
     </span>
   </summary>
-  <ul class="tr-fee-list">
+  <ul class="tr-fee-list" id="trFeeList">
     <li><span>⚽ ฟุตซอล (ชาย/หญิง)</span><span class="tr-fee-amt">คปสอ.ละ 1,000 บาท</span></li>
     <li><span>🏀 บาสเกตบอล (ชาย/หญิง)</span><span class="tr-fee-amt">คปสอ.ละ 1,000 บาท</span></li>
     <li><span>🏐 วอลเลย์บอล (ชาย/หญิง)</span><span class="tr-fee-amt">คปสอ.ละ 1,000 บาท</span></li>
     <li><span>🏸 แบดมินตัน</span><span class="tr-fee-amt">คปสอ.ละ 1,000 บาท</span></li>
     <li><span>🎮 E-Sport</span><span class="tr-fee-amt tr-fee-free">ไม่มีค่าใช้จ่าย</span></li>
-    <li><span>🎯 เปตอง</span><span class="tr-fee-amt tr-fee-free">ไม่มีค่าใช้จ่าย</span></li>
+    <li><span>⚪ เปตอง</span><span class="tr-fee-amt tr-fee-free">ไม่มีค่าใช้จ่าย</span></li>
     <li class="fee-total"><span>รวมทุกรายการ</span><span class="tr-fee-amt">4,000 บาท</span></li>
   </ul>
-  <p class="fee-note">ราคาต่อกีฬา รวมทีมชายและหญิง หรือทุกประเภทของกีฬานั้น ใช้เป็นค่ากรรมการ ค่าน้ำ/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ</p>
-  <p class="tr-fee-contact">ติดต่อชำระเงิน / สอบถาม: <strong>นายพีรพล สอนอำไพ</strong> <a href="tel:0988858630">โทร. 098-885-8630</a> หรือกลุ่มไลน์ผู้รับผิดชอบกีฬา สธ.</p>
-  <details class="fee-poster"><summary>ดู QR Code กลุ่มไลน์</summary><img src="assets/line-group.webp" width="376" height="150" loading="lazy" alt="QR Code กลุ่มไลน์ผู้รับผิดชอบกีฬา สธ."></details>
+  <p class="fee-note" id="trFeeNote">ราคาต่อกีฬา รวมทีมชายและหญิง หรือทุกประเภทของกีฬานั้น ใช้เป็นค่ากรรมการ ค่าน้ำ/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ</p>
+  <p class="tr-fee-contact" id="trFeeContact">ติดต่อชำระเงิน / สอบถาม: <strong>นายพีรพล สอนอำไพ</strong> <a href="tel:0988858630">โทร. 098-885-8630</a> หรือกลุ่มไลน์ผู้รับผิดชอบกีฬา สธ.</p>
+  <details class="fee-poster"><summary>ดู QR Code กลุ่มไลน์</summary><img data-same-pic="line-group" src="assets/line-group.webp" width="376" height="150" loading="lazy" alt="QR Code กลุ่มไลน์ผู้รับผิดชอบกีฬา สธ."></details>
 </details>
 
 <!-- Tab bar -->
@@ -1104,11 +1110,11 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 
 <section class="view" id="view-manager"><div id="adminApp"></div></section>
 <section class="view" id="view-admin"><div class="pagehead"><div class="eyebrow">GOOGLE WORKSPACE</div><h1>ศูนย์จัดการข้อมูล ⚙️</h1><p>จัดการคะแนน ข่าว ภาพกิจกรรม และข้อมูลผู้สมัครผ่าน Google</p></div><div class="admin-note">เฉพาะบัญชีผู้ดูแล dh.satun@gmail.com เท่านั้นที่สามารถจัดการข้อมูลได้</div><div class="admin-split"><div class="panel"><h3>🏀 บันทึกผลการแข่งขัน</h3><form class="admin-form" id="scoreForm" style="margin-top:14px"><label>รายการแข่งขัน<select id="scoreEvent" required></select></label><label>ทีม / ผู้เข้าแข่งขัน A<input id="scoreTeamA" placeholder="ชื่อทีมหรือผู้แข่งขัน A" required maxlength="100"></label><label>ทีม / ผู้เข้าแข่งขัน B<input id="scoreTeamB" placeholder="ชื่อทีมหรือผู้แข่งขัน B" required maxlength="100"></label><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>คะแนน A<input id="scoreA" type="number" min="0" max="999" required></label><label>คะแนน B<input id="scoreB" type="number" min="0" max="999" required></label></div><button type="submit" class="btn btn-lime">บันทึกผลการแข่งขัน</button></form></div><div class="panel"><h3>📰 เพิ่มข่าว/รายงานกิจกรรม</h3><form class="admin-form" id="newsForm" style="margin-top:14px"><label>ภาพข่าว (ไม่เกิน 2 MB)<input id="articleImage" type="file" accept="image/jpeg,image/png,image/webp"></label><label>ประเภทเนื้อหา<select id="articleType"><option>ข่าว</option><option>ประกาศ</option><option>รายงานกิจกรรม</option></select></label><label>หัวข้อ<input id="articleTitle" required maxlength="120" placeholder="หัวข้อข่าวหรือกิจกรรม"></label><label>รายละเอียด<textarea id="articleText" required rows="4" maxlength="2000" placeholder="สรุปรายงานกิจกรรมหรือเนื้อหาประกาศ"></textarea></label><button class="btn btn-sky" type="submit">เผยแพร่ข่าว</button></form></div></div><div class="section-head"><div><h2>รายการลงทะเบียนใน Google Sheets</h2><p>เฉพาะผู้ดูแลระบบเท่านั้นที่เข้าถึงข้อมูลผู้สมัครได้</p></div><button class="btn btn-outline" id="exportBtn">⬇️ ส่งออก JSON</button></div><div class="panel table-scroll"><table class="data-table" aria-label="ข้อมูลผู้ลงทะเบียน"><thead><tr><th>ลำดับ</th><th>กีฬา</th><th>รูปแบบ</th><th>หน่วยงาน</th><th>ชื่อผู้ประสานงาน</th><th>ชื่อทีม</th><th>วันที่บันทึก</th></tr></thead><tbody id="registrationTable"></tbody></table></div><div style="margin-top:16px"><button class="btn btn-outline" id="clearDemo">ล้างข้อมูลทดสอบในเครื่องนี้</button></div></section>
-</main><footer class="footer"><div class="wrap foot-inner"><div class="foot-brand"><div class="brandmark"><img src="assets/logo.webp" alt="โลโก้"></div><div><strong>กีฬา สา’สุข สตูล 2570</strong><p>SPORT • HEALTH • UNITY • SATUN</p><p>จัดเก็บข้อมูลด้วย Google Sheets และ Google Drive</p></div></div><div class="foot-links"><a href="#schedule" data-route="schedule">ตารางแข่ง</a><a href="#results" data-route="results">ผลและสาย</a><a href="#rules" data-route="rules">ระเบียบกีฬา</a><a href="#register" data-route="register">ลงทะเบียน</a><a href="#manager" data-route="manager">สำหรับผู้จัดและกรรมการ</a></div></div></footer>
+</main><footer class="footer"><div class="wrap foot-inner"><div class="foot-brand"><div class="brandmark"><img data-same-pic="logo" src="assets/logo.webp" alt="โลโก้"></div><div><strong data-text="foot-name" data-name="ชื่อท้ายเว็บ">กีฬา สา’สุข สตูล 2570</strong><p data-text="foot-line" data-name="คำขวัญท้ายเว็บ">SPORT • HEALTH • UNITY • SATUN</p><p data-text="foot-note" data-name="หมายเหตุท้ายเว็บ">จัดเก็บข้อมูลด้วย Google Sheets และ Google Drive</p></div></div><div class="foot-links"><a href="#schedule" data-route="schedule">ตารางแข่ง</a><a href="#results" data-route="results">ผลและสาย</a><a href="#rules" data-route="rules">ระเบียบกีฬา</a><a href="#register" data-route="register">ลงทะเบียน</a><a href="#manager" data-route="manager">สำหรับผู้จัดและกรรมการ</a></div></div></footer>
 <div class="mobile-tabs" aria-label="เมนูด่วนสำหรับมือถือ"><button data-route="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-7 9 7v10H15v-6H9v6H3z"/></svg>หน้าแรก</button><button data-route="schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v16H4z M8 3v4m8-4v4M4 10h16"/></svg>ตารางแข่ง</button><button data-route="results"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V12h4v8zm6 0V4h4v16zm6 0V9h4v11z"/></svg>ผลและสาย</button><button data-route="news"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z M7 8h10M7 12h10M7 16h6"/></svg>ข่าว</button><button data-route="register"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z M14 6l4 4"/></svg>สมัคร</button></div><dialog id="welcome" class="welcome" aria-label="ประกาศกีฬา สา’สุข สตูล 2570"><div class="welcome-posters" tabindex="0" role="group" aria-label="ภาพประกาศ 2 ภาพ">
-<a href="/assets/fee-poster.webp" target="_blank" rel="noopener"><img src="assets/fee-poster.webp" width="1200" height="1600" loading="lazy" alt="รายการค่าดำเนินการกิจกรรม กีฬาสาธารณสุข จังหวัดสตูล 2570: ฟุตซอล บาสเกตบอล วอลเลย์บอล แบดมินตัน คปสอ.ละ 1,000 บาท E-Sport และเปตองไม่มีค่าใช้จ่าย รวม 4,000 บาท เปิดภาพขนาดเต็ม"></a>
-<a href="/assets/calendar-poster.webp" target="_blank" rel="noopener"><img src="assets/calendar-poster.webp" width="1200" height="1600" loading="lazy" alt="ปฏิทินการแข่งขันกีฬา ประจำปี 2570 เดือนมกราคม 2570 เปิดภาพขนาดเต็ม"></a>
-</div><form method="dialog" class="welcome-foot"><p><span class="welcome-swipe">ปัดเพื่อดูอีกภาพ • </span>แตะภาพเพื่อดูขนาดเต็ม<strong>เปตองเริ่ม 13.00 น. (แก้จากเวลาในภาพปฏิทิน)</strong></p><button class="btn btn-lime" autofocus>เข้าสู่เว็บไซต์</button></form></dialog>
+<a href="/assets/fee-poster.webp" target="_blank" rel="noopener"><img data-pic="fee-poster" data-name="ภาพประกาศค่าดำเนินการ" src="assets/fee-poster.webp" width="1200" height="1600" loading="lazy" alt="รายการค่าดำเนินการกิจกรรม กีฬาสาธารณสุข จังหวัดสตูล 2570: ฟุตซอล บาสเกตบอล วอลเลย์บอล แบดมินตัน คปสอ.ละ 1,000 บาท E-Sport และเปตองไม่มีค่าใช้จ่าย รวม 4,000 บาท เปิดภาพขนาดเต็ม"></a>
+<a href="/assets/calendar-poster.webp" target="_blank" rel="noopener"><img data-pic="calendar-poster" data-name="ภาพปฏิทินการแข่งขัน" src="assets/calendar-poster.webp" width="1200" height="1600" loading="lazy" alt="ปฏิทินการแข่งขันกีฬา ประจำปี 2570 เดือนมกราคม 2570 เปิดภาพขนาดเต็ม"></a>
+</div><form method="dialog" class="welcome-foot"><p><span class="welcome-swipe">ปัดเพื่อดูอีกภาพ • </span>แตะภาพเพื่อดูขนาดเต็ม<strong data-text="welcome-note" data-name="ข้อความเน้นใต้ภาพ">เปตองเริ่ม 13.00 น. (แก้จากเวลาในภาพปฏิทิน)</strong></p><button class="btn btn-lime" autofocus>เข้าสู่เว็บไซต์</button></form></dialog>
 <dialog id="askBox" class="ask" aria-labelledby="askTitle" aria-describedby="askText"><form method="dialog"><h2 id="askTitle"></h2><p id="askText"></p><div class="ask-actions"><button class="btn btn-outline" id="askNo" value="no" autofocus></button><button class="btn ask-yes" id="askYes" value="yes"></button></div></form></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
@@ -1118,7 +1124,7 @@ const LS={reg:'satun2570_regs_v1',scores:'satun2570_scores_v1',articles:'satun25
 const state = {registrations:[],scores:[],articles:[]};
 function getStore(k){return state[k===LS.reg?'registrations':k===LS.scores?'scores':'articles']}
 function rpc(method,...args){return new Promise((resolve,reject)=>{if(!window.google?.script?.run){reject(new Error('กรุณาเปิดเว็บไซต์ผ่าน Google Apps Script Web App'));return}google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args)})}
-async function refresh(){const data=await rpc('getPublicData');teams=data.teams||[];sports=data.sports.map(s=>({...s,color:/^#[a-f0-9]{6}$/i.test(s.color)?s.color:'#507090'}));events=(data.events?.length?data.events.map(e=>{const sport=sports.find(s=>s.id===e.sport)||{};const date=new Date(e.startsAt);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(date);const value=t=>Number(parts.find(p=>p.type===t).value);return {...sport,...e,venue:venueOf(e),key:e.eventKey,date,year:value('year'),month:value('month'),day:value('day')}}):sports.flatMap(s=>s.dates.map(([month,day])=>({...s,month,day,key:`${escapeHTML(s.id)}-${month}-${day}`,...legacyDate(month,day),status:'scheduled'})))).sort((a,b)=>a.date-b.date);const opens=id=>events.find(e=>e.id===id)?.date.getTime()??Infinity;sports.sort((a,b)=>opens(a.id)<opens(b.id)?-1:Number(opens(a.id)>opens(b.id)));state.scores=data.scores;state.articles=data.articles;assignments=data.coordinatorAssignments;matches=buildMatches();applyTeam();openLetter();document.querySelectorAll('[data-route="admin"]').forEach(el=>el.hidden=!data.isAdmin);if(data.isAdmin)state.registrations=await rpc('getRegistrations');drawSports();drawFollow();drawNews();drawAdmin();window.dispatchEvent(new CustomEvent('satun:data',{detail:data}))}
+async function refresh(){const data=await rpc('getPublicData');if(data.content)applyContent(data.content);freshContent=true;teams=data.teams||[];sports=data.sports.map(s=>({...s,color:/^#[a-f0-9]{6}$/i.test(s.color)?s.color:'#507090'}));events=(Array.isArray(data.events)?data.events.map(e=>{const sport=sports.find(s=>s.id===e.sport)||{};const date=new Date(e.startsAt);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(date);const value=t=>Number(parts.find(p=>p.type===t).value);return {...sport,...e,venue:venueOf(e),key:e.eventKey,date,year:value('year'),month:value('month'),day:value('day')}}):sports.flatMap(s=>s.dates.map(([month,day])=>({...s,month,day,key:`${escapeHTML(s.id)}-${month}-${day}`,...legacyDate(month,day),status:'scheduled'})))).sort((a,b)=>a.date-b.date);const opens=id=>events.find(e=>e.id===id)?.date.getTime()??Infinity;sports.sort((a,b)=>opens(a.id)<opens(b.id)?-1:Number(opens(a.id)>opens(b.id)));state.scores=data.scores;state.articles=data.articles;assignments=data.coordinatorAssignments;matches=buildMatches();applyTeam();openLetter();openMonth();document.querySelectorAll('[data-route="admin"]').forEach(el=>el.hidden=!data.isAdmin);if(data.isAdmin)state.registrations=await rpc('getRegistrations');drawSports();drawVenues();drawFees();drawFollow();drawNews();drawAdmin();window.dispatchEvent(new CustomEvent('satun:data',{detail:data}))}
 function saving(form,fn){const button=form.querySelector('[type="submit"]');button.disabled=true;return fn().catch(e=>toast('ไม่สำเร็จ: '+e.message)).finally(()=>button.disabled=false)}
 let currentYear=2027,currentMonth=1,currentCalendarSport='all',currentResultSport='all',currentResultStatus='completed',currentNewsType='all';
 const THMONTH={1:'มกราคม',2:'กุมภาพันธ์',3:'มีนาคม',4:'เมษายน',5:'พฤษภาคม',6:'มิถุนายน',7:'กรกฎาคม',8:'สิงหาคม',9:'กันยายน',10:'ตุลาคม',11:'พฤศจิกายน',12:'ธันวาคม'};const fmt=(month,day)=>`${day} ${THMONTH[month]} ${currentYear+543}`;const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const eventColor=e=>e.color;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),4200)}
@@ -1151,9 +1157,28 @@ const VENUES=[
  {sports:['esport'],title:'ROV',name:'ห้องประชุมนครี สำนักงานสาธารณสุขจังหวัดสตูล',from:'10.00',shared:true,map:'https://maps.app.goo.gl/Bh8uUqFdg7Sbigwv7'},
  {sports:['badminton'],title:'แบดมินตัน',name:'สนามแบดมินตัน ศูนย์วิทยาศาสตร์การกีฬาจังหวัดสตูล',from:'10.00',shared:true,map:'https://maps.app.goo.gl/jZVzRNdfF3R55PDi6'}
 ];
-const venueOf=e=>e.venue&&e.venue!==NO_VENUE?e.venue:VENUES.find(v=>v.sports.includes(e.sport))?.name||NO_VENUE;
-const mapLink=(name,text='แผนที่')=>{const v=VENUES.find(v=>v.name===name);return v?`<a class="map-link" href="${v.map}" target="_blank" rel="noopener" aria-label="${text} ${v.name} เปิดใน Google Maps">${text}</a>`:''};
-for(const id of ['homeVenues','scheduleVenues'])document.getElementById(id).innerHTML=VENUES.map(v=>`<li><img src="assets/card-${v.sports[0]}.webp" alt="" width="360" height="522" loading="lazy"><div><h3>${v.title}</h3><p class="venue-name">${v.name}${v.area?` <span class="nowrap">${v.area}</span>`:''}</p><p class="venue-from">เริ่ม <strong>${v.from} น.</strong> เป็นต้นไป${v.shared?'<small>เวลารายคู่จะแจ้งให้ทราบอีกครั้ง</small>':''}</p><a class="btn btn-outline" href="${v.map}" target="_blank" rel="noopener" aria-label="เปิดแผนที่ ${v.name}">เปิดแผนที่</a></div></li>`).join('');
+const venueOf=e=>e.venue&&e.venue!==NO_VENUE?e.venue:site('venues').find(v=>v.sports.includes(e.sport))?.name||NO_VENUE;
+const mapUrl=v=>/^https:\/\//.test(v.map||'')?escapeHTML(v.map):'';
+const mapLink=(name,text='แผนที่')=>{const v=site('venues').find(v=>v.name===name);return v&&mapUrl(v)?`<a class="map-link" href="${mapUrl(v)}" target="_blank" rel="noopener" aria-label="${text} ${escapeHTML(v.name)} เปิดใน Google Maps">${text}</a>`:''};
+const venueStart=v=>v.from?`เริ่ม <strong>${escapeHTML(v.from)} น.</strong> เป็นต้นไป`:'';
+function drawVenues(){
+ const html=site('venues').map(v=>`<li><img src="${art('card',v.sports[0])}" alt="" width="360" height="522" loading="lazy"><div><h3>${escapeHTML(v.title)}</h3><p class="venue-name">${escapeHTML(v.name)}${v.area?` <span class="nowrap">${escapeHTML(v.area)}</span>`:''}</p><p class="venue-from">${venueStart(v)}${v.shared?'<small>เวลารายคู่จะแจ้งให้ทราบอีกครั้ง</small>':''}</p>${mapUrl(v)?`<a class="btn btn-outline" href="${mapUrl(v)}" target="_blank" rel="noopener" aria-label="เปิดแผนที่ ${escapeHTML(v.name)}">เปิดแผนที่</a>`:''}</div></li>`).join('');
+ paint('homeVenues',html);paint('scheduleVenues',html);
+}
+const FEES={due:'4 มกราคม 2570',note:'ราคาต่อกีฬา รวมทีมชายและหญิง หรือทุกประเภทของกีฬานั้น ใช้เป็นค่ากรรมการ ค่าน้ำ/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ',unit:'คปสอ.ละ',contactName:'นายพีรพล สอนอำไพ',contactPhone:'098-885-8630',items:[
+ {sport:'futsal',name:'ฟุตซอล (ชาย/หญิง)',amount:1000},{sport:'basketball',name:'บาสเกตบอล (ชาย/หญิง)',amount:1000},{sport:'volleyball',name:'วอลเลย์บอล (ชาย/หญิง)',amount:1000},
+ {sport:'badminton',name:'แบดมินตัน',amount:1000},{sport:'esport',name:'E-Sport',amount:0},{sport:'petanque',name:'เปตอง',amount:0}]};
+function drawFees(){
+ const f=site('fees'),h=escapeHTML,baht=n=>Number(n).toLocaleString('en-US'),total=baht(f.items.reduce((sum,x)=>sum+Number(x.amount),0)),paid=f.items.filter(x=>x.amount>0),short=x=>x.name.replace(/\s*\(.*\)$/,'');
+ const call=f.contactPhone?`<a href="tel:${h(f.contactPhone.replace(/[^\d+]/g,''))}">โทร. ${h(f.contactPhone)}</a>`:'',icon=x=>h(sports.find(s=>s.id===x.sport)?.icon||'');
+ paint('homeFeeList',f.items.map(x=>`<li><img src="${art('card',x.sport)}" alt="" width="360" height="522" loading="lazy"><span>${h(x.name)}</span> ${x.amount>0?`<b><small>${h(f.unit)}</small> ${baht(x.amount)} <small>บาท</small></b>`:'<b class="free">ไม่มีค่าใช้จ่าย</b>'}</li>`).join('')+`<li class="fee-total"><span>รวมทุกรายการ</span> <b>${total} <small>บาท</small></b></li>`);
+ paint('trFeeList',f.items.map(x=>`<li><span>${icon(x)} ${h(x.name)}</span><span class="tr-fee-amt${x.amount>0?'':' tr-fee-free'}">${x.amount>0?`${h(f.unit)} ${baht(x.amount)} บาท`:'ไม่มีค่าใช้จ่าย'}</span></li>`).join('')+`<li class="fee-total"><span>รวมทุกรายการ</span><span class="tr-fee-amt">${total} บาท</span></li>`);
+ const same=new Set(paid.map(x=>x.amount)).size===1,each=!paid.length?'ไม่มีค่าใช้จ่าย':same?`${paid.map(x=>h(short(x))).join(' ')} กีฬาละ ${baht(paid[0].amount)} บาท`:paid.map(x=>`${h(short(x))} ${baht(x.amount)}`).join(' • ')+' บาท';
+ paint('trFeeSummary',`<strong>ค่าดำเนินการ <b>${total} บาท</b>${f.unit?' ต่อ '+h(f.unit.replace(/ละ$/,'')):''}</strong> <span class="tr-fee-each">${each}</span> ${f.due?`<span class="tr-fee-deadline">ชำระภายในวันที่ ${h(f.due)}</span>`:''}`);
+ document.getElementById('feeDue').textContent=f.due||'รอประกาศ';for(const id of ['feeNote','trFeeNote'])document.getElementById(id).textContent=f.note;
+ paint('feeContact',`ติดต่อชำระเงิน / สอบถาม<br><strong>${h(f.contactName)}</strong><br>${call}`);
+ paint('trFeeContact',`ติดต่อชำระเงิน / สอบถาม: <strong>${h(f.contactName)}</strong> ${call} หรือกลุ่มไลน์ผู้รับผิดชอบกีฬา สธ.`);
+}
 // Sports whose losing semi-finalists share third place instead of playing for it.
 const SHARED_THIRD=new Set(['volleyball']);
 const SPORT_FACTS={
@@ -1194,19 +1219,50 @@ const RULES={
    ['การแข่งขัน',['แข่ง 2 ใน 3 เซต เซตละ 21 แต้ม','ไม่แบ่งช่วงอายุ','ทีมที่แพ้ตกรอบ ทีมที่ชนะผ่านเข้าสู่รอบต่อไป']],
    ['ข้อกำหนดนักกีฬา',['นักกีฬา 1 คน ลงแข่งขันได้เพียง 1 ประเภทเท่านั้น','ชายคู่ หญิงคู่ และคู่ผสม ต้องใช้รายชื่อนักกีฬาแยกกัน']]]}
 };
-// Apps Script cannot serve repository files, so that page links to the copies on the public site.
-const ruleFile=file=>window.SATUN_VERCEL?`href="/assets/docs/${file}" download`:`href="https://mophstnsport.vercel.app/assets/docs/${file}" target="_blank" rel="noopener"`;
+// Group points from the organisers' rules. Sports without published points keep the order by wins.
+const POINTS={futsal:{won:3,drawn:1,lost:0},basketball:{won:2,drawn:0,lost:1}};
+// Notes printed on days of the calendar.
+const CALENDAR=[{date:'2027-01-14',text:'กวป.',feature:false},{date:'2027-01-22',text:'🏆 ชิงชนะเลิศประเภททีม',feature:true},{date:'2027-01-23',text:'พิธีเปิด / พิธีปิด',feature:false}];
+
+// ---- What staff edited ----
+// Saved sections replace the text above one by one; a section nobody saved keeps it.
+let content={},freshContent=false;
+const defaults={venues:VENUES.map(v=>({area:'',shared:false,...v})),fees:FEES,calendar:CALENDAR,welcome:{show:true,until:'2027-01-23'},entry:{askAge:['futsal','basketball']},texts:{},images:{}};
+const rulesDefault=id=>({facts:SPORT_FACTS[id]||[],points:POINTS[id]||null,sharedThird:SHARED_THIRD.has(id),sides:(RULES[id]?.sides||[]).map(s=>({ages:[],ageNote:'',...s})),notes:RULES[id]?.notes||[],fileName:RULES[id]?.fileName||'',fileId:''});
+const site=section=>content[section]??defaults[section]??(section.startsWith('rules:')?rulesDefault(section.slice(6)):{}),rulesOf=id=>site('rules:'+id);
+// Apps Script cannot serve these files, so that page uses the copies on the public site.
+const HOST=window.SATUN_VERCEL?'':'https://mophstnsport.vercel.app';
+const uploaded=id=>`${HOST}/api/file?id=${encodeURIComponent(id)}`;
+// A sport's picture: the uploaded one, else the drawn set, else its symbol on its own colour.
+function art(kind,id){
+ const own=site('images')[kind+'-'+id];if(own)return uploaded(own);
+ if(id in SPORT_FACTS)return `${window.SATUN_VERCEL?'/':''}assets/${kind}-${id}.${kind==='mascot'?'svg':'webp'}`;
+ const sport=sports.find(s=>s.id===id)||{icon:'🏅',color:'#507090'},[w,h]=kind==='scene'?[1240,900]:kind==='card'?[360,522]:[96,96];
+ return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${sport.color}"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(w,h)/2}">${escapeHTML(sport.icon)}</text></svg>`).replace(/'/g,'%27');
+}
+function applyContent(next){
+ content=next||{};
+ const texts=site('texts'),images=site('images');
+ document.querySelectorAll('[data-text]').forEach(el=>{const key=el.dataset.text;defaults.texts[key]??=el.textContent;el.textContent=texts[key]??defaults.texts[key];el.hidden=!el.textContent});
+ document.querySelectorAll('[data-pic],[data-same-pic]').forEach(img=>{
+  const key=img.dataset.pic||img.dataset.samePic;defaults.images[key]??=img.getAttribute('src');
+  const src=images[key]?uploaded(images[key]):defaults.images[key];if(img.getAttribute('src')===src)return;
+  img.src=src;if(img.closest('#welcome'))img.parentElement.href=src;
+ });
+}
+const ruleFile=(id,rules)=>{const file=RULES[id]?.file;return !rules.fileName&&!rules.fileId?'':rules.fileId?`href="${uploaded(rules.fileId)}"${HOST?' target="_blank" rel="noopener"':' download'}`:!file?'':HOST?`href="${HOST}/assets/docs/${file}" target="_blank" rel="noopener"`:`href="/assets/docs/${file}" download`};
 let rulesSport='',rulesHTML='';
 function drawRules(){
  if(!sports.length)return;
+ const h=escapeHTML,full=id=>{const r=rulesOf(id);return Boolean(r.sides.length||r.notes.length||ruleFile(id,r))};
  // Sports whose full rules have arrived come first.
- const list=sports.slice().sort((a,b)=>Boolean(RULES[b.id])-Boolean(RULES[a.id]));
- const sport=list.find(s=>s.id===rulesSport)||list[0],rules=RULES[sport.id],items=facts=>`<ul class="rule-list">${facts.map(f=>`<li>${f}</li>`).join('')}</ul>`;
+ const list=sports.slice().sort((a,b)=>full(b.id)-full(a.id));
+ const sport=list.find(s=>s.id===rulesSport)||list[0],rules=rulesOf(sport.id),file=ruleFile(sport.id,rules),items=facts=>`<ul class="rule-list">${facts.map(f=>`<li>${h(f)}</li>`).join('')}</ul>`;
  rulesSport=sport.id;
  const picker=sportCards(list,'data-rules-sport',sport.id);
- const side=s=>`<section class="rule-side"><h3>${s.name}</h3><dl>${s.facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>${s.ages?`<table class="rule-ages"><caption>ลงสนามตามกลุ่มอายุ</caption><thead><tr><th scope="col">กลุ่มอายุ</th><th scope="col">ปีเกิด (พ.ศ.)</th><th scope="col">จำนวน</th></tr></thead><tbody>${s.ages.map(([age,born,count])=>`<tr><th scope="row">${age}</th><td>${born}</td><td>${count}</td></tr>`).join('')}</tbody></table><p class="day-note">${s.ageNote}</p>`:''}</section>`;
- const body=`<h2>${escapeHTML(sport.name)}</h2>${rules?'':'<p class="rule-pending">ยังไม่มีระเบียบฉบับเต็มของกีฬานี้ แสดงเฉพาะรูปแบบที่ประกาศแล้ว</p>'}${SPORT_FACTS[sport.id]?items(SPORT_FACTS[sport.id]):''}<div class="rule-actions">${rules?`<a class="btn btn-lime" ${ruleFile(rules.file)}>ดาวน์โหลด${rules.fileName} (${rules.file.split('.').pop().toUpperCase()})</a>`:''}${sport.id==='athletics'?'':`<button type="button" class="btn btn-outline" data-bracket-link="${escapeHTML(sport.id)}">ดูสายการแข่งขัน</button>`}</div>${rules?.sides?`<div class="rule-sides">${rules.sides.map(side).join('')}</div>`:''}${rules?`<div class="rule-notes">${rules.notes.map(([title,facts])=>`<section><h3>${title}</h3>${items(facts)}</section>`).join('')}</div>`:''}`;
- document.getElementById('rulesScene').src='/assets/scene-'+encodeURIComponent(sport.id)+'.webp';
+ const side=s=>`<section class="rule-side"><h3>${h(s.name)}</h3><dl>${s.facts.map(([k,v])=>`<div><dt>${h(k)}</dt><dd>${h(v)}</dd></div>`).join('')}</dl>${s.ages.length?`<table class="rule-ages"><caption>ลงสนามตามกลุ่มอายุ</caption><thead><tr><th scope="col">กลุ่มอายุ</th><th scope="col">ปีเกิด (พ.ศ.)</th><th scope="col">จำนวน</th></tr></thead><tbody>${s.ages.map(([age,born,count])=>`<tr><th scope="row">${h(age)}</th><td>${h(born)}</td><td>${h(count)}</td></tr>`).join('')}</tbody></table>`:''}${s.ageNote?`<p class="day-note">${h(s.ageNote)}</p>`:''}</section>`;
+ const body=`<h2>${h(sport.name)}</h2>${full(sport.id)?'':'<p class="rule-pending">ยังไม่มีระเบียบฉบับเต็มของกีฬานี้ แสดงเฉพาะรูปแบบที่ประกาศแล้ว</p>'}${rules.facts.length?items(rules.facts):''}<div class="rule-actions">${file?`<a class="btn btn-lime" ${file}>ดาวน์โหลด${h(rules.fileName)||'ระเบียบ'}${rules.fileId?'':` (${RULES[sport.id].file.split('.').pop().toUpperCase()})`}</a>`:''}${sport.id==='athletics'?'':`<button type="button" class="btn btn-outline" data-bracket-link="${h(sport.id)}">ดูสายการแข่งขัน</button>`}</div>${rules.sides.length?`<div class="rule-sides">${rules.sides.map(side).join('')}</div>`:''}${rules.notes.length?`<div class="rule-notes">${rules.notes.map(([title,facts])=>`<section><h3>${h(title)}</h3>${items(facts)}</section>`).join('')}</div>`:''}`;
+ document.getElementById('rulesScene').src=art('scene',sport.id);
  if(picker+body===rulesHTML)return;
  rulesHTML=picker+body;
  document.getElementById('rulesSports').innerHTML=picker;document.getElementById('rulesView').innerHTML=body;
@@ -1215,7 +1271,7 @@ function drawPrograms(){
  const box=document.getElementById('sportPrograms'),open=new Set([...box.querySelectorAll('details[open]')].map(el=>el.id));
  box.innerHTML=sports.filter(s=>currentCalendarSport==='all'||s.id===currentCalendarSport).map(s=>{
   const id=escapeHTML(s.id),days=competitionDays(events.filter(e=>e.id===s.id));
-  return `<details class="program" id="program-${id}"${open.has('program-'+id)||currentCalendarSport===s.id?' open':''}><summary><span class="program-icon" aria-hidden="true">${escapeHTML(s.icon)}</span><span><strong>${escapeHTML(s.name)}</strong><small>${days.map(d=>`<span class="nowrap">${thaiDate(d.first.date,{day:'numeric',month:'short'})}</span>`).join(' · ')||'รอประกาศกำหนดการ'}</small></span></summary><div class="program-body">${VENUES.filter(v=>v.sports.includes(s.id)).map(v=>`<p class="program-venue">${v.name} เริ่ม ${v.from} น. เป็นต้นไป ${mapLink(v.name)}</p>`).join('')}${SPORT_FACTS[s.id]?`<ul class="program-facts">${SPORT_FACTS[s.id].map(f=>`<li>${f}</li>`).join('')}</ul>`:''}${s.id==='athletics'?'':`<button type="button" class="btn btn-outline program-link" data-bracket-link="${id}">ดูสายการแข่งขัน →</button>`} <button type="button" class="btn btn-outline program-link" data-rules-link="${id}">อ่านระเบียบ →</button></div></details>`;
+  return `<details class="program" id="program-${id}"${open.has('program-'+id)||currentCalendarSport===s.id?' open':''}><summary><span class="program-icon" aria-hidden="true">${escapeHTML(s.icon)}</span><span><strong>${escapeHTML(s.name)}</strong><small>${days.map(d=>`<span class="nowrap">${thaiDate(d.first.date,{day:'numeric',month:'short'})}</span>`).join(' · ')||'รอประกาศกำหนดการ'}</small></span></summary><div class="program-body">${site('venues').filter(v=>v.sports.includes(s.id)).map(v=>`<p class="program-venue">${escapeHTML(v.name)}${v.from?` เริ่ม ${escapeHTML(v.from)} น. เป็นต้นไป`:''} ${mapLink(v.name)}</p>`).join('')}${rulesOf(s.id).facts.length?`<ul class="program-facts">${rulesOf(s.id).facts.map(f=>`<li>${escapeHTML(f)}</li>`).join('')}</ul>`:''}${s.id==='athletics'?'':`<button type="button" class="btn btn-outline program-link" data-bracket-link="${id}">ดูสายการแข่งขัน →</button>`} <button type="button" class="btn btn-outline program-link" data-rules-link="${id}">อ่านระเบียบ →</button></div></details>`;
  }).join('');
 }
 function sportStatus(s){
@@ -1226,10 +1282,21 @@ function sportStatus(s){
 // One card per sport: its picture is the symbol, the name and a short note sit below it.
 function sportCards(list,attribute,current,note=()=>'',all=''){
  const card=(id,art,name,small)=>`<button type="button" ${attribute}="${escapeHTML(id)}" aria-pressed="${id===current}">${art}<span><strong>${escapeHTML(name)}</strong>${small?`<small>${small}</small>`:''}</span></button>`;
- return (all?card('all','<i class="all-sports" aria-hidden="true"></i>','ทุกกีฬา',all):'')+list.map(s=>card(s.id,`<img src="assets/card-${escapeHTML(s.id)}.webp" alt="" width="360" height="522">`,s.name,note(s))).join('');
+ return (all?card('all','<i class="all-sports" aria-hidden="true"></i>','ทุกกีฬา',all):'')+list.map(s=>card(s.id,`<img src="${art('card',s.id)}" alt="" width="360" height="522">`,s.name,note(s))).join('');
 }
-function drawSports(){paint('sportsHome',sports.map(s=>`<button class="sportcard" type="button" data-sport="${escapeHTML(s.id)}"><img src="assets/card-${escapeHTML(s.id)}.webp" alt="" width="360" height="522" loading="lazy"><span><strong>${escapeHTML(s.name)}</strong><small>${sportStatus(s)}</small></span></button>`).join(''));document.getElementById('sportsHome').onclick=e=>{let b=e.target.closest('[data-sport]');if(b){currentResultSport=b.dataset.sport;bracketSport=b.dataset.sport;bracketCategory='';drawResults();setRoute('results')}};const eventSelect=document.getElementById('scoreEvent'),oldEvent=eventSelect.value;eventSelect.innerHTML=events.map(e=>`<option value="${escapeHTML(e.key)}">${thaiDate(e.date,{day:'numeric',month:'short'})} — ${escapeHTML(e.label||e.name)}</option>`).join('');if([...eventSelect.options].some(o=>o.value===oldEvent))eventSelect.value=oldEvent;if(!document.getElementById('scoreTeamA').value&&!document.getElementById('scoreTeamB').value)fillScoreTeams()}
-function drawCalendar(){const visible=new Set(matches.filter(inSchedule).map(m=>m.e));document.getElementById('calendarTitle').textContent=`${THMONTH[currentMonth]} ${currentYear+543}`;const first=(new Date(currentYear,currentMonth-1,1)).getDay(),total=new Date(currentYear,currentMonth,0).getDate();let output=['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>`<div class="cal-week" role="columnheader">${n}</div>`).join('');for(let i=0;i<first;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';for(let day=1;day<=total;day++){const dow=new Date(currentYear,currentMonth-1,day).getDay(),season=currentYear===2027&&currentMonth===1,feature=season&&day===22,note=season?{14:'กวป.',22:'🏆 ชิงชนะเลิศประเภททีม',23:'พิธีเปิด / พิธีปิด'}[day]:'',evs=competitionDays(events.filter(e=>e.year===currentYear&&e.month===currentMonth&&e.day===day&&visible.has(e)));output+=`<div class="calcell ${dow===0?'sun':''} ${feature?'feature':''}" role="gridcell" aria-label="${fmt(currentMonth,day)}"><strong class="calnum">${day}</strong>${note?`<span class="cal-note">${note}</span>`:''}${evs.map(({first:e})=>`<button type="button" class="cal-event" data-day="${dayKey(e)}" style="--event-bg:${e.color}"><strong>${escapeHTML(e.icon)}</strong>${escapeHTML(e.short)}</button>`).join('')}</div>`}const count=Math.ceil((first+total)/7)*7;for(let i=first+total;i<count;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';paint('calendarGrid',output)}
+function drawSports(){paint('sportsHome',sports.map(s=>`<button class="sportcard" type="button" data-sport="${escapeHTML(s.id)}"><img src="${art('card',s.id)}" alt="" width="360" height="522" loading="lazy"><span><strong>${escapeHTML(s.name)}</strong><small>${sportStatus(s)}</small></span></button>`).join(''));document.getElementById('sportsHome').onclick=e=>{let b=e.target.closest('[data-sport]');if(b){currentResultSport=b.dataset.sport;bracketSport=b.dataset.sport;bracketCategory='';drawResults();setRoute('results')}};const eventSelect=document.getElementById('scoreEvent'),oldEvent=eventSelect.value;eventSelect.innerHTML=events.map(e=>`<option value="${escapeHTML(e.key)}">${thaiDate(e.date,{day:'numeric',month:'short'})} — ${escapeHTML(e.label||e.name)}</option>`).join('');if([...eventSelect.options].some(o=>o.value===oldEvent))eventSelect.value=oldEvent;if(!document.getElementById('scoreTeamA').value&&!document.getElementById('scoreTeamB').value)fillScoreTeams()}
+function drawCalendar(){const visible=new Set(matches.filter(inSchedule).map(m=>m.e));document.getElementById('calendarTitle').textContent=`${THMONTH[currentMonth]} ${currentYear+543}`;const first=(new Date(currentYear,currentMonth-1,1)).getDay(),total=new Date(currentYear,currentMonth,0).getDate();let output=['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>`<div class="cal-week" role="columnheader">${n}</div>`).join('');for(let i=0;i<first;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';for(let day=1;day<=total;day++){const dow=new Date(currentYear,currentMonth-1,day).getDay(),notes=site('calendar').filter(n=>n.date===`${currentYear}-${String(currentMonth).padStart(2,'0')}-${String(day).padStart(2,'0')}`),feature=notes.some(n=>n.feature),evs=competitionDays(events.filter(e=>e.year===currentYear&&e.month===currentMonth&&e.day===day&&visible.has(e)));output+=`<div class="calcell ${dow===0?'sun':''} ${feature?'feature':''}" role="gridcell" aria-label="${fmt(currentMonth,day)}"><strong class="calnum">${day}</strong>${notes.map(n=>`<span class="cal-note">${escapeHTML(n.text)}</span>`).join('')}${evs.map(({first:e})=>`<button type="button" class="cal-event" data-day="${dayKey(e)}" style="--event-bg:${e.color}"><strong>${escapeHTML(e.icon)}</strong>${escapeHTML(e.short)}</button>`).join('')}</div>`}const count=Math.ceil((first+total)/7)*7;for(let i=first+total;i<count;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';paint('calendarGrid',output)}
+// The calendar shows one month; arrows appear when matches run into another.
+const playedMonths=()=>[...new Set(events.map(e=>e.year*12+e.month-1))].sort((a,b)=>a-b);
+let monthPicked=false;
+function openMonth(){
+ const months=playedMonths(),main=mainDay(matches)?.e;document.getElementById('calendarMonths').hidden=months.length<2;
+ if(main&&!(monthPicked&&months.includes(currentYear*12+currentMonth-1))){currentYear=main.year;currentMonth=main.month}
+}
+function turnMonth(step){
+ const now=currentYear*12+currentMonth-1,to=step>0?playedMonths().find(m=>m>now):playedMonths().findLast(m=>m<now);
+ if(to===undefined)return;monthPicked=true;currentYear=Math.floor(to/12);currentMonth=to%12+1;drawCalendar();
+}
 function scoreStatus(e){return getStore(LS.scores).find(s=>s.eventKey===e.key)}
 // Labels read "<category> คู่ที่ <no> (<round>): <A> พบ <B>"; managers may edit them, so anything else is only listed.
 const GROUP_ROUND=/^รอบแรก สาย (.+)$/,WAITING=/^(ผู้(ชนะ|แพ้)คู่ที่ \d+|ที่ \d+ สาย .+|ทีม [A-Z])$/;
@@ -1277,15 +1344,13 @@ const sidesMarkup=m=>m.teams.map((name,i)=>sideMarkup(name,m.score?.[i],m.winner
 const shortWhen=e=>thaiDate(e.date,{day:'numeric',month:'short'})+' • '+timeText(e).split(' • ')[0];
 const statusMark=e=>STATUS[e.status]&&e.status!=='final'?` • <span class="status-live">${STATUS[e.status]}</span>`:'';
 const matchCard=m=>`<article class="match"><header>คู่ที่ ${m.no} • <b>${shortWhen(m.e)}</b>${statusMark(m.e)}</header>${sidesMarkup(m)}</article>`;
-// Group points from the organisers' rules. Sports without published points keep the order by wins.
-const POINTS={futsal:{won:3,drawn:1,lost:0},basketball:{won:2,drawn:0,lost:1}};
 // Teams that are still level stand in the order the draw lists them, A1 to A4 and B1 to B4.
 function drawOrder(m){
  const line=`สาย ${m?.round.match(GROUP_ROUND)?.[1]}: `;
- return SPORT_FACTS[m?.e.id]?.find(fact=>fact.startsWith(line))?.slice(line.length).split(', ')||[];
+ return rulesOf(m?.e.id).facts.find(fact=>fact.startsWith(line))?.slice(line.length).split(',').map(name=>name.trim())||[];
 }
 function standings(list){
- const points=POINTS[list[0]?.e.id],order=drawOrder(list[0]),place=r=>order.includes(r.team)?order.indexOf(r.team):order.length;
+ const points=rulesOf(list[0]?.e.id).points,order=drawOrder(list[0]),place=r=>order.includes(r.team)?order.indexOf(r.team):order.length;
  const table=new Map();
  for(const m of list)m.teams.forEach((team,i)=>{
   if(!table.has(team))table.set(team,{team,played:0,won:0,drawn:0,lost:0,scored:0,conceded:0});
@@ -1307,7 +1372,7 @@ function standings(list){
  return all.sort((a,b)=>b.points-a.points||b.headToHead-a.headToHead||goals(a,b));
 }
 function groupMarkup(name,list){
- return `<section class="group"><h3>สาย ${escapeHTML(name)}</h3><table class="standings"><thead><tr><th scope="col">ทีม</th><th scope="col">แข่ง</th><th scope="col">ชนะ</th><th scope="col">เสมอ</th><th scope="col">แพ้</th><th scope="col">ได้–เสีย</th>${POINTS[list[0].e.id]?'<th scope="col">แต้ม</th>':''}</tr></thead><tbody>${standings(list).map(r=>`<tr><th scope="row">${sideMarkup(r.team)}</th><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.scored}–${r.conceded}</td>${r.points===undefined?'':`<td><strong>${r.points}</strong></td>`}</tr>`).join('')}</tbody></table><ol class="fixtures">${list.map(m=>`<li class="fixture"><time>${shortWhen(m.e).split(' • ').map(part=>`<b>${part}</b>`).join('')}${statusMark(m.e)}</time><div>${sidesMarkup(m)}</div></li>`).join('')}</ol></section>`;
+ return `<section class="group"><h3>สาย ${escapeHTML(name)}</h3><table class="standings"><thead><tr><th scope="col">ทีม</th><th scope="col">แข่ง</th><th scope="col">ชนะ</th><th scope="col">เสมอ</th><th scope="col">แพ้</th><th scope="col">ได้–เสีย</th>${rulesOf(list[0].e.id).points?'<th scope="col">แต้ม</th>':''}</tr></thead><tbody>${standings(list).map(r=>`<tr><th scope="row">${sideMarkup(r.team)}</th><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.scored}–${r.conceded}</td>${r.points===undefined?'':`<td><strong>${r.points}</strong></td>`}</tr>`).join('')}</tbody></table><ol class="fixtures">${list.map(m=>`<li class="fixture"><time>${shortWhen(m.e).split(' • ').map(part=>`<b>${part}</b>`).join('')}${statusMark(m.e)}</time><div>${sidesMarkup(m)}</div></li>`).join('')}</ol></section>`;
 }
 let bracketSport='',bracketCategory='',bracketHTML='';
 function drawBracket(){
@@ -1335,9 +1400,9 @@ function drawBracket(){
   body+=`<h2>${groups.size?'รอบแพ้คัดออก':'สายการแข่งขัน'}</h2><p class="bracket-note scroll-hint">เลื่อนไปทางขวาเพื่อดูรอบถัดไป →</p><div class="bracket" tabindex="0" role="region" aria-label="ผังสายการแข่งขัน ${escapeHTML(bracketCategory)}">${[...rounds].map(([name,list])=>`<section class="round"><h3>${escapeHTML(name)}</h3><div class="slots">${list.map(m=>`<div class="slot">${matchCard(m)}</div>`).join('')}</div></section>`).join('')}${final?`<section class="round champion"><h3>ชนะเลิศ</h3><div class="slots"><div class="slot"><div class="trophy"><span aria-hidden="true">🏆</span>${champion?sideMarkup(champion):'รอผลการแข่งขัน'}</div></div></div></section>`:''}</div>`;
  }
  if(third.length)body+=`<h2>ชิงอันดับ 3</h2><div class="third">${third.map(matchCard).join('')}</div>`;
- else if(SHARED_THIRD.has(bracketSport)&&rounds.size)body+='<h2>อันดับ 3 ร่วม</h2><p class="bracket-note">ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศทั้งสองทีมครองอันดับ 3 ร่วมกัน</p>';
+ else if(rulesOf(bracketSport).sharedThird&&rounds.size)body+='<h2>อันดับ 3 ร่วม</h2><p class="bracket-note">ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศทั้งสองทีมครองอันดับ 3 ร่วมกัน</p>';
  // The page refreshes every minute; rewriting only on change keeps the scroll position and keyboard focus.
- {const img=document.getElementById('resultScene');if(img&&sport)img.src='/assets/scene-'+encodeURIComponent(sport.id)+'.webp'}
+ {const img=document.getElementById('resultScene');if(img&&sport)img.src=art('scene',sport.id)}
  if(picker+types+body===bracketHTML)return;
  bracketHTML=picker+types+body;
  document.getElementById('bracketSports').innerHTML=picker;document.getElementById('bracketCategories').innerHTML=types;document.getElementById('bracketView').innerHTML=body;
@@ -1381,7 +1446,7 @@ function drawResults(){
  paint('resultList',list.map(m=>matchRow(m,{date:true,venue:!m.score})).join('')||`<li class="empty-state">${!scored.length&&currentResultStatus==='completed'?`ยังไม่มีผลการแข่งขัน${first&&daysUntil(first.e)>0?' เริ่มแข่งวันแรก '+thaiDate(first.e.date,{day:'numeric',month:'long',year:'numeric'}):''}`:'ไม่พบรายการตามตัวกรองนี้ ลองเลือก “ทุกสถานะ”'}</li>`);
 }
 pickSport('resultSports','resultSport',id=>{currentResultSport=id;drawResults()});document.getElementById('resultsStatus').addEventListener('change',e=>{currentResultStatus=e.target.value;drawResults()});document.getElementById('resultSearch').addEventListener('input',drawResults);
-function cardNews(n){return `<article class="news-card"><div class="news-art ${n.tone==='orange'?'orange':n.tone==='green'?'green':''}">${n.imageId?`<img data-news-image="${escapeHTML(n.imageId)}" alt="${escapeHTML(n.title)}" style="width:100%;height:100%;object-fit:cover">`:`<div class="news-emoji">${escapeHTML(n.art||'📰')}</div>`}</div><div class="news-body"><span class="news-label">${escapeHTML(n.type)}</span><h3>${escapeHTML(n.title)}</h3><p class="news-detail">${escapeHTML(n.body)}</p><span class="news-date">${escapeHTML(n.date)}</span></div></article>`}function drawNews(){const all=getStore(LS.articles),filtered=all.filter(n=>currentNewsType==='all'||n.type===currentNewsType);document.getElementById('newsList').innerHTML=filtered.map(cardNews).join('')||'<div class="empty-state">ยังไม่มีข่าวหรือรายงานในหมวดนี้</div>';document.getElementById('homeNews').innerHTML=all.slice(0,3).map(cardNews).join('');loadNewsImages()}
+function cardNews(n){return `<article class="news-card"><div class="news-art ${n.tone==='orange'?'orange':n.tone==='green'?'green':''}">${n.imageId?`<img data-news-image="${escapeHTML(n.imageId)}" alt="${escapeHTML(n.title)}" style="width:100%;height:100%;object-fit:cover">`:`<div class="news-emoji">${escapeHTML(n.art||'📰')}</div>`}</div><div class="news-body"><span class="news-label">${escapeHTML(n.type)}</span><h3>${escapeHTML(n.title)}</h3><p class="news-detail">${escapeHTML(n.body)}</p><span class="news-date">${/^\d{4}-\d\d-\d\dT/.test(n.date)?thaiDate(new Date(n.date),{day:'numeric',month:'long',year:'numeric'}):escapeHTML(n.date)}</span></div></article>`}function drawNews(){const all=getStore(LS.articles),filtered=all.filter(n=>currentNewsType==='all'||n.type===currentNewsType);document.getElementById('newsList').innerHTML=filtered.map(cardNews).join('')||'<div class="empty-state">ยังไม่มีข่าวหรือรายงานในหมวดนี้</div>';document.getElementById('homeNews').innerHTML=all.slice(0,3).map(cardNews).join('');loadNewsImages()}
 const imageCache=new Map();
 function loadNewsImages(){document.querySelectorAll('[data-news-image]').forEach(img=>{const id=img.dataset.newsImage;if(!imageCache.has(id))imageCache.set(id,rpc('getNewsImage',id));imageCache.get(id).then(url=>img.src=url).catch(()=>img.alt='โหลดภาพไม่สำเร็จ')})}
 document.querySelectorAll('[data-newstype]').forEach(el=>el.addEventListener('click',()=>{currentNewsType=el.dataset.newstype;document.querySelectorAll('[data-newstype]').forEach(x=>x.classList.toggle('sel',x===el));drawNews()}));
@@ -1539,7 +1604,7 @@ function teamProgress(team){
    else if(last.winner===undefined)title='รอผู้จัดยืนยันผล'+round;
    else if(round==='ชิงชนะเลิศ')title=won?'🏆 ชนะเลิศ':'รองชนะเลิศ';
    else if(round==='ชิงอันดับ 3')title=won?'อันดับ 3':'อันดับ 4';
-   else if(!won&&round==='รอบรองชนะเลิศ'&&SHARED_THIRD.has(e.id))title='อันดับ 3 ร่วม';
+   else if(!won&&round==='รอบรองชนะเลิศ'&&rulesOf(e.id).sharedThird)title='อันดับ 3 ร่วม';
    else title=won?`ชนะ${round} รอคู่ถัดไป`:'จบที่'+round;
    if(!last.done)date=day(last.e);
   }else{
@@ -1624,7 +1689,7 @@ function newsletter(id,key=''){
   const won=round=>played.find(m=>m.category===category&&m.round===round&&m.winner!==undefined),final=won('ชิงชนะเลิศ'),third=won('ชิงอันดับ 3');
   if(!final)return [];
   const honour={category,champion:final.teams[final.winner],runnerUp:final.teams[1-final.winner],third:third?third.teams[third.winner]:''};
-  if(!SHARED_THIRD.has(id))return [honour];
+  if(!rulesOf(id).sharedThird)return [honour];
   const losers=played.filter(m=>m.category===category&&m.round==='รอบรองชนะเลิศ'&&m.winner!==undefined).sort((a,b)=>a.no-b.no).map(m=>m.teams[1-m.winner]);
   return [{...honour,third:losers.join(' และ '),shared:true}];
  });
@@ -1633,7 +1698,7 @@ function newsletter(id,key=''){
   results:isResult?played.filter(m=>m!==lead&&sameDay(lead)(m)).sort((a,b)=>roundRank(a)-roundRank(b)||a.e.date-b.e.date||a.no-b.no).map(letterMatch):[],
   waiting:isResult?own.filter(m=>sameDay(lead)(m)&&!m.score&&['waiting','done'].includes(phase(m))).length:0,
   next:first?{day:longDay(first.e),same:Boolean(lead)&&sameDay(lead)(first),venue:venues.size===1?[...venues][0]:'',rows:next.map(letterMatch)}:null,
-  honours,finished:Boolean(played.length)&&!coming.length,facts:SPORT_FACTS[id]||[],choices:[...choices('ผล',played).reverse(),...choices('โปรแกรม',coming)]};
+  honours,finished:Boolean(played.length)&&!coming.length,facts:rulesOf(id).facts,choices:[...choices('ผล',played).reverse(),...choices('โปรแกรม',coming)]};
 }
 // Opens on the sport people want to read about now: the latest one with a result, else the next to play.
 function openLetter(id){
@@ -1652,6 +1717,7 @@ document.addEventListener('click',event=>{
  else if(b=hit('data-letter')){event.preventDefault();openLetter(b.dataset.letter==='current'?bracketSport:b.dataset.letter);setRoute('newsletter')}
  else if(b=hit('data-open-sport')){event.preventDefault();bracketSport=b.dataset.openSport;bracketCategory=b.dataset.openCategory||'';setRoute('results')}
  else if(b=hit('data-go-day')){agendaDay=b.dataset.goDay;agendaTeam=b.dataset.goTeam;currentCalendarSport='all';drawAgenda();drawPrograms();setRoute('schedule')}
+ else if(b=hit('data-month'))turnMonth(Number(b.dataset.month));
  else if(b=hit('data-day')){
   const fromMonth=event.target.closest('#calendarGrid');
   agendaDay=b.dataset.day;drawAgenda();reveal('dayStrip');
@@ -1683,15 +1749,19 @@ function celebrate(host){
   bit.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(angle)*far}px,${Math.sin(angle)*far}px) rotate(${400*Math.random()}deg)`,opacity:1,offset:.45},{transform:`translate(${Math.cos(angle)*far*1.25}px,${Math.sin(angle)*far+190}px) rotate(${900*Math.random()}deg)`,opacity:0}],{duration:1100+500*Math.random(),easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>bit.remove();
  }
 }
-window.Satun={confirm:confirmBox,celebrate,newsletter,get letterSport(){return letterSport},setCalendar(year,month){currentYear=year;currentMonth=month;drawCalendar()},get sports(){return sports},get events(){return events},get matches(){return matches},get myTeam(){return myTeam},needsResult,scoreSides,phase,daysUntil,dayKey,longDay,slotText,roundText,sideMarkup,sidesMarkup,mainDay,venueOf,refresh,rpc,escapeHTML,toast,when,undecided};
-// The two posters greet every visit until the last competition day; reloading a page does not bring them back.
+window.Satun={confirm:confirmBox,art,uploaded,site,rulesDefault,defaults,matchParts,teamOf,NO_VENUE,WAITING,get content(){return content},get teams(){return teams},celebrate,newsletter,get letterSport(){return letterSport},setCalendar(year,month){currentYear=year;currentMonth=month;drawCalendar()},get sports(){return sports},get events(){return events},get matches(){return matches},get myTeam(){return myTeam},needsResult,scoreSides,phase,daysUntil,dayKey,longDay,slotText,roundText,sideMarkup,sidesMarkup,mainDay,venueOf,refresh,rpc,escapeHTML,toast,when,undecided};
+// The two posters greet every visit until the last day staff chose; reloading a page does not bring them back.
 function greet(){
  const visit=globalThis.performance?.getEntriesByType?.('navigation')[0]?.type;
- if(currentRoute()==='manager'||['reload','back_forward'].includes(visit)||dayNumber(new Date())>dayNumber(new Date('2027-01-23T00:00:00+07:00')))return;
+ if(currentRoute()==='manager'||['reload','back_forward'].includes(visit)||!site('welcome').show||dayNumber(new Date())>dayNumber(new Date(site('welcome').until+'T00:00:00+07:00')))return;
  document.getElementById('welcome').showModal?.();
 }
 document.getElementById('welcome').addEventListener('click',event=>{if(event.target===event.currentTarget)event.currentTarget.close()});
-(async()=>{readTeamLink();readLetterLink();readRulesLink();try{setRoute(location.hash.slice(1)||'home');greet();await refresh()}catch(e){document.querySelectorAll('form button[type="submit"]').forEach(b=>b.disabled=true);for(const id of ['teamPicker','dayList'])paint(id,'');document.getElementById('dayNote').textContent='โหลดข้อมูลการแข่งขันไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';paint('dayMore','<button type="button" class="btn btn-outline" data-retry>ลองใหม่</button>');toast('เชื่อมต่อไม่ได้: '+e.message)}})();
+// Edits come from the edge ahead of the slower match data. If they cannot, the page stands as written.
+// The announcement waits for whichever answers first, so one that staff switched off never flashes up.
+const early=window.SATUN_VERCEL&&globalThis.fetch?fetch('/api/content').then(r=>r.json()).then(r=>{if(!r.ok)throw Error(r.error);if(!freshContent){applyContent(r.data);drawVenues();drawFees()}}):Promise.reject();
+const started=(async()=>{readTeamLink();readLetterLink();readRulesLink();try{drawVenues();setRoute(location.hash.slice(1)||'home');await refresh()}catch(e){document.querySelectorAll('form button[type="submit"]').forEach(b=>b.disabled=true);for(const id of ['teamPicker','dayList'])paint(id,'');document.getElementById('dayNote').textContent='โหลดข้อมูลการแข่งขันไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';paint('dayMore','<button type="button" class="btn btn-outline" data-retry>ลองใหม่</button>');toast('เชื่อมต่อไม่ได้: '+e.message)}})();
+Promise.any([early,started]).then(greet);
 })();
 </script>
 <!-- FEATURES -->

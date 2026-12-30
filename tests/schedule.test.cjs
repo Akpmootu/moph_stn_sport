@@ -439,7 +439,7 @@ test('operating fees are 1,000 baht per unit for each of four sports on both pag
     assert.match(text,/รวมทุกรายการ 4,000 บาท/);
   }
   // ประกอบด้วยอะไรบ้าง ตามที่ผู้จัดแจ้ง
-  assert.equal((html.match(/ค่ากรรมการ ค่าน้ำ\/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ/g)||[]).length,2);
+  assert.equal((html.split('<script>\n(function')[0].match(/ค่ากรรมการ ค่าน้ำ\/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ/g)||[]).length,2);
   // ภาพประกาศฉบับเก่ามีราคาเดิม จึงห้ามกลับมา
   assert.doesNotMatch(html,/fee-2570/);
   assert.match(strip(fs.readFileSync(path.join(__dirname,'../apps-script/Seed.gs'),'utf8').match(/"id":"n2"[^}]*/)[0]),/"title":"ค่าดำเนินการ/);

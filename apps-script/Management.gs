@@ -392,7 +392,7 @@ function updateCoordinator(data){
 function updateNews(data){
  requireAdmin_();const original=rows_('News').find(n=>n.id===data.id);if(!original)throw new Error('ไม่พบข่าว');
  const type=text_(data.type,40);if(!['ข่าว','ประกาศ','รายงานกิจกรรม'].includes(type))throw new Error('หมวดข่าวไม่ถูกต้อง');
- const obj={...original,title:text_(data.title,200),body:text_(data.body,10000),type};
+ const obj={...original,title:text_(data.title,200),body:text_(data.body,10000),type,date:data.date===undefined?original.date:text_(data.date,80,false)};
  if(data.image)obj.imageId=storeFile_(data.image,SITE_IMAGES);else if(data.removeImage===true)obj.imageId='';
  return locked_(()=>{upsert_('News','id',obj);return {ok:true}});
 }

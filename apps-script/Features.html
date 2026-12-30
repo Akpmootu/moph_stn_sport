@@ -132,7 +132,7 @@ function renderChoices(){
  // Sports still open come first.
  $('sportChoices').innerHTML=[...data.sports].sort((a,b)=>Boolean(assignment(a.id))-Boolean(assignment(b.id))).map(s=>{
   const existing=assignment(s.id);
-  return `<button type="button" class="choice-card sport-choice" data-coordinator-sport="${esc(s.id)}" aria-pressed="${selectedSport===s.id}" ${existing||!ready?'disabled':''}><img src="assets/mascot-${esc(s.id)}.svg" alt="" width="48" height="48"><strong>${esc(s.name)}</strong><small>${existing?'แจ้งแล้ว: '+existing.names.map(esc).join(', '):ready?'ยังไม่ได้แจ้ง':'ยังไม่เปิดรับ กรุณาติดต่อผู้จัด'}</small></button>`;
+  return `<button type="button" class="choice-card sport-choice" data-coordinator-sport="${esc(s.id)}" aria-pressed="${selectedSport===s.id}" ${existing||!ready?'disabled':''}><img src="${window.Satun.art('mascot',s.id)}" alt="" width="48" height="48"><strong>${esc(s.name)}</strong><small>${existing?'แจ้งแล้ว: '+existing.names.map(esc).join(', '):ready?'ยังไม่ได้แจ้ง':'ยังไม่เปิดรับ กรุณาติดต่อผู้จัด'}</small></button>`;
  }).join('');
  const sport=selected(data.sports,selectedSport);
  $('chosenTeam').innerHTML=team&&sport?`<span><strong>${esc(team.name)} • ${esc(sport.name)}</strong><small>${esc(team.agency)}</small></span><button type="button" class="btn btn-outline" data-change>เปลี่ยน</button>`:'';
@@ -1298,25 +1298,13 @@ function trRenderSportStep(){
   }).join('');
 }
 
-/* 4 กีฬานี้คิด คปสอ.ละครั้งต่อกีฬา ไม่ว่าส่งกี่ประเภท
-   ใช้ regex เดียวกับ unitFeeSport_() ใน Code.gs */
+/* กีฬาที่อยู่ในรายการค่าดำเนินการคิดครั้งเดียวต่อหน่วยงาน ไม่ว่าส่งกี่ประเภท ใช้กติกาเดียวกับ unitRate_() ใน Content.gs */
+const trGame = sportId => String(sportId||'').split(/[-_]/)[0].toLowerCase();
 function feeUnit(sportId){
-  return /^(?:futsal|basketball|volleyball|badminton)(?:[-_]|$)/i.test(sportId||'') ? 'บาท/คปสอ. รวมทุกประเภท' : 'บาท/ทีม';
+  const fees=window.Satun.site('fees');
+  return fees.items.some(item=>item.sport===trGame(sportId) && item.amount>0) ? `บาท/${trEsc(fees.unit.replace(/ละ$/,''))||'หน่วยงาน'} รวมทุกประเภท` : 'บาท/ทีม';
 }
-
-function sportIcon(sportId){
-  const icons = {
-    basketball:'🏀', futsal:'⚽', badminton:'🏸',
-    esport:'🎮', volleyball:'🏐', esport_rov:'🎮', petanque:'🎯',
-    'basketball-m':'🏀','basketball-f':'🏀',
-    'futsal-m':'⚽','futsal-f':'⚽',
-    'badminton-m':'🏸','badminton-f':'🏸',
-  };
-  for(const k of Object.keys(icons)){
-    if(sportId?.toLowerCase().includes(k.split('-')[0])) return icons[k];
-  }
-  return '🏅';
-}
+const sportIcon = sportId => trEsc(window._satunPublicData?.sports?.find(s=>s.id===trGame(sportId))?.icon || '🏅');
 
 /* ---- Render step 2: รายชื่อ ลงใหม่หรือแก้ของเดิมใช้ฟอร์มเดียวกัน ---- */
 const trClean = s => String(s ?? '').replace(/\s+/g,' ').trim();

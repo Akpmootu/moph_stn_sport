@@ -158,3 +158,14 @@ test('scorers do not receive settings or removed items',async t=>{
   const data=await ok('ref','getManagementData');
   assert.ok(!data.events.some(e=>e.status==='deleted'));assert.deepEqual([data.news,data.competition],[[],[]]);
 });
+test('settings read back from the sheet as text still work',async t=>{
+  const {h,ok}=staff(t);
+  const {sportId}=await ok('mgr','saveCompetition',{sport:'futsal',sportName:'ฟุตซอล',type:'ชาย',minPlayers:5,maxPlayers:15,fee:0,quota:2,open:true});
+  const rows=h.sheets.get('CompetitionConfig').rows;rows[1]=rows[1].map(String);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.api.publicRequest_('getCompetitionConfig',[]).sports.find(s=>s.sportId===sportId))),{sportId,sportName:'ฟุตซอล',type:'ชาย',minPlayers:5,maxPlayers:15,fee:1000,quota:2,open:true,askAge:true});
+});
+test('the date line of news can be corrected and stays when left alone',async t=>{
+  const {ok,seen}=staff(t),n=seen().articles.find(n=>n.id==='n1'),read=()=>seen().articles.find(n=>n.id==='n1').date;
+  await ok('mgr','updateNews',{id:'n1',type:n.type,title:n.title,body:n.body});assert.equal(read(),n.date);
+  await ok('mgr','updateNews',{id:'n1',type:n.type,title:n.title,body:n.body,date:'5 มกราคม 2570'});assert.equal(read(),'5 มกราคม 2570');
+});

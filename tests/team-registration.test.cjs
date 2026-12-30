@@ -1338,9 +1338,11 @@ test('[QA-TC-42] ข้อความ error เปลี่ยนภาษา�
 
     test('[QA-TC-43] feeUnit: 4 กีฬาที่เก็บค่าสมัคร คิดต่อ คปสอ. ไม่ใช่ต่อทีม', () => {
           const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../apps-script/Features.html'), 'utf8');
-          const match = src.match(/function feeUnit\(sportId\)\{[^}]+\}/);
+          const match = src.match(/const trGame = [\s\S]*?(?=const sportIcon)/);
           assert.ok(match, 'ต้องพบ feeUnit function ใน Features.html');
-          const fn = new Function('return ' + match[0])();
+          const items = ['futsal', 'basketball', 'volleyball', 'badminton'].map(sport => ({ sport, amount: 1000 })).concat({ sport: 'esport', amount: 0 });
+          const window = { Satun: { site: () => ({ unit: 'คปสอ.ละ', items }) } };
+          const fn = new Function('window', 'trEsc', match[0] + 'return feeUnit')(window, String);
           for (const id of ['futsal-m', 'basketball-f', 'volleyball-m', 'badminton-md', 'BADMINTON-XD', 'badminton'])
             assert.equal(fn(id), 'บาท/คปสอ. รวมทุกประเภท', id);
           for (const id of ['esport-rov', '', undefined]) assert.equal(fn(id), 'บาท/ทีม');

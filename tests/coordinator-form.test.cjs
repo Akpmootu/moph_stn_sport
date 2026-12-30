@@ -12,7 +12,7 @@ function page(h,{myTeam=''}={}){
   const row={querySelector:selector=>({value:selector.includes('phone')?contact.phone:contact.name})};
   const document={getElementById:node,createElement:()=>make(''),querySelector:()=>null,querySelectorAll:selector=>selector==='#contactRows .contact-row'?[row]:[]};
   const rpc=async(method,...args)=>plain(h.api[method](...args));
-  const window={Satun:{escapeHTML:String,rpc,refresh:async()=>{},toast(){},events:[],myTeam},addEventListener(type,fn){onWindow[type]=fn}};
+  const window={Satun:{art:(kind,id)=>`/assets/${kind}-${id}.svg`,escapeHTML:String,rpc,refresh:async()=>{},toast(){},events:[],myTeam},addEventListener(type,fn){onWindow[type]=fn}};
   vm.runInNewContext(script,{window,document,location:{hash:''},crypto,setInterval(){},setTimeout(){},matchMedia:()=>({matches:false})});
   onWindow['satun:data']({detail:plain(h.api.getPublicData())});
   const choose=(list,dataset)=>node(list).listeners.click({target:{closest:()=>({dataset,disabled:false})}});
