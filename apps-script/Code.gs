@@ -7,7 +7,7 @@ const TABLES = {
   CoordinatorLog:['id','requestId','team','sport','contacts','created','action','actor'],
   AuditLog:['id','actor','action','target','created'],
   Sports: ['id','name','short','icon','color','dates'],
-  News: ['id','type','title','body','date','tone','art','imageId'],
+  News: ['id','type','title','body','date','tone','art','imageId','status'],
   Scores: ['eventKey','teamA','teamB','a','b'],
   Registrations: ['id','sport','type','agency','name','phone','team','email','note','created'],
   Media: ['id','name','mimeType','created']
@@ -95,6 +95,8 @@ function publicRequest_(method,args) {
     return method==='getCompetitionConfig' ? {sports:competitionSports_()} : rosters_();
   }
   if (method==='getPublicData') return {...getPublicData(),isAdmin:false};
+  if (method==='getSiteContent') return siteContent_();
+  if (method==='getSiteFile') return getSiteFile(args[0]);
   if (method==='registerCoordinator') return registerCoordinator(args[0]);
   if (method==='getNewsImage') return getNewsImage(args[0]);
   if (method==='registerParticipant') return registerParticipant(args[0]);
@@ -131,17 +133,17 @@ function competitionRows_(name) {
   } catch(e) { competitionError_('SERVICE_BUSY'); }
 }
 // This spreadsheet is dedicated to the 2570 competition. The published rate applies once
-// per unit for each of these sports, whatever its categories and whatever the sheet says.
+// per unit for each of these sports, unless staff have saved another fee list (unitRate_ in Content.gs).
 const UNIT_RATE_2570 = 1000;
 // The charged sport an event belongs to, or '' when it is free.
 function unitFeeSport_(sportId) {
   const match=/^(futsal|basketball|volleyball|badminton)(?:[-_]|$)/i.exec(sportId);
   return match?match[1].toLowerCase():'';
 }
-// The organisers require the age of everyone who enters these two sports.
-function asksAge_(sportId) { return ['futsal','basketball'].includes(unitFeeSport_(sportId)); }
+// The organisers require the age of everyone who enters these sports.
+function asksAge_(sportId,sports=siteContent_().entry?.askAge||['futsal','basketball']) { return sports.includes(sportId.split(/[-_]/)[0].toLowerCase()); }
 function competitionSports_() {
-  const seen=new Set();
+  const seen=new Set(),{fees,entry}=siteContent_();
   return competitionRows_('CompetitionConfig').map(row=>{
     const {sportId,sportName,type}=row;
     const flag=row.open.trim().toLowerCase();
@@ -154,7 +156,7 @@ function competitionSports_() {
        !['true','false'].includes(flag) || ![minPlayers,maxPlayers,quota].every(Number.isSafeInteger) ||
        minPlayers<1 || maxPlayers<minPlayers || !Number.isFinite(fee) || (open && quota<1)) competitionError_('SERVICE_BUSY');
     seen.add(sportId);
-    return {sportId,sportName,type,minPlayers,maxPlayers,fee:unitFeeSport_(sportId)?UNIT_RATE_2570:fee,quota,open,askAge:asksAge_(sportId)};
+    return {sportId,sportName,type,minPlayers,maxPlayers,fee:unitRate_(sportId,fees)??fee,quota,open,askAge:asksAge_(sportId,entry?.askAge)};
   });
 }
 function competitionTeams_(actor) {
@@ -181,7 +183,7 @@ function doGet(e) {
   return HtmlService.createHtmlOutput(html).setTitle('กีฬา สา’สุข สตูล 2570').addMetaTag('viewport','width=device-width, initial-scale=1');
 }
 function getPublicData() {
-  return {coordinatorAssignments:coordinatorAssignments_(),teams:TEAM_COLORS,events:publicEvents_(),sports:rows_('Sports').map(s=>({...s,dates:JSON.parse(s.dates)})),articles:rows_('News').reverse(),scores:rows_('Scores'),isAdmin:Session.getActiveUser().getEmail().toLowerCase()===OWNER_EMAIL};
+  return {coordinatorAssignments:coordinatorAssignments_(),teams:teams_(),events:publicEvents_(),sports:rows_('Sports').map(s=>({...s,dates:JSON.parse(s.dates)})),articles:rows_('News').filter(n=>n.status!=='deleted').reverse(),scores:rows_('Scores'),content:siteContent_(),isAdmin:Session.getActiveUser().getEmail().toLowerCase()===OWNER_EMAIL};
 }
 function text_(value,max,required=true) {
   if (typeof value!=='string' || value.length>max || (required&&!value.trim())) throw new Error('ข้อมูลไม่ครบหรือยาวเกินกำหนด');
@@ -210,12 +212,7 @@ function saveScore(data) {
   if (!valid) throw new Error('ไม่พบรายการแข่งขัน');
   for (const k of ['a','b']) { if (!Number.isInteger(data[k])||data[k]<0||data[k]>10000) throw new Error('คะแนนไม่ถูกต้อง'); obj[k]=data[k]; }
   return locked_(()=>{
-    const existing=rows_('Scores').findIndex(s=>s.eventKey===obj.eventKey);
-    if (existing>=0) {
-      const row=TABLES.Scores.map(k=>typeof obj[k]==='string'&&/^[=+@-]/.test(obj[k])?"'"+obj[k]:obj[k]);
-      const range=db_().getSheetByName('Scores').getRange(existing+2,1,1,row.length);
-      range.setNumberFormat('@');range.setValues([row]);
-    } else append_('Scores',obj);
+    upsert_('Scores','eventKey',obj);
     if (data.status) setEventStatus_(obj.eventKey,data.status);
     return {ok:true};
   });
@@ -242,23 +239,12 @@ function publishNews(data) {
   requireAdmin_();
   const obj={id:Utilities.getUuid(),type:text_(data.type,40),title:text_(data.title,200),body:text_(data.body,10000),date:new Date().toISOString(),tone:'blue',art:'📰',imageId:''};
   if (!['ข่าว','ประกาศ','รายงานกิจกรรม'].includes(obj.type)) throw new Error('หมวดข่าวไม่ถูกต้อง');
-  if (data.image) {
-    const image=data.image;
-    if (!['image/jpeg','image/png','image/webp'].includes(image.mimeType)||typeof image.base64!=='string'||image.base64.length>2800000) throw new Error('ใช้ภาพ JPG, PNG, WebP ขนาดไม่เกิน 2 MB');
-    const bytes=Utilities.base64Decode(image.base64);
-    const b=bytes.map(v=>(v+256)%256);
-    const valid=image.mimeType==='image/jpeg'?b[0]===255&&b[1]===216&&b[2]===255:image.mimeType==='image/png'?b.slice(0,8).join(',')==='137,80,78,71,13,10,26,10':String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';
-    if (!valid||bytes.length>2*1024*1024) throw new Error('ไฟล์ภาพไม่ถูกต้อง');
-    const folder=DriveApp.getFolderById(PropertiesService.getScriptProperties().getProperty('DRIVE_FOLDER_ID'));
-    const file=folder.createFile(Utilities.newBlob(bytes,image.mimeType,obj.id+'.'+({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[image.mimeType])));
-    obj.imageId=file.getId();
-    try { locked_(()=>{append_('Media',{id:file.getId(),name:file.getName(),mimeType:image.mimeType,created:obj.date});append_('News',obj);}); }
-    catch(e) { file.setTrashed(true); throw e; }
-  } else locked_(()=>append_('News',obj));
+  if (data.image) obj.imageId=storeFile_(data.image,SITE_IMAGES);
+  locked_(()=>append_('News',obj));
   return {id:obj.id};
 }
 function getNewsImage(id) {
-  if (typeof id!=='string'||!rows_('News').some(n=>n.imageId===id)) throw new Error('ไม่พบภาพที่เผยแพร่');
+  if (typeof id!=='string'||!id||!rows_('News').some(n=>n.imageId===id&&n.status!=='deleted')) throw new Error('ไม่พบภาพที่เผยแพร่');
   const file=DriveApp.getFileById(id); const blob=file.getBlob();
   return 'data:'+blob.getContentType()+';base64,'+Utilities.base64Encode(blob.getBytes());
 }
