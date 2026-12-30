@@ -183,7 +183,9 @@ function deleteSport(data){
  requireAdmin_();const id=text_(data.id,30);
  return locked_(()=>{
   sportId_(id);const own=v=>String(v).split(/[-_]/)[0]===id;
-  const used=[[allEvents_().some(e=>e.sport===id&&e.status!=='deleted'),'คู่แข่งขัน'],[rows_('CoordinatorLog').some(r=>r.sport===id),'ผู้รับผิดชอบทีม'],[rows_('TeamRegistrations').some(r=>own(r.sportId)),'รายชื่อผู้เข้าแข่งขัน'],[rows_('CompetitionConfig').some(r=>own(r.sportId)),'รายการรับสมัคร']].filter(([is])=>is).map(([,name])=>name);
+  // A deleted match can come back, so it still needs its sport.
+  const events=allEvents_().filter(e=>e.sport===id);
+  const used=[[events.some(e=>e.status!=='deleted'),'คู่แข่งขัน'],[events.some(e=>e.status==='deleted'),'คู่แข่งขันที่ลบแล้ว (กู้คืนแล้วย้ายไปกีฬาอื่นก่อน)'],[rows_('CoordinatorLog').some(r=>r.sport===id),'ผู้รับผิดชอบทีม'],[rows_('TeamRegistrations').some(r=>own(r.sportId)),'รายชื่อผู้เข้าแข่งขัน'],[rows_('CompetitionConfig').some(r=>own(r.sportId)),'รายการรับสมัคร']].filter(([is])=>is).map(([,name])=>name);
   if(used.length)throw new Error('ลบไม่ได้ เพราะกีฬานี้ยังมี'+used.join(' '));
   removeRow_('Sports',0,id);return {ok:true};
  });

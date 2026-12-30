@@ -169,3 +169,12 @@ test('the date line of news can be corrected and stays when left alone',async t=
   await ok('mgr','updateNews',{id:'n1',type:n.type,title:n.title,body:n.body});assert.equal(read(),n.date);
   await ok('mgr','updateNews',{id:'n1',type:n.type,title:n.title,body:n.body,date:'5 มกราคม 2570'});assert.equal(read(),'5 มกราคม 2570');
 });
+test('a sport stays while a deleted match could still be restored to it',async t=>{
+  const {ok,refused,seen}=staff(t),{id}=await ok('mgr','addSport',{name:'เทเบิลเทนนิส',short:'ปิงปอง',icon:'🏓',color:'#112233'});
+  const match={eventKey:id+'-1',sport:id,startsAt:'2027-01-06T09:00:00+07:00',venue:'รอประกาศสถานที่',status:'scheduled',label:'พิธีเปิด'};
+  await ok('mgr','saveEvent',match);await ok('mgr','deleteEvents',{keys:[match.eventKey]});
+  await refused(/คู่แข่งขันที่ลบแล้ว/,'mgr','deleteSport',{id});
+  await ok('mgr','restoreEvents',{keys:[match.eventKey]});assert.ok(seen().sports.some(s=>s.id===id));
+  // Moving the match to another sport frees this one.
+  await ok('mgr','saveEvent',{...match,sport:'futsal'});await ok('mgr','deleteSport',{id});assert.ok(!seen().sports.some(s=>s.id===id));
+});

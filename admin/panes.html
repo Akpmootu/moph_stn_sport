@@ -376,7 +376,7 @@ function editSport(s){
   ${s?`<div class="m-pictures">${[['card','ภาพการ์ดกีฬา (แนวตั้ง)'],['scene','ภาพหัวหน้าผลและระเบียบ (แนวนอน)'],['mascot','ภาพเล็กหน้าแจ้งผู้รับผิดชอบ']].map(([kind,label])=>pictureBox(kind+'-'+s.id,label,originalArt(kind,s.id))).join('')}</div>`:''}`,
   extra:s?'<button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
   work:form=>{const f=form.elements,value={name:f.name.value,short:f.short.value,icon:f.icon.value,color:f.color.value};return desk.manage(s?'saveSport':'addSport',s?{...value,id:s.id}:value)}});
- form.querySelector('[data-drop]')?.addEventListener('click',async event=>{if(await ask(`ลบกีฬา${s.name}หรือไม่`,'ลบได้เฉพาะกีฬาที่ยังไม่มีคู่แข่งขัน ผู้รับผิดชอบ และรายการรับสมัคร'))await act(event.target,'กำลังลบ…',()=>desk.manage('deleteSport',{id:s.id}),'ลบกีฬาแล้ว')});
+ form.querySelector('[data-drop]')?.addEventListener('click',async event=>{if(await ask(`ลบกีฬา${s.name}หรือไม่`,'ลบได้เฉพาะกีฬาที่ยังไม่มีคู่แข่งขัน (รวมคู่ที่ลบแล้ว) ผู้รับผิดชอบ และรายการรับสมัคร'))await act(event.target,'กำลังลบ…',()=>desk.manage('deleteSport',{id:s.id}),'ลบกีฬาแล้ว')});
 }
 const originalArt=(kind,id)=>S().art(kind,id,true);
 
