@@ -12,7 +12,7 @@
 
 ในโปรเจกต์เดิม:
 
-- อัปเดต `Code.gs`, `Index.html` และเพิ่ม Script ชื่อ **Management** จาก `apps-script/Management.gs`
+- อัปเดต `Code.gs`, `Index.html` และเพิ่ม Script ชื่อ **Management** จาก `apps-script/Management.gs` กับ Script ชื่อ **Content** จาก `apps-script/Content.gs`
 - เพิ่ม HTML ชื่อ **Features** จาก `apps-script/Features.html`
 - คง `Seed.gs` และ `appsscript.json` เดิม หรือซิงก์ทุกไฟล์ผ่าน clasp ตาม README
 - เรียก **setupGoogleStorage** ด้วย `dh.satun@gmail.com` หนึ่งครั้งเพื่อเพิ่มตาราง `Events`, `Users`, `CoordinatorLog`, `AuditLog` ไม่ลบข้อมูลเดิม ไม่เปลี่ยนหัวคอลัมน์ของตารางเก่า

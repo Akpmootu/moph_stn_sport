@@ -1,7 +1,7 @@
 // Runs the real script of Index.html against the mocked Google backend and a minimal DOM.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const plain=value=>JSON.parse(JSON.stringify(value));
-async function site(h,{now='2026-12-24T03:00:00Z',hash='',vercel=true}={}){
+async function site(h,{now='2026-12-24T03:00:00Z',hash='',vercel=true,marked=[]}={}){
   const html=fs.readFileSync(path.join(__dirname,'../../apps-script/Index.html'),'utf8');
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const nodes={},onDocument={},onWindow={},visits=[],shared=[];
@@ -10,7 +10,7 @@ async function site(h,{now='2026-12-24T03:00:00Z',hash='',vercel=true}={}){
     addEventListener(type,fn){this.listeners[type]=fn},scrollIntoView(){},focus(){},showModal(){this.open=true},close(){this.open=false}};
   const google={script:{get run(){let ok,no;const r=new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>(ok=f,r):k==='withFailureHandler'?f=>(no=f,r):(...a)=>{try{ok(plain(h.api[k](...a)))}catch(e){no(e)}}});return r}}};
   const window={google,SATUN_VERCEL:vercel,addEventListener(type,fn){onWindow[type]=fn},dispatchEvent(){},scrollTo(){}};
-  const document={getElementById:node,querySelectorAll:()=>[],querySelector:()=>null,addEventListener(type,fn){(onDocument[type]??=[]).push(fn)}};
+  const document={getElementById:node,querySelectorAll:selector=>marked.filter(el=>selector.includes('['+el.mark+']')),querySelector:()=>null,addEventListener(type,fn){(onDocument[type]??=[]).push(fn)}};
   const location={hash,origin:'https://example.test',pathname:'/'};
   const visit=kind=>(state,title,url)=>{visits.push([kind,url]);location.hash=url};
   const navigator={share:async data=>{shared.push(plain(data))}};

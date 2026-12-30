@@ -15,13 +15,13 @@ Page: `window.Satun.content/defaults/picture/art`; dashboard: `window.SatunPanes
 
 ## Tasks
 
-- [ ] 1. Programme backend: bulk save, soft delete, restore — `tests/manage-events.test.cjs`
-- [ ] 2. Content store, validation, conflicts, files — `tests/site-content.test.cjs`
-- [ ] 3. Fees, teams, entry settings, sports, news deletion — same files
-- [ ] 4. Vercel routes — `tests/vercel-content.test.cjs`
-- [ ] 5. Public page draws from content, escapes it — `tests/page-content.test.cjs`
-- [ ] 6. Dashboard panes — `tests/manage-panes.test.cjs`, browser run `tests/manage-browser.cjs`
-- [ ] 7. README, VERCEL-SETUP
+- [x] 1. Programme backend: bulk save, soft delete, restore — `tests/manage-events.test.cjs`
+- [x] 2. Content store, validation, conflicts, files — `tests/site-content.test.cjs`
+- [x] 3. Fees, teams, entry settings, sports, news deletion — same files
+- [x] 4. Vercel routes — `tests/vercel-content.test.cjs`
+- [x] 5. Public page draws from content, escapes it — `tests/page-content.test.cjs`
+- [x] 6. Dashboard panes — browser run `tests/manage-browser.cjs`
+- [x] 7. README, VERCEL-SETUP
 
 ## Review Focus
 

@@ -1227,15 +1227,15 @@ const CALENDAR=[{date:'2027-01-14',text:'กวป.',feature:false},{date:'2027-
 // ---- What staff edited ----
 // Saved sections replace the text above one by one; a section nobody saved keeps it.
 let content={},freshContent=false;
-const defaults={venues:VENUES.map(v=>({area:'',shared:false,...v})),fees:FEES,calendar:CALENDAR,welcome:{show:true,until:'2027-01-23'},entry:{askAge:['futsal','basketball']},texts:{},images:{}};
+const defaults={venues:VENUES.map(v=>({area:'',shared:false,...v})),fees:FEES,calendar:CALENDAR,welcome:{show:true,until:'2027-01-23'},entry:{askAge:['futsal','basketball']},texts:{},images:{},pictures:{}};
 const rulesDefault=id=>({facts:SPORT_FACTS[id]||[],points:POINTS[id]||null,sharedThird:SHARED_THIRD.has(id),sides:(RULES[id]?.sides||[]).map(s=>({ages:[],ageNote:'',...s})),notes:RULES[id]?.notes||[],fileName:RULES[id]?.fileName||'',fileId:''});
 const site=section=>content[section]??defaults[section]??(section.startsWith('rules:')?rulesDefault(section.slice(6)):{}),rulesOf=id=>site('rules:'+id);
 // Apps Script cannot serve these files, so that page uses the copies on the public site.
 const HOST=window.SATUN_VERCEL?'':'https://mophstnsport.vercel.app';
 const uploaded=id=>`${HOST}/api/file?id=${encodeURIComponent(id)}`;
 // A sport's picture: the uploaded one, else the drawn set, else its symbol on its own colour.
-function art(kind,id){
- const own=site('images')[kind+'-'+id];if(own)return uploaded(own);
+function art(kind,id,original=false){
+ const own=site('images')[kind+'-'+id];if(own&&!original)return uploaded(own);
  if(id in SPORT_FACTS)return `${window.SATUN_VERCEL?'/':''}assets/${kind}-${id}.${kind==='mascot'?'svg':'webp'}`;
  const sport=sports.find(s=>s.id===id)||{icon:'🏅',color:'#507090'},[w,h]=kind==='scene'?[1240,900]:kind==='card'?[360,522]:[96,96];
  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${sport.color}"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(w,h)/2}">${escapeHTML(sport.icon)}</text></svg>`).replace(/'/g,'%27');
@@ -1245,8 +1245,8 @@ function applyContent(next){
  const texts=site('texts'),images=site('images');
  document.querySelectorAll('[data-text]').forEach(el=>{const key=el.dataset.text;defaults.texts[key]??=el.textContent;el.textContent=texts[key]??defaults.texts[key];el.hidden=!el.textContent});
  document.querySelectorAll('[data-pic],[data-same-pic]').forEach(img=>{
-  const key=img.dataset.pic||img.dataset.samePic;defaults.images[key]??=img.getAttribute('src');
-  const src=images[key]?uploaded(images[key]):defaults.images[key];if(img.getAttribute('src')===src)return;
+  const key=img.dataset.pic||img.dataset.samePic;defaults.pictures[key]??=img.getAttribute('src');
+  const src=images[key]?uploaded(images[key]):defaults.pictures[key];if(img.getAttribute('src')===src)return;
   img.src=src;if(img.closest('#welcome'))img.parentElement.href=src;
  });
 }
@@ -1327,9 +1327,9 @@ function categoryMatches(sport,category){
  };
  return list.map(resolve);
 }
-function teamOf(name){
+function teamOf(name,among=teams){
  const unit=name.startsWith('สสจ')?'สสจ':name.replace(/^คปสอ\.\s*/,'');
- return !WAITING.test(name)&&unit&&teams.find(t=>t.agency.includes(unit)||t.name===name)||null;
+ return !WAITING.test(name)&&unit&&among.find(t=>t.agency.includes(unit)||t.name===name)||null;
 }
 // Text on a team's colour is black or white, whichever reads better.
 function inkOn(color){

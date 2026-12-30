@@ -121,16 +121,21 @@ function event_(data){
  if(!rows_('Sports').some(s=>s.id===obj.sport)||!EVENT_STATUS.includes(obj.status)||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(?:Z|[+-]\d{2}:\d{2})$/.test(obj.startsAt)||!Number.isFinite(Date.parse(obj.startsAt))||!/^[a-zA-Z0-9_-]+$/.test(obj.eventKey))throw new Error('วันเวลา สถานะ หรือกีฬาไม่ถูกต้อง');
  return obj;
 }
-// Call inside locked_. One write covers the whole programme, so a failure cannot leave half a change.
+// Call inside locked_. Touches only the rows that change, one write for each run of neighbouring rows.
 function writeEvents_(changed){
- const byKey=new Map(changed.map(e=>[e.eventKey,e])),current=allEvents_();
- const all=current.map(e=>byKey.get(e.eventKey)||e).concat(changed.filter(e=>!current.some(c=>c.eventKey===e.eventKey)));
- const sheet=db_().getSheetByName('Events'),width=TABLES.Events.length,values=all.map(e=>cells_('Events',e));
- while(values.length<sheet.getLastRow()-1)values.push(Array(width).fill(''));
- const range=sheet.getRange(2,1,values.length,width);range.setNumberFormat('@');range.setValues(values);
+ const sheet=db_().getSheetByName('Events');
+ if(sheet.getLastRow()<2){
+  const byKey=new Map(changed.map(e=>[e.eventKey,e]));
+  return appendAll_('Events',SEED_EVENTS.map(e=>byKey.get(e.eventKey)||e).concat(changed.filter(e=>!SEED_EVENTS.some(s=>s.eventKey===e.eventKey))));
+ }
+ const at=new Map(sheet.getDataRange().getValues().map((row,i)=>[String(row[0]),i+1])),added=changed.filter(e=>!at.has(e.eventKey));
+ const rows=changed.filter(e=>at.has(e.eventKey)).sort((x,y)=>at.get(x.eventKey)-at.get(y.eventKey)),runs=[];
+ rows.forEach(e=>{const run=runs.at(-1),row=at.get(e.eventKey);if(run&&run.start+run.rows.length===row)run.rows.push(cells_('Events',e));else runs.push({start:row,rows:[cells_('Events',e)]})});
+ runs.forEach(({start,rows})=>{const range=sheet.getRange(start,1,rows.length,TABLES.Events.length);range.setNumberFormat('@');range.setValues(rows)});
+ if(added.length)appendAll_('Events',added);
 }
 function saveEvents(data){
- requireAdmin_();const events=list_(data?.events,300,event_,1);
+ requireAdmin_();const events=list_(data?.events,300,event_,1);check_(new Set(events.map(e=>e.eventKey)).size===events.length);
  return locked_(()=>{writeEvents_(events);return {ok:true}});
 }
 function pickEvents_(data){

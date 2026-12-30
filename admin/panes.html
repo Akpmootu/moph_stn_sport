@@ -1,0 +1,506 @@
+<!-- Editing panes of the staff dashboard. tools/build.cjs adds this file to the public site; Apps Script does not need it.
+     Every command here is checked again by Google: only a manager or the owner, signed in with LINE, may change anything. -->
+<style>
+#view-manager .a-lead { margin-bottom:14px; max-width:70ch; }
+#view-manager .m-find { flex:1 1 240px; }
+#view-manager .a-tools .m-find input { width:100%; }
+.m-which { display:flex; align-items:center; gap:10px; }
+.m-which select { flex:1; }
+.m-editor h3 { margin-top:24px; font-size:16px; }
+#view-manager .a-btn:has(input:focus-visible) { outline:3px solid var(--teal); outline-offset:2px; }
+.m-day { display:flex; align-items:center; gap:12px; margin:20px 0 8px; }
+.m-day h2 { font-size:16px; font-weight:600; line-height:1.5; }
+.m-day small { color:var(--muted); font-weight:400; }
+.m-pick { flex:none; display:grid; place-items:center; width:44px; min-height:44px; cursor:pointer; }
+.m-pick input { width:22px; height:22px; accent-color:#0f766e; }
+.m-rows { margin:0; padding:0; list-style:none; background:#fff; border:1px solid var(--a-line); border-radius:12px; overflow:hidden; }
+.m-rows li { display:flex; align-items:center; }
+.m-rows li + li { border-top:1px solid var(--a-line); }
+.m-rows li:has(.m-pick input:checked) { background:#e8f4f1; }
+.m-open { flex:1; min-width:0; display:grid; grid-template-columns:72px minmax(0,1fr) auto; gap:2px 12px; align-items:center; min-height:60px; padding:9px 14px 9px 4px; border:0; background:none; color:var(--ink); font:inherit; text-align:start; cursor:pointer; transition:background-color 120ms; }
+.m-open:hover { background:#f1f6f5; }
+.m-open:focus-visible { outline-offset:-3px; }
+.m-time { font-weight:600; font-variant-numeric:tabular-nums; }
+.m-time.unset { color:var(--muted); font-weight:400; font-size:13.5px; }
+.m-open strong { display:block; font-weight:600; line-height:1.5; overflow-wrap:anywhere; }
+.m-open small { display:block; color:var(--muted); font-size:13.5px; overflow-wrap:anywhere; }
+.m-open svg { color:#64807c; }
+.m-rows.plain .m-open { grid-template-columns:minmax(0,1fr) auto; padding-inline-start:16px; }
+.m-rows.pictures .m-open { grid-template-columns:48px minmax(0,1fr) auto; padding-inline-start:12px; }
+.m-rows.pictures img { width:48px; height:60px; object-fit:cover; border-radius:6px; }
+.m-rows li > .a-btn { margin-inline-end:12px; }
+.m-bulk { position:sticky; bottom:16px; z-index:4; display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:16px; padding:10px 14px; border-radius:12px; background:#0c3b37; color:#fff; box-shadow:0 10px 28px -10px #06201e99; }
+.m-bulk[hidden] { display:none; }
+.m-bulk strong { margin-inline-end:auto; }
+.m-sheet .a-form { margin-top:12px; }
+.m-sheet .a-row { margin-top:18px; }
+.m-sheet .a-row .primary { flex:1 1 180px; min-height:50px; }
+.m-label { grid-column:1/-1; padding:10px 14px; border-radius:8px; background:#eaf2f0; overflow-wrap:anywhere; }
+.m-editor .a-form { max-width:none; }
+.m-editor small, .m-sheet small { color:var(--muted); font-weight:400; }
+.m-items { display:grid; gap:14px; margin-top:14px; }
+.m-item { min-width:0; margin:0; padding:14px 16px 16px; border:1px solid var(--a-line); border-radius:10px; background:#f7faf9; }
+.m-item .a-form { margin-top:0; }
+.m-item-tools { display:flex; justify-content:flex-end; gap:4px; margin:-6px -8px 4px 0; }
+.m-item-tools button { min-width:44px; min-height:44px; padding:0 10px; border:0; border-radius:8px; background:none; color:#334a46; font:inherit; font-size:14px; cursor:pointer; }
+.m-item-tools button:hover { background:#e4ebea; }
+.m-item-tools .danger { color:#9b1c1c; }
+.m-add { margin-top:14px; }
+.m-checks { grid-column:1/-1; margin:0; padding:0; border:0; }
+.m-checks legend { margin-bottom:4px; font-weight:500; }
+.m-checks div { display:flex; flex-wrap:wrap; gap:2px 18px; }
+.m-checks label, #view-manager .m-switch { display:inline-flex; align-items:center; gap:9px; min-height:44px; font-weight:400; cursor:pointer; }
+.m-checks input, .m-switch input { width:22px; height:22px; accent-color:#0f766e; }
+.m-save { position:sticky; bottom:0; margin:18px -20px -18px; padding:12px 20px; border-top:1px solid var(--a-line); border-radius:0 0 12px 12px; background:#fff; }
+.m-save .a-error { flex-basis:100%; }
+.m-state { color:#7a4300; font-size:14px; }
+#view-manager input[type=color] { width:72px; height:46px; padding:4px; }
+.m-pictures { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr)); gap:14px; margin-top:14px; }
+.m-picture { display:grid; align-content:start; gap:8px; min-width:0; margin:0; }
+.m-picture img { width:100%; height:150px; object-fit:contain; padding:6px; border:1px solid var(--a-line); border-radius:10px; background:repeating-conic-gradient(#eef3f2 0 25%,#fff 0 50%) 0 0/20px 20px; }
+.m-picture figcaption { font-weight:500; }
+.m-picture .a-btn { padding-inline:13px; font-size:14px; }
+.m-group { border-top:1px solid var(--a-line); }
+.m-group summary { min-height:48px; padding:11px 0; font-weight:600; cursor:pointer; }
+.m-group > .a-form, .m-group > .m-pictures { margin:0 0 18px; }
+.m-swatch { display:inline-block; width:14px; height:14px; margin-inline-end:8px; border-radius:4px; vertical-align:-1px; }
+.m-total { margin-top:14px; font-size:17px; }
+#view-manager input[type=file]:not(.sr-only) { width:100%; min-width:0; }
+.m-editor .a-form > *, .m-sheet .a-form > * { min-width:0; }
+#view-manager :is(.m-editor,.m-sheet) .a-check { min-height:44px; align-items:center; }
+#view-manager textarea { line-height:1.7; resize:vertical; }
+/* Messages and the bar of selected matches must not cover each other. */
+body.admin-mode:has(.m-bulk:not([hidden])) .toast { bottom:96px; }
+@media (max-width:900px) { body.admin-mode:has(.m-bulk:not([hidden])) .toast { bottom:calc(200px + env(safe-area-inset-bottom)); } .m-bulk { bottom:calc(72px + env(safe-area-inset-bottom)); } .m-save { bottom:calc(60px + env(safe-area-inset-bottom)); } }
+@media (max-width:560px) {
+ .m-open { grid-template-columns:54px minmax(0,1fr) auto; gap:2px 8px; padding-inline-end:10px; }
+ .m-open .a-tag { grid-column:2; justify-self:start; }
+ .m-open > svg { display:none; }
+ .m-pick { width:40px; }
+ .m-save { margin:16px -16px -16px; padding-inline:16px; }
+ .m-bulk strong { flex-basis:100%; }
+ .m-bulk .a-btn { flex:1; padding-inline:8px; }
+}
+</style>
+<script>
+(()=>{'use strict';
+const S=()=>window.Satun,panes=window.SatunPanes={},app=document.getElementById('adminApp');
+let desk;// the dashboard this file draws into: data, content, manage, run…
+const esc=value=>desk.esc(value),ZONE='Asia/Bangkok';
+const CHEVRON='M9 6l6 6-6 6';
+const attr=(name,on)=>on?' '+name:'';
+const option=(value,label,current)=>`<option value="${esc(value)}"${attr('selected',value===current)}>${esc(label)}</option>`;
+const lines=text=>text.split('\n').map(line=>line.trim()).filter(Boolean);
+const sportName=id=>desk.named(desk.data.sports,id);
+const sportOptions=current=>desk.data.sports.map(s=>option(s.id,s.name,current)).join('');
+// Google Apps Script has to be updated before these commands exist; say so instead of failing one by one.
+const ready=pane=>{
+ if(desk.content.contentUpdated)return true;
+ pane.innerHTML='<div class="a-card"><h2>ต้องอัปเดตระบบหลังบ้านก่อน</h2><p>เมนูนี้ใช้ได้หลังจากวางโค้ดรุ่นใหม่ใน Google Apps Script แล้ว Deploy เป็นเวอร์ชันใหม่ ดูขั้นตอนใน VERCEL-SETUP.md</p></div>';return false;
+};
+const pane=(id,draw)=>panes[id]=(bench,el)=>{desk=bench;if(ready(el))draw(el)};
+
+// ---- Sheets: one short form over the page ----
+function sheet({title,note='',body,submit='บันทึก',extra='',work,done}){
+ const box=desk.sheet();box.classList.add('m-sheet');
+ box.innerHTML=`<form><header><div><h2 id="editTitle">${title}</h2>${note?`<p>${note}</p>`:''}</div><button type="button" class="a-close" data-close aria-label="ปิด">${desk.icon('M6 6l12 12M18 6L6 18')}</button></header>${body}<p class="a-error" role="alert"></p><div class="a-row"><button type="submit" class="a-btn primary">${submit}</button>${extra}</div></form>`;
+ const form=box.querySelector('form'),error=form.querySelector(':scope > .a-error');let touched=false;
+ form.oninput=()=>{touched=true};
+ // Esc and the back gesture ask first when something was typed.
+ box.oncancel=event=>{if(!touched)return;event.preventDefault();S().confirm({title:'ปิดโดยไม่บันทึกหรือไม่',text:'สิ่งที่แก้ไว้ในหน้านี้จะหายไป',yes:'ปิด ไม่บันทึก',no:'แก้ต่อ'}).then(yes=>{if(yes)box.close()})};
+ form.onsubmit=async event=>{event.preventDefault();await act(form.querySelector('[type=submit]'),'กำลังบันทึก…',()=>work(form),done)};
+ // Runs one command of this sheet; the typed values stay when it fails.
+ async function act(button,label,command,message='บันทึกแล้ว'){
+  if(!await desk.run(button,error,label,command)){error.scrollIntoView({block:'nearest'});return}
+  box.close();S().toast(message);await desk.sync();
+ }
+ if(!box.open)box.showModal();
+ return {form,act,error};
+}
+const ask=(title,text,yes='ลบ')=>S().confirm({title,text,yes});
+
+// ---- Programme ----
+const STATUS={scheduled:'รอแข่งขัน',live:'กำลังแข่งขัน',final:'จบการแข่งขัน',postponed:'เลื่อนการแข่งขัน',cancelled:'ยกเลิก'};
+const ROUNDS=['รอบแรก สาย A','รอบแรก สาย B','รอบคัดเลือก','รอบ 8 ทีม','รอบรองชนะเลิศ','ชิงอันดับ 3','ชิงชนะเลิศ'];
+let find='',only='all',removed=false,chosen=new Set(),lastDay='';
+const local=value=>{const at=Date.parse(value);if(Number.isNaN(at))return {day:'',time:'00:00'};const text=new Date(at+252e5).toISOString();return {day:text.slice(0,10),time:text.slice(11,16)}};
+const stamp=(day,time)=>`${day}T${time}:00+07:00`;
+const dayName=day=>day?new Date(day+'T12:00:00+07:00').toLocaleDateString('th-TH',{timeZone:ZONE,weekday:'long',day:'numeric',month:'long',year:'numeric'}):'ยังไม่ระบุวัน';
+const parts=e=>S().matchParts({label:e.label});
+const place=e=>S().venueOf(e);
+const hasResult=key=>Boolean(S().matches.find(m=>m.e.key===key)?.score);
+const shown=()=>desk.content.events.filter(e=>(e.status==='deleted')===removed&&(only==='all'||e.sport===only)&&[e.label,sportName(e.sport),place(e)].join(' ').toLowerCase().includes(find)).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt)||a.label.localeCompare(b.label,'th',{numeric:true}));
+pane('events',el=>{
+ const gone=desk.content.events.filter(e=>e.status==='deleted').length;if(!gone)removed=false;
+ el.innerHTML=`<div class="a-tools"><label class="m-find"><span class="sr-only">ค้นหา</span><input type="search" id="evFind" placeholder="ค้นหาทีม ประเภท หรือสถานที่" value="${esc(find)}" autocomplete="off"></label><select id="evSport" aria-label="กรองกีฬา"><option value="all">ทุกกีฬา</option>${sportOptions(only)}</select><button type="button" class="a-btn primary" data-ev-new>＋ เพิ่มคู่แข่งขัน</button></div>
+ ${gone?`<div class="a-tools"><div class="a-seg" role="group" aria-label="แสดงรายการ"><button type="button" data-ev-gone="" aria-pressed="${!removed}">ใช้งานอยู่</button><button type="button" data-ev-gone="1" aria-pressed="${removed}">ที่ลบแล้ว (${gone})</button></div></div>`:''}
+ <div id="evList"></div><div class="m-bulk" id="evBulk" role="region" aria-label="คู่ที่เลือก" hidden><strong id="evCount" aria-live="polite"></strong><button type="button" class="a-btn" data-ev-many>แก้พร้อมกัน</button><button type="button" class="a-btn warn" data-ev-drop>ลบ</button><button type="button" class="a-btn" data-ev-none>ไม่เลือก</button></div>`;
+ el.querySelector('#evFind').oninput=event=>{find=event.target.value.trim().toLowerCase();listEvents()};
+ el.querySelector('#evSport').onchange=event=>{only=event.target.value;listEvents()};
+ el.onchange=event=>{
+  const box=event.target,{pick,pickDay}=box.dataset;if(!pick&&!pickDay)return;
+  const rows=pick?[pick]:shown().filter(e=>local(e.startsAt).day===pickDay).map(e=>e.eventKey);
+  for(const key of rows)box.checked?chosen.add(key):chosen.delete(key);
+  countEvents();
+ };
+ el.onclick=eventClick;listEvents();
+});
+function listEvents(){
+ const rows=shown(),days=Map.groupBy?Map.groupBy(rows,e=>local(e.startsAt).day):rows.reduce((map,e)=>{const day=local(e.startsAt).day;return map.set(day,[...map.get(day)||[],e])},new Map());
+ // Only what is on screen can stay selected, so nothing out of sight is ever changed.
+ const visible=new Set(rows.map(e=>e.eventKey));chosen=new Set([...chosen].filter(key=>visible.has(key)));
+ document.getElementById('evList').innerHTML=[...days].map(([day,list])=>`<div class="m-day">${removed?'':`<label class="m-pick"><input type="checkbox" data-pick-day="${day}" aria-label="เลือกทุกคู่ของ${esc(dayName(day))}"></label>`}<h2>${esc(dayName(day))} <small>${list.length} รายการ</small></h2></div><ul class="m-rows">${list.map(eventRow).join('')}</ul>`).join('')||`<p class="a-empty">${find||only!=='all'?'ไม่พบรายการตามที่ค้นหา':'ยังไม่มีคู่แข่งขัน กด “เพิ่มคู่แข่งขัน” เพื่อเริ่ม'}</p>`;
+ countEvents();
+}
+function eventRow(e){
+ const p=parts(e),{time}=local(e.startsAt),name=p?p.sides.join(' พบ '):e.label;
+ const body=`<span class="m-time${time==='00:00'?' unset':''}">${time==='00:00'?'รอเวลา':time.replace(':','.')}</span><span><strong>${esc(name)}</strong><small>${esc(p?`${p.category} • ${p.round} • คู่ที่ ${p.no}`:sportName(e.sport))}</small><small>${esc(place(e))}</small></span>`;
+ if(removed)return `<li><div class="m-open" style="cursor:default;padding-inline-start:16px">${body}</div><button type="button" class="a-btn" data-ev-back="${esc(e.eventKey)}">กู้คืน</button></li>`;
+ const tag=e.status!=='scheduled'?`<span class="a-tag${e.status==='live'?' live':e.status==='postponed'?' due':''}">${STATUS[e.status]||esc(e.status)}</span>`:desk.icon(CHEVRON);
+ return `<li><label class="m-pick"><input type="checkbox" data-pick="${esc(e.eventKey)}" aria-label="เลือก ${esc(name)}"></label><button type="button" class="m-open" data-ev-edit="${esc(e.eventKey)}">${body}${tag}</button></li>`;
+}
+function countEvents(){
+ document.getElementById('evBulk').hidden=!chosen.size;document.getElementById('evCount').textContent=`เลือก ${chosen.size} รายการ`;
+ app.querySelectorAll('[data-pick]').forEach(box=>{box.checked=chosen.has(box.dataset.pick)});
+ app.querySelectorAll('[data-pick-day]').forEach(box=>{const all=[...box.closest('.m-day').nextElementSibling.querySelectorAll('[data-pick]')],on=all.filter(b=>b.checked).length;box.checked=on===all.length;box.indeterminate=on>0&&on<all.length});
+}
+async function eventClick(event){
+ const hit=name=>event.target.closest('['+name+']');let b;
+ if(b=hit('data-ev-edit'))editEvent(b.dataset.evEdit);
+ else if(hit('data-ev-new'))editEvent('');
+ else if(b=hit('data-ev-gone')){removed=Boolean(b.dataset.evGone);chosen.clear();desk.redraw()}
+ else if(hit('data-ev-none')){chosen.clear();countEvents()}
+ else if(hit('data-ev-many'))editMany();
+ else if(b=hit('data-ev-drop'))dropEvents([...chosen],b);
+ else if(b=hit('data-ev-back'))quick(b,'กำลังกู้คืน…',()=>desk.manage('restoreEvents',{keys:[b.dataset.evBack]}),'กู้คืนแล้ว');
+}
+// A command that has no form of its own reports its failure in the toast.
+async function quick(button,label,command,message){
+ const box=document.createElement('p');
+ if(!await desk.run(button,box,label,command))return S().toast('ไม่สำเร็จ: '+box.textContent);
+ S().toast(message);await desk.sync();
+}
+async function dropEvents(keys,button){
+ const scored=keys.filter(hasResult);
+ if(scored.length)return S().toast(`${scored.length} คู่มีผลแล้ว ต้องลบผลในเมนูบันทึกผลก่อน`);
+ if(!await ask(keys.length===1?'ลบคู่นี้ออกจากตารางหรือไม่':`ลบ ${keys.length} คู่ออกจากตารางหรือไม่`,'หน้าเว็บจะไม่แสดงคู่นี้ และกู้คืนได้จาก “ที่ลบแล้ว”'))return;
+ await quick(button,'กำลังลบ…',()=>desk.manage('deleteEvents',{keys}),'ลบแล้ว กู้คืนได้จาก “ที่ลบแล้ว”');
+}
+const venueList=()=>`<datalist id="evVenues">${[...new Set([...S().site('venues').map(v=>v.name),...desk.content.events.map(e=>e.venue)])].filter(v=>v&&v!==S().NO_VENUE).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
+const statusField=(current,none='')=>`<label>สถานะ<select name="status">${none?`<option value="">${none}</option>`:''}${Object.entries(STATUS).map(([value,label])=>option(value,label,current)).join('')}</select></label>`;
+function editMany(){
+ const events=desk.content.events.filter(e=>chosen.has(e.eventKey));
+ sheet({title:`แก้ ${events.length} รายการพร้อมกัน`,note:'ช่องที่ไม่ได้ใส่จะไม่เปลี่ยน',submit:`บันทึก ${events.length} รายการ`,done:`แก้แล้ว ${events.length} รายการ`,
+  body:`<div class="a-form"><label>ย้ายไปวันที่<input type="date" name="day"></label><label>เลื่อนเวลา (นาที)<input type="number" name="shift" step="5" min="-720" max="720" inputmode="numeric" placeholder="เช่น 30 หรือ -15"></label><label>สถานที่<select name="where"><option value="">ไม่เปลี่ยน</option><option value="own">ใช้สถานที่ประจำกีฬา</option><option value="name">ระบุสถานที่</option></select></label>${statusField('','ไม่เปลี่ยน')}<label class="wide" id="evWhere" hidden>ชื่อสถานที่<input name="venue" list="evVenues" maxlength="200"></label></div>${venueList()}`,
+  work:form=>{
+   const {day,shift,where,venue,status}=Object.fromEntries(new FormData(form)),minutes=Number(shift||0);
+   if(!day&&!minutes&&!where&&!status)throw Error('ยังไม่ได้เลือกสิ่งที่จะเปลี่ยน');
+   if(where==='name'&&!venue.trim())throw Error('ใส่ชื่อสถานที่');
+   return desk.manage('saveEvents',{events:events.map(e=>{
+    const at=local(e.startsAt),startsAt=stamp(day||at.day,at.time);
+    // A match still waiting for its time has nothing to shift.
+    const moved=minutes&&at.time!=='00:00'?local(new Date(Date.parse(startsAt)+minutes*6e4).toISOString()):null;
+    return {...e,startsAt:moved?stamp(moved.day,moved.time):startsAt,venue:where==='own'?S().NO_VENUE:where==='name'?venue.trim():e.venue,status:status||e.status};
+   })});
+  }}).form.elements.where.onchange=event=>{document.getElementById('evWhere').hidden=event.target.value!=='name'};
+}
+function compose(f){return `${f.category.trim()} คู่ที่ ${Number(f.no)} (${f.round.trim()}): ${f.sideA.trim()} พบ ${f.sideB.trim()}`}
+function editEvent(key,copy=null){
+ const e=copy||desk.content.events.find(e=>e.eventKey===key);if(key&&!e)return S().toast('ไม่พบรายการนี้ กรุณาโหลดหน้าใหม่');
+ const p=e&&parts(e),at=e?local(e.startsAt):{day:lastDay,time:''},pair=!e||Boolean(p),sport=e?.sport||(only==='all'?desk.data.sports[0].id:only);
+ const text=(name,label,value,more='')=>`<label data-pair>${label}<input name="${name}" value="${esc(value??'')}" maxlength="100" autocomplete="off" ${more}></label>`;
+ const {form,act}=sheet({title:key&&!copy?'แก้คู่แข่งขัน':'เพิ่มคู่แข่งขัน',note:key&&!copy&&hasResult(key)?'คู่นี้บันทึกผลแล้ว ถ้าเปลี่ยนชื่อทีม ให้แก้ผลในเมนูบันทึกผลด้วย':'',submit:'บันทึกคู่แข่งขัน',
+  body:`<div class="a-form"><label>กีฬา<select name="sport">${sportOptions(sport)}</select></label><label>ลักษณะรายการ<select name="kind"><option value="pair"${attr('selected',pair)}>ทีมพบทีม</option><option value="other"${attr('selected',!pair)}>รายการอื่น เช่น พิธีเปิด</option></select></label>
+  ${text('category','ประเภท',p?.category,'list="evCategories" placeholder="เช่น ฟุตซอลหญิง"')}${text('round','รอบ',p?.round,'list="evRounds" placeholder="เช่น รอบแรก สาย A"')}
+  ${text('sideA','ทีมแรก',p?.sides[0],'list="evTeams"')}${text('sideB','ทีมที่สอง',p?.sides[1],'list="evTeams"')}
+  <label data-pair>คู่ที่<input name="no" type="number" min="1" max="999" inputmode="numeric" value="${p&&!copy?p.no:''}"></label>
+  <label class="wide" data-other>ชื่อรายการ<input name="label" maxlength="200" value="${esc(pair?'':e.label)}"></label>
+  <label>วันที่<input name="day" type="date" required value="${at.day}"></label><label>เวลา<input name="time" type="time" value="${at.time==='00:00'?'':at.time}"><small>เว้นว่างถ้ายังไม่ประกาศเวลา</small></label>
+  <label class="wide">สถานที่<input name="venue" list="evVenues" maxlength="200" value="${esc(e&&e.venue!==S().NO_VENUE?e.venue:'')}"><small id="evOwnVenue"></small></label>${statusField(e?.status||'scheduled')}<p class="m-label" id="evLabel" aria-live="polite"></p></div>
+  <datalist id="evCategories"></datalist><datalist id="evRounds">${ROUNDS.map(r=>`<option value="${r}">`).join('')}</datalist><datalist id="evTeams"></datalist>${venueList()}`,
+  extra:key&&!copy?'<button type="button" class="a-btn" data-copy>ทำสำเนา</button><button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
+  work:async form=>{
+   const event=readEvent(form,key&&!copy?e:null);lastDay=local(event.startsAt).day;
+   await desk.manage('saveEvent',event);
+  }});
+ const f=form.elements,others=()=>desk.content.events.filter(x=>x.sport===f.sport.value&&x.status!=='deleted'&&(copy||x.eventKey!==key)).map(x=>parts(x)).filter(Boolean);
+ let numbered=Boolean(f.no.value);
+ function refresh(changed){
+  const isPair=f.kind.value==='pair',list=others(),same=list.filter(x=>x.category===f.category.value.trim());
+  form.querySelectorAll('[data-pair]').forEach(el=>{el.hidden=!isPair;el.querySelector('input').required=isPair});
+  form.querySelectorAll('[data-other]').forEach(el=>{el.hidden=isPair;el.querySelector('input').required=!isPair});
+  const options=(id,values)=>{document.getElementById(id).innerHTML=[...new Set(values)].map(v=>`<option value="${esc(v)}">`).join('')};
+  options('evCategories',list.map(x=>x.category));
+  options('evTeams',[...(same.length?same:list).flatMap(x=>x.sides).filter(name=>!S().WAITING.test(name)).sort((a,b)=>a.localeCompare(b,'th')),...same.filter(x=>!/^รอบแรก|^ชิง/.test(x.round)).flatMap(x=>[`ผู้ชนะคู่ที่ ${x.no}`,`ผู้แพ้คู่ที่ ${x.no}`])]);
+  if(changed==='no')numbered=true;
+  // Most sports number their matches in one run; badminton starts again in each category.
+  if(isPair&&!numbered)f.no.value=Math.max(0,...(new Set(list.map(x=>x.no)).size===list.length?list:same).map(x=>x.no))+1;
+  document.getElementById('evOwnVenue').textContent='เว้นว่างเพื่อใช้สถานที่ประจำกีฬา: '+S().venueOf({sport:f.sport.value});
+  document.getElementById('evLabel').textContent='บนเว็บจะแสดง: '+(isPair?compose(Object.fromEntries(new FormData(form))):f.label.value||'–');
+ }
+ form.addEventListener('input',event=>refresh(event.target.name));refresh();
+ form.querySelector('[data-copy]')?.addEventListener('click',()=>editEvent('',e));
+ form.querySelector('[data-drop]')?.addEventListener('click',async event=>{
+  if(hasResult(key))return form.querySelector(':scope > .a-error').textContent='คู่นี้มีผลแล้ว กรุณาลบผลในเมนูบันทึกผลก่อน';
+  if(await ask('ลบคู่นี้ออกจากตารางหรือไม่',e.label))await act(event.target,'กำลังลบ…',()=>desk.manage('deleteEvents',{keys:[key]}),'ลบแล้ว กู้คืนได้จาก “ที่ลบแล้ว”');
+ });
+}
+panes.editEvent=editEvent;
+// The bracket, the standings and the score sheet all read the label, so it must read back exactly as it was entered.
+function readEvent(form,old){
+ const f=Object.fromEntries(new FormData(form)),pair=f.kind==='pair',label=pair?compose(f):f.label.trim();
+ if(pair){
+  const back=S().matchParts({label}),others=desk.content.events.filter(x=>x.sport===f.sport&&x.status!=='deleted'&&x.eventKey!==old?.eventKey).map(parts).filter(x=>x?.category===f.category.trim());
+  if(!back||back.category!==f.category.trim()||back.round!==f.round.trim()||back.sides[0]!==f.sideA.trim()||back.sides[1]!==f.sideB.trim())throw Error('ชื่อประเภท รอบ หรือทีม มีคำที่ระบบใช้แยกข้อมูล เช่น “พบ” หรือ “คู่ที่” กรุณาเปลี่ยนคำ');
+  if(back.sides[0]===back.sides[1])throw Error('ทีมทั้งสองฝั่งซ้ำกัน');
+  if(others.some(x=>x.no===back.no))throw Error(`${back.category} มีคู่ที่ ${back.no} อยู่แล้ว`);
+  for(const side of back.sides){const from=side.match(/^ผู้(?:ชนะ|แพ้)คู่ที่ (\d+)$/);if(from&&!others.some(x=>x.no===Number(from[1])))throw Error(`ไม่มีคู่ที่ ${from[1]} ใน${back.category}`)}
+ }
+ return {eventKey:old?.eventKey||f.sport+'-'+Date.now().toString(36),sport:f.sport,startsAt:stamp(f.day,f.time||'00:00'),venue:f.venue.trim()||S().NO_VENUE,status:f.status,label};
+}
+
+// ---- News ----
+const TYPES=['ข่าว','ประกาศ','รายงานกิจกรรม'];
+let newsGone=false;
+const newsDate=value=>/^\d{4}-\d\d-\d\dT/.test(value)?new Date(value).toLocaleDateString('th-TH',{timeZone:ZONE,day:'numeric',month:'long',year:'numeric'}):value;
+pane('news',el=>{
+ const gone=desk.content.news.filter(n=>n.status==='deleted').length;if(!gone)newsGone=false;
+ const list=desk.content.news.filter(n=>(n.status==='deleted')===newsGone);
+ el.innerHTML=`<div class="a-tools">${gone?`<div class="a-seg" role="group" aria-label="แสดงข่าว"><button type="button" data-news-gone="" aria-pressed="${!newsGone}">เผยแพร่อยู่</button><button type="button" data-news-gone="1" aria-pressed="${newsGone}">ที่ลบแล้ว (${gone})</button></div>`:''}<button type="button" class="a-btn primary" data-news-new>＋ เพิ่มข่าว</button></div>
+ ${list.length?`<ul class="m-rows plain">${list.map(n=>{const body=`<span><strong>${esc(n.title)}</strong><small>${esc(n.type)} • ${esc(newsDate(n.date))}${n.imageId?' • มีภาพ':''}</small></span>`;return newsGone?`<li><div class="m-open" style="cursor:default">${body}</div><button type="button" class="a-btn" data-news-back="${esc(n.id)}">กู้คืน</button></li>`:`<li><button type="button" class="m-open" data-news-edit="${esc(n.id)}">${body}${desk.icon(CHEVRON)}</button></li>`}).join('')}</ul>`:'<p class="a-empty">ยังไม่มีข่าว</p>'}`;
+ el.onclick=event=>{
+  const hit=name=>event.target.closest('['+name+']');let b;
+  if(b=hit('data-news-edit'))editNews(desk.content.news.find(n=>n.id===b.dataset.newsEdit));
+  else if(hit('data-news-new'))editNews();
+  else if(b=hit('data-news-gone')){newsGone=Boolean(b.dataset.newsGone);desk.redraw()}
+  else if(b=hit('data-news-back'))quick(b,'กำลังกู้คืน…',()=>desk.manage('restoreNews',{id:b.dataset.newsBack}),'กู้คืนข่าวแล้ว');
+ };
+});
+function editNews(n){
+ const {form,act}=sheet({title:n?'แก้ข่าว':'เพิ่มข่าว',submit:n?'บันทึกข่าว':'เผยแพร่ข่าว',done:n?'บันทึกข่าวแล้ว':'เผยแพร่ข่าวแล้ว',
+  body:`<div class="a-form"><label>หมวด<select name="type">${TYPES.map(t=>option(t,t,n?.type)).join('')}</select></label>${n?`<label>วันที่ที่แสดง<input name="date" maxlength="80" value="${esc(newsDate(n.date))}"></label>`:''}<label class="wide">หัวข้อ<input name="title" maxlength="200" required value="${esc(n?.title)}"></label><label class="wide">รายละเอียด<textarea name="body" rows="7" maxlength="10000" required>${esc(n?.body)}</textarea></label><label class="wide">${n?.imageId?'เปลี่ยนภาพ':'ภาพประกอบ'}<input type="file" name="image" accept="image/jpeg,image/png,image/webp"><small>ไม่ใส่ก็ได้ ภาพใหญ่จะย่อให้อัตโนมัติ</small></label>${n?.imageId?'<label class="a-check wide"><input type="checkbox" name="removeImage"><span>เอาภาพเดิมออก</span></label>':''}</div>`,
+  extra:n?'<button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
+  work:async form=>{
+   const f=form.elements,file=f.image.files[0],news={type:f.type.value,title:f.title.value,body:f.body.value};
+   if(file)news.image=await picture(file);
+   if(!n)return desk.manage('publishNews',news);
+   if(f.date.value.trim()!==newsDate(n.date))news.date=f.date.value.trim()||n.date;
+   return desk.manage('updateNews',{...news,id:n.id,removeImage:Boolean(f.removeImage?.checked)});
+  }});
+ form.querySelector('[data-drop]')?.addEventListener('click',async event=>{if(await ask('ลบข่าวนี้ออกจากเว็บหรือไม่',n.title+' (กู้คืนได้จาก “ที่ลบแล้ว”)'))await act(event.target,'กำลังลบ…',()=>desk.manage('deleteNews',{id:n.id}),'ลบข่าวแล้ว')});
+}
+
+// ---- Files ----
+const pack=(blob,name)=>new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({mimeType:blob.type,name,base64:reader.result.split(',')[1]});reader.onerror=()=>reject(Error('อ่านไฟล์ไม่สำเร็จ'));reader.readAsDataURL(blob)});
+// Photos straight from a phone are larger than the site accepts; they are made smaller here.
+async function picture(file){
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('ใช้ไฟล์ภาพ JPG, PNG หรือ WebP');
+ if(file.size<=15e5)return pack(file,file.name);
+ const bitmap=await createImageBitmap(file).catch(()=>{throw Error('เปิดไฟล์ภาพไม่ได้')}),scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement('canvas');
+ canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);const c=canvas.getContext('2d');c.drawImage(bitmap,0,0,canvas.width,canvas.height);
+ const save=(type,quality)=>new Promise(resolve=>canvas.toBlob(resolve,type,quality));
+ let type='image/webp',blob=await save(type,.86);
+ if(blob?.type!==type){type='image/jpeg';c.globalCompositeOperation='destination-over';c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height)}
+ for(const quality of [.86,.7,.5]){blob=await save(type,quality);if(blob&&blob.size<=19e5)return pack(blob,file.name.replace(/\.\w+$/,'')+(type==='image/webp'?'.webp':'.jpg'))}
+ throw Error('ภาพใหญ่เกินไป กรุณาย่อภาพก่อน');
+}
+
+// ---- Saved sections ----
+const saved=section=>desk.content.content[section],now=section=>saved(section)??(section==='teams'?desk.data.teams:S().site(section));
+const version=section=>desk.content.contentUpdated[section]||'';
+async function store(section,value,seen=version(section)){
+ const {updated}=await desk.manage('saveContent',{section,value,updated:seen});
+ desk.content.contentUpdated[section]=updated;if(value===null)delete desk.content.content[section];else desk.content.content[section]=value;
+}
+// Shows what was saved, unless another form of the same page still holds unsaved typing.
+async function published(message){S().toast(message);await S().refresh().catch(()=>S().toast('บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ'));desk.redraw()}
+const editor=(section,title,note,body)=>`<form class="a-card m-editor" data-section="${esc(section)}"><h2>${title}</h2>${note?`<p>${note}</p>`:''}${body}<div class="a-row m-save"><p class="a-error" role="alert"></p><button type="submit" class="a-btn primary">บันทึก</button>${saved(section)?'<button type="button" class="a-btn" data-original>คืนค่าเริ่มต้น</button>':''}<span class="m-state" role="status"></span></div></form>`;
+// Wires one section's form: `read` turns it into the value to keep.
+function edit(form,read){
+ const section=form.dataset.section,box=form.querySelector('.m-save .a-error'),state=form.querySelector('.m-state');
+ // The version this form was drawn from. A later reload must not make it look as if this form had seen someone else's change.
+ let seen=version(section);const keep=async value=>{await store(section,value,seen);seen=version(section)};
+ const clean=()=>{form.removeAttribute('data-unsaved');state.textContent=''},touch=event=>{if(event?.target.type==='file')return;form.setAttribute('data-unsaved','');state.textContent='ยังไม่ได้บันทึก'};
+ form.addEventListener('input',touch);form.touch=touch;
+ form.onsubmit=async event=>{event.preventDefault();if(await desk.run(form.querySelector('[type=submit]'),box,'กำลังบันทึก…',async()=>keep(await read(form)))){clean();await published('บันทึกแล้ว หน้าเว็บเปลี่ยนตามแล้ว')}};
+ form.querySelector('[data-original]')?.addEventListener('click',async event=>{
+  if(await S().confirm({title:'คืนค่าเริ่มต้นหรือไม่',text:'สิ่งที่เคยแก้ในส่วนนี้จะถูกแทนด้วยค่าเดิมของเว็บไซต์',yes:'คืนค่าเริ่มต้น',no:'ไม่คืนค่า'})&&await desk.run(event.target,box,'กำลังคืนค่า…',()=>keep(null))){clean();await published('คืนค่าเริ่มต้นแล้ว')}
+ });
+ form.addEventListener('click',event=>{
+  const b=event.target.closest('[data-row]');if(!b)return;
+  const kind=b.dataset.row,item=b.closest('.m-item');
+  if(kind==='remove'){const next=item.nextElementSibling||item.previousElementSibling;item.remove();(next?.querySelector('input,select,textarea')||form.querySelector('.m-add')).focus()}
+  else if(kind==='up'){item.previousElementSibling?.before(item);b.focus()}
+  else{const list=form.querySelector(`[data-items="${kind}"]`);list.insertAdjacentHTML('beforeend',row(ROW[kind](),kind));list.lastElementChild.querySelector('input,select,textarea').focus()}
+  touch();form.dispatchEvent(new Event('rows'));
+ });
+}
+// Lists whose rows can be added, moved and removed. ROW draws one row; without a value, an empty one.
+const ROW={};
+const row=body=>`<div class="m-item"><div class="m-item-tools"><button type="button" data-row="up" aria-label="เลื่อนขึ้น">↑</button><button type="button" class="danger" data-row="remove">เอาออก</button></div>${body}</div>`;
+const items=(kind,values,add)=>`<div class="m-items" data-items="${kind}">${values.map(value=>row(ROW[kind](value))).join('')}</div><button type="button" class="a-btn m-add" data-row="${kind}">＋ ${add}</button>`;
+const readItems=(form,kind,read)=>[...form.querySelectorAll(`[data-items="${kind}"] > .m-item`)].map(el=>read(name=>el.querySelector(`[data-f="${name}"]`),el));
+const field=(name,label,value,{wide=false,note='',tag='input',more=''}={})=>`<label${wide?' class="wide"':''}>${label}${tag==='textarea'?`<textarea data-f="${name}" ${more}>${esc(value)}</textarea>`:`<input data-f="${name}" value="${esc(value)}" ${more}>`}${note?`<small>${note}</small>`:''}</label>`;
+const sportChecks=(chosen,legend)=>`<fieldset class="m-checks" data-order="${esc(chosen.join(','))}"><legend>${legend}</legend><div>${desk.data.sports.map(s=>`<label><input type="checkbox" data-sport-id="${esc(s.id)}"${attr('checked',chosen.includes(s.id))}>${esc(s.name)}</label>`).join('')}</div></fieldset>`;
+// The first sport gives the place its picture, so sports that stay keep their order and new ones follow.
+const checkedSports=el=>{const on=[...el.querySelectorAll('[data-sport-id]:checked')].map(box=>box.dataset.sportId),was=el.querySelector('[data-order]').dataset.order.split(',');return [...was.filter(id=>on.includes(id)),...on.filter(id=>!was.includes(id))]};
+
+// ---- Pictures: saved as soon as one is chosen ----
+const pictureBox=(key,label,src)=>`<figure class="m-picture" data-picture="${esc(key)}" data-original-src="${esc(src)}"><img src="${esc(now('images')[key]?S().uploaded(now('images')[key]):src)}" alt="" loading="lazy"><figcaption>${esc(label)}</figcaption><div class="a-row"><label class="a-btn"><span>เปลี่ยนภาพ</span><input type="file" class="sr-only" accept="image/jpeg,image/png,image/webp" aria-label="เปลี่ยน${esc(label)}"></label><button type="button" class="a-btn" data-picture-original${attr('hidden',!now('images')[key])}>ใช้ภาพเดิม</button></div><p class="a-error" role="alert"></p></figure>`;
+let line=Promise.resolve();
+// Two pictures chosen quickly are saved one after the other, or the second would look like someone else's change.
+function savePicture(figure,file){
+ const key=figure.dataset.picture,label=figure.querySelector('label span'),input=figure.querySelector('input'),error=figure.querySelector('.a-error');
+ error.textContent='';figure.setAttribute('data-unsaved','');input.disabled=true;label.textContent='กำลังบันทึก…';
+ line=line.then(async()=>{
+  try{
+   const images={...now('images')};if(file)images[key]=(await desk.manage('uploadFile',{file:await picture(file)})).id;else delete images[key];
+   await store('images',images);
+   figure.querySelector('img').src=images[key]?S().uploaded(images[key]):figure.dataset.originalSrc;figure.querySelector('[data-picture-original]').hidden=!images[key];
+   S().toast(file?'เปลี่ยนภาพแล้ว':'กลับไปใช้ภาพเดิมแล้ว');S().refresh().catch(()=>{});
+  }catch(e){error.textContent=e.signedOut?'หมดเวลาเข้าสู่ระบบ กรุณาโหลดหน้าใหม่แล้วเข้าสู่ระบบอีกครั้ง':e.message}
+  finally{figure.removeAttribute('data-unsaved');input.disabled=false;input.value='';label.textContent='เปลี่ยนภาพ'}
+ });
+}
+app.addEventListener('change',event=>{const figure=event.target.closest('[data-picture]'),file=event.target.files?.[0];if(figure&&file)savePicture(figure,file)});
+app.addEventListener('click',event=>{const b=event.target.closest('[data-picture-original]');if(b)savePicture(b.closest('[data-picture]'))});
+
+// ---- Sports ----
+pane('sports',el=>{
+ el.innerHTML=`<div class="a-tools"><button type="button" class="a-btn primary" data-sport-new>＋ เพิ่มกีฬา</button></div><ul class="m-rows pictures">${desk.data.sports.map(s=>`<li><button type="button" class="m-open" data-sport-edit="${esc(s.id)}"><img src="${esc(S().art('card',s.id))}" alt="" loading="lazy"><span><strong>${esc(s.icon)} ${esc(s.name)}</strong><small><span class="m-swatch" style="background:${/^#[a-f0-9]{6}$/i.test(s.color)?s.color:'#777'}"></span>ชื่อย่อ ${esc(s.short)}</small></span>${desk.icon(CHEVRON)}</button></li>`).join('')}</ul>`;
+ el.onclick=event=>{const b=event.target.closest('[data-sport-edit]');if(b)editSport(desk.data.sports.find(s=>s.id===b.dataset.sportEdit));else if(event.target.closest('[data-sport-new]'))editSport()};
+});
+function editSport(s){
+ const {form,act}=sheet({title:s?'แก้ข้อมูลกีฬา':'เพิ่มกีฬา',note:s?'':'บันทึกแล้วจึงเปลี่ยนภาพ และเพิ่มคู่แข่งขันในเมนูตารางแข่งขัน',submit:'บันทึกกีฬา',
+  body:`<div class="a-form"><label>ชื่อเต็ม<input name="name" maxlength="100" required value="${esc(s?.name)}"></label><label>ชื่อย่อ<input name="short" maxlength="40" required value="${esc(s?.short)}"><small>ใช้ในปฏิทิน</small></label><label>ไอคอน (อีโมจิ)<input name="icon" maxlength="16" required value="${esc(s?.icon||'🏅')}"></label><label>สีประจำกีฬา<input name="color" type="color" value="${esc(s?.color||'#0f766e')}"></label></div>
+  ${s?`<div class="m-pictures">${[['card','ภาพการ์ดกีฬา (แนวตั้ง)'],['scene','ภาพหัวหน้าผลและระเบียบ (แนวนอน)'],['mascot','ภาพเล็กหน้าแจ้งผู้รับผิดชอบ']].map(([kind,label])=>pictureBox(kind+'-'+s.id,label,originalArt(kind,s.id))).join('')}</div>`:''}`,
+  extra:s?'<button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
+  work:form=>{const f=form.elements,value={name:f.name.value,short:f.short.value,icon:f.icon.value,color:f.color.value};return desk.manage(s?'saveSport':'addSport',s?{...value,id:s.id}:value)}});
+ form.querySelector('[data-drop]')?.addEventListener('click',async event=>{if(await ask(`ลบกีฬา${s.name}หรือไม่`,'ลบได้เฉพาะกีฬาที่ยังไม่มีคู่แข่งขัน ผู้รับผิดชอบ และรายการรับสมัคร'))await act(event.target,'กำลังลบ…',()=>desk.manage('deleteSport',{id:s.id}),'ลบกีฬาแล้ว')});
+}
+const originalArt=(kind,id)=>S().art(kind,id,true);
+
+// ---- Rules ----
+let rulesFor='';
+const pairs=(text,count,what)=>lines(text).map(line=>{const cells=line.split('|').map(cell=>cell.trim());if(cells.length>count||!cells[0])throw Error(`${what}: “${line}” ต้องคั่นด้วย | ไม่เกิน ${count} ช่อง`);return Array.from({length:count},(_,i)=>cells[i]||'')});
+const joined=list=>list.map(cells=>cells.join(' | ')).join('\n');
+ROW.sides=(s={name:'',facts:[],ages:[],ageNote:''})=>`<div class="a-form">${field('name','ชื่อกลุ่ม',s.name,{wide:true,more:'required maxlength="60" placeholder="เช่น ทีมชาย"'})}${field('facts','ข้อกำหนด',joined(s.facts),{wide:true,tag:'textarea',more:'rows="6"',note:'บรรทัดละข้อ: หัวข้อ | รายละเอียด'})}${field('ages','กลุ่มอายุ',joined(s.ages),{wide:true,tag:'textarea',more:'rows="4"',note:'บรรทัดละกลุ่ม: กลุ่มอายุ | ปีเกิด | จำนวนคน เว้นว่างถ้าไม่แบ่งอายุ'})}${field('ageNote','หมายเหตุกลุ่มอายุ',s.ageNote,{wide:true,more:'maxlength="400"'})}</div>`;
+ROW.notes=([title,facts]=['',[]])=>`<div class="a-form">${field('title','หัวข้อ',title,{wide:true,more:'required maxlength="120" placeholder="เช่น การคิดคะแนน"'})}${field('facts','รายละเอียด',facts.join('\n'),{wide:true,tag:'textarea',more:'rows="4"',note:'บรรทัดละข้อ'})}</div>`;
+pane('rules',el=>{
+ if(!desk.data.sports.some(s=>s.id===rulesFor))rulesFor=desk.data.sports[0].id;
+ const id=rulesFor,r=now('rules:'+id);
+ el.innerHTML=`<div class="a-tools"><label class="m-find m-which"><span>กีฬา</span><select id="rulesFor">${sportOptions(id)}</select></label></div>`+editor('rules:'+id,`ระเบียบ${esc(sportName(id))}`,'ใช้ถ้อยคำตามเอกสารของผู้จัด',`<div class="a-form">
+ <label class="wide">รูปแบบการแข่งขัน<textarea name="facts" rows="6">${esc(r.facts.join('\n'))}</textarea><small>บรรทัดละข้อ ถ้ามีการแบ่งสาย ให้พิมพ์ “สาย A: ทีม, ทีม” เพื่อใช้เรียงทีมในตารางคะแนน</small></label>
+ <label class="a-check wide"><input type="checkbox" name="counts"${attr('checked',r.points)}><span>คิดแต้มในตารางสาย (ถ้าไม่เลือก เรียงตามจำนวนครั้งที่ชนะ)</span></label>
+ ${[['won','แต้มเมื่อชนะ'],['drawn','แต้มเมื่อเสมอ'],['lost','แต้มเมื่อแพ้']].map(([key,label])=>`<label data-points>${label}<input type="number" name="${key}" min="0" max="99" inputmode="numeric" value="${r.points?.[key]??0}"></label>`).join('')}
+ <label class="a-check wide"><input type="checkbox" name="sharedThird"${attr('checked',r.sharedThird)}><span>ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศครองอันดับ 3 ร่วม</span></label>
+ <label>ชื่อเอกสาร<input name="fileName" maxlength="200" value="${esc(r.fileName)}"><small>ลบชื่อออกเพื่อไม่แสดงปุ่มดาวน์โหลด</small></label><label>ไฟล์ระเบียบ (PDF หรือ Word ไม่เกิน 2 MB)<input type="file" name="file" accept=".pdf,.docx,application/pdf"><small>${r.fileId?'ใช้ไฟล์ที่อัปโหลดไว้':r.fileName?'ใช้ไฟล์เดิมของเว็บไซต์':'ยังไม่มีไฟล์'}</small></label></div>
+ <h3>ข้อกำหนดแยกตามทีม</h3>${items('sides',r.sides,'เพิ่มกลุ่ม')}<h3>หัวข้ออื่น</h3>${items('notes',r.notes,'เพิ่มหัวข้อ')}`);
+ const form=el.querySelector('form'),f=form.elements,points=()=>form.querySelectorAll('[data-points]').forEach(label=>{label.hidden=!f.counts.checked});
+ f.counts.addEventListener('change',points);points();
+ f.file.onchange=()=>form.touch();
+ edit(form,async()=>{
+  const file=f.file.files[0];let fileId=r.fileId;
+  const value={facts:lines(f.facts.value),points:f.counts.checked?{won:Number(f.won.value),drawn:Number(f.drawn.value),lost:Number(f.lost.value)}:null,sharedThird:f.sharedThird.checked,
+   sides:readItems(form,'sides',at=>({name:at('name').value.trim(),facts:pairs(at('facts').value,2,'ข้อกำหนด'),ages:pairs(at('ages').value,3,'กลุ่มอายุ'),ageNote:at('ageNote').value.trim()})),
+   notes:readItems(form,'notes',at=>[at('title').value.trim(),lines(at('facts').value)]),fileName:f.fileName.value.trim()};
+  if(file){
+   if(file.size>2*1024*1024)throw Error('ไฟล์ระเบียบใหญ่เกิน 2 MB');
+   const blob=/\.docx$/i.test(file.name)?new Blob([file],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}):file;
+   fileId=(await desk.manage('uploadFile',{file:await pack(blob,file.name)})).id;value.fileName||=file.name.replace(/\.\w+$/,'');
+  }
+  return {...value,fileId:value.fileName?fileId:''};
+ });
+ el.querySelector('#rulesFor').onchange=async event=>{
+  const next=event.target.value;
+  if(form.hasAttribute('data-unsaved')&&!await S().confirm({title:'เปลี่ยนกีฬาโดยไม่บันทึกหรือไม่',text:`สิ่งที่แก้ในระเบียบ${sportName(id)}จะหายไป`,yes:'เปลี่ยน ไม่บันทึก',no:'แก้ต่อ'}))return event.target.value=id;
+  form.removeAttribute('data-unsaved');rulesFor=next;desk.redraw();document.getElementById('rulesFor').focus();
+ };
+});
+
+// ---- Venues ----
+ROW.venues=(v={sports:[],title:'',name:'',area:'',from:'',shared:false,map:''})=>`<div class="a-form">${sportChecks(v.sports,'กีฬาที่แข่งที่นี่')}${field('title','หัวข้อ',v.title,{more:'required maxlength="120" placeholder="เช่น ฟุตซอล บาสเกตบอล"'})}${field('from','เริ่มเวลา',v.from,{more:'maxlength="20" placeholder="เช่น 13.00"'})}${field('name','ชื่อสถานที่',v.name,{more:'required maxlength="200"'})}${field('area','อำเภอ จังหวัด',v.area,{more:'maxlength="120"'})}${field('map','ลิงก์ Google Maps',v.map,{wide:true,more:'type="url" maxlength="500" pattern="https://.*" placeholder="https://maps.app.goo.gl/…"'})}<label class="a-check wide"><input type="checkbox" data-f="shared"${attr('checked',v.shared)}><span>ยังไม่มีเวลารายคู่ แสดงว่า “เวลารายคู่จะแจ้งให้ทราบอีกครั้ง”</span></label></div>`;
+pane('venues',el=>{
+ el.innerHTML=editor('venues','สถานที่แข่งขัน','คู่ที่ไม่ได้ระบุสถานที่เอง จะใช้สถานที่ของกีฬานั้นจากหน้านี้',items('venues',now('venues'),'เพิ่มสถานที่'));
+ const form=el.querySelector('form');
+ edit(form,()=>{
+  const list=readItems(form,'venues',(at,row)=>({sports:checkedSports(row),title:at('title').value.trim(),name:at('name').value.trim(),area:at('area').value.trim(),from:at('from').value.trim(),shared:at('shared').checked,map:at('map').value.trim()}));
+  const empty=list.find(v=>!v.sports.length);if(empty)throw Error(`เลือกกีฬาที่แข่งที่ “${empty.name}”`);
+  const twice=desk.data.sports.find(s=>list.filter(v=>v.sports.includes(s.id)).length>1);if(twice)throw Error(`${twice.name}อยู่ในสถานที่มากกว่าหนึ่งแห่ง ให้เลือกแห่งหลัก แล้วระบุสถานที่ของคู่อื่นในตารางแข่งขัน`);
+  return list;
+ });
+});
+
+// ---- Fees and contact ----
+ROW.fees=(x={sport:'',name:'',amount:0})=>`<div class="a-form"><label>กีฬา<select data-f="sport">${sportOptions(x.sport)}</select></label>${field('name','ชื่อที่แสดง',x.name,{more:'required maxlength="120" placeholder="เช่น ฟุตซอล (ชาย/หญิง)"'})}${field('amount','จำนวนเงิน (บาท)',x.amount,{more:'type="number" min="0" max="1000000" step="1" inputmode="numeric" required',note:'ใส่ 0 ถ้าไม่มีค่าใช้จ่าย'})}</div>`;
+pane('fees',el=>{
+ const f=now('fees');
+ el.innerHTML=editor('fees','ค่าดำเนินการและผู้ติดต่อ','แก้ที่นี่ที่เดียว หน้าแรก หน้าลงชื่อ และยอดรวมเปลี่ยนตามทั้งหมด',`${items('fees',f.items,'เพิ่มรายการ')}<p class="m-total">รวมทุกรายการ <strong id="feeSum"></strong></p><div class="a-form"><label>คิดราคาต่อ<input name="unit" maxlength="40" value="${esc(f.unit)}"><small>เช่น คปสอ.ละ หรือ ทีมละ</small></label><label>ชำระภายในวันที่<input name="due" maxlength="80" value="${esc(f.due)}"></label><label>ชื่อผู้ติดต่อ<input name="contactName" maxlength="120" value="${esc(f.contactName)}"></label><label>เบอร์โทร<input name="contactPhone" type="tel" maxlength="20" pattern="[0-9+\\- ]*" value="${esc(f.contactPhone)}"></label><label class="wide">คำอธิบาย<textarea name="note" rows="3" maxlength="600">${esc(f.note)}</textarea></label></div>`)
+ +`<div class="a-card"><h2>ภาพที่เกี่ยวข้อง</h2><p>ถ้าแก้ราคา ให้เปลี่ยนภาพประกาศด้วย เพราะราคาในภาพไม่เปลี่ยนตาม เลือกภาพแล้วบันทึกทันที</p><div class="m-pictures">${sitePictures(['line-group','fee-poster'])}</div></div>`;
+ const form=el.querySelector('form'),e=form.elements,read=()=>readItems(form,'fees',at=>({sport:at('sport').value,name:at('name').value.trim(),amount:Number(at('amount').value)}));
+ const sum=()=>{document.getElementById('feeSum').textContent=read().reduce((all,x)=>all+(x.amount||0),0).toLocaleString('th-TH')+' บาท'};
+ form.addEventListener('input',sum);form.addEventListener('rows',sum);sum();
+ edit(form,()=>{
+  const list=read(),twice=list.find((x,i)=>list.findIndex(y=>y.sport===x.sport)!==i);if(twice)throw Error(`${sportName(twice.sport)}มีมากกว่าหนึ่งรายการ ค่าดำเนินการคิดกีฬาละหนึ่งรายการ`);
+  return {items:list,...Object.fromEntries(['unit','due','contactName','contactPhone','note'].map(key=>[key,e[key].value.trim()]))};
+ });
+});
+
+// ---- Teams ----
+pane('colours',el=>{
+ el.innerHTML=editor('teams','ทีมสี','ชื่อหน่วยงานต้องมีชื่อที่ใช้ในตารางแข่งขัน เช่น “ละงู” ระบบใช้จับคู่ทีมกับสี ทีมมี 8 สีคงที่ เพราะใบสมัครที่ส่งมาแล้วผูกกับสี',`<div class="m-items">${now('teams').map(t=>`<div class="m-item" data-team-id="${esc(t.id)}"><div class="a-form">${field('name','ชื่อทีม',t.name,{more:'required maxlength="60"'})}${field('color','สี',t.color,{more:'type="color"'})}${field('agency','หน่วยงาน',t.agency,{wide:true,note:'คั่นด้วยเครื่องหมาย ,',more:'required maxlength="200"'})}</div></div>`).join('')}</div>`);
+ const form=el.querySelector('form');
+ edit(form,()=>{
+  const teams=[...form.querySelectorAll('[data-team-id]')].map(row=>({id:row.dataset.teamId,...Object.fromEntries(['name','color','agency'].map(key=>[key,row.querySelector(`[data-f="${key}"]`).value.trim()]))}));
+  // A team that loses the name used in the programme would lose its colour, its page and its results.
+  const names=new Set(desk.content.events.flatMap(e=>parts(e)?.sides||[]).filter(name=>S().teamOf(name))),lost=[...names].filter(name=>!S().teamOf(name,teams));
+  if(lost.length)throw Error(`ตารางแข่งขันใช้ชื่อ ${lost.join(', ')} แต่ไม่มีทีมใดมีหน่วยงานนี้`);
+  return teams;
+ });
+});
+
+// ---- Taking entries ----
+const isOpen=row=>String(row.open).toLowerCase()==='true';
+pane('entry',el=>{
+ const rows=desk.content.competition,entry=now('entry');
+ el.innerHTML=`<div class="a-tools"><button type="button" class="a-btn primary" data-entry-new>＋ เพิ่มรายการรับสมัคร</button></div>${rows.length?`<ul class="m-rows plain">${rows.map(r=>`<li><button type="button" class="m-open" data-entry-edit="${esc(r.sportId)}"><span><strong>${esc(r.sportName)} ${esc(r.type)}</strong><small>${esc(r.minPlayers)}–${esc(r.maxPlayers)} คนต่อชุด • ไม่เกิน ${esc(r.quota)} ชุดต่อทีมสี</small></span><span class="a-tag${isOpen(r)?'':' due'}">${isOpen(r)?'เปิดรับ':'ปิดรับ'}</span></button></li>`).join('')}</ul>`:'<p class="a-empty">ยังไม่มีรายการรับสมัคร หน้าลงชื่อจะบอกว่ายังไม่เปิดรับ</p>'}<div style="margin-top:16px">${editor('entry','กีฬาที่ต้องใส่อายุ','หน้าลงชื่อจะบังคับใส่อายุของทุกคนในกีฬาที่เลือก',sportChecks(entry.askAge,'กีฬา'))}</div>`;
+ const form=el.querySelector('form');edit(form,()=>({askAge:checkedSports(form)}));
+ el.onclick=event=>{const b=event.target.closest('[data-entry-edit]');if(b)editEntry(rows.find(r=>r.sportId===b.dataset.entryEdit));else if(event.target.closest('[data-entry-new]'))editEntry()};
+});
+function editEntry(r){
+ const number=(name,label,value,min)=>`<label>${label}<input type="number" name="${name}" min="${min}" max="${name==='quota'?500:200}" inputmode="numeric" required value="${esc(value)}"></label>`;
+ const {form,act}=sheet({title:r?`${esc(r.sportName)} ${esc(r.type)}`:'เพิ่มรายการรับสมัคร',
+  body:`<div class="a-form">${r?`<label>ชื่อกีฬา<input name="sportName" maxlength="100" required value="${esc(r.sportName)}"></label>`:`<label>กีฬา<select name="sport">${sportOptions('')}</select></label>`}<label>ประเภท<input name="type" maxlength="60" required placeholder="เช่น ชาย" value="${esc(r?.type)}"></label>${number('minPlayers','อย่างน้อย (คน)',r?.minPlayers||1,1)}${number('maxPlayers','ไม่เกิน (คน)',r?.maxPlayers||15,1)}${number('quota','ชุดรายชื่อต่อทีมสี',r?.quota||1,0)}<label class="a-check wide"><input type="checkbox" name="open"${attr('checked',r&&isOpen(r))}><span>เปิดรับลงชื่อ</span></label></div>`,
+  extra:r?'<button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
+  work:form=>{
+   const f=form.elements,value=Object.fromEntries(['minPlayers','maxPlayers','quota'].map(key=>[key,Number(f[key].value)]));
+   if(value.maxPlayers<value.minPlayers)throw Error('จำนวนคนมากสุดต้องไม่น้อยกว่าจำนวนน้อยสุด');
+   if(f.open.checked&&!value.quota)throw Error('ถ้าเปิดรับ ต้องรับอย่างน้อย 1 ชุด');
+   return desk.manage('saveCompetition',{...value,type:f.type.value.trim(),open:f.open.checked,fee:Math.round(Number(r?.fee))||0,...(r?{sportId:r.sportId,sportName:f.sportName.value.trim()}:{sport:f.sport.value,sportName:sportName(f.sport.value)})});
+  }});
+ form.querySelector('[data-drop]')?.addEventListener('click',async event=>{if(await ask('ลบรายการรับสมัครนี้หรือไม่',`${r.sportName} ${r.type} ถ้ามีคนลงชื่อแล้วจะลบไม่ได้ ให้ปิดรับแทน`))await act(event.target,'กำลังลบ…',()=>desk.manage('deleteCompetition',{sportId:r.sportId}),'ลบรายการแล้ว')});
+}
+
+// ---- Texts and pictures of every page ----
+const PAGES=[['','หัวและท้ายเว็บ'],['home','หน้าแรก'],['schedule','ตารางแข่ง'],['results','ผลและสาย'],['rules','ระเบียบกีฬา'],['news','ข่าว'],['newsletter','จดหมายข่าว'],['register','แจ้งผู้รับผิดชอบทีม'],['team-reg','ลงชื่อผู้เข้าแข่งขัน'],['welcome','ภาพต้อนรับ']];
+const pageOf=el=>el.closest('#welcome')?'welcome':el.closest('.view')?.id.slice(5)||'';
+const marked=kind=>[...document.querySelectorAll(`[data-${kind}]`)].map(el=>({key:el.dataset[kind],label:el.dataset.name,page:pageOf(el)}));
+const sitePictures=keys=>marked('pic').filter(p=>keys.includes(p.key)).map(p=>pictureBox(p.key,p.label,S().defaults.pictures[p.key])).join('');
+ROW.calendar=(n={date:'',text:'',feature:false})=>`<div class="a-form">${field('date','วันที่',n.date,{more:'type="date" required'})}${field('text','ข้อความ',n.text,{more:'required maxlength="80"'})}<label class="a-check wide"><input type="checkbox" data-f="feature"${attr('checked',n.feature)}><span>เน้นช่องของวันนี้</span></label></div>`;
+const openPages=new Set();
+pane('site',el=>{
+ const texts=now('texts'),original=S().defaults.texts,all=marked('text'),pictures=marked('pic'),welcome=now('welcome');
+ const input=({key,label})=>{const value=texts[key]??original[key],long=original[key].length>55||value.length>55||value.includes('\n');return `<label${long?' class="wide"':''}>${esc(label)}${long?`<textarea name="${key}" rows="3" maxlength="1500">${esc(value)}</textarea>`:`<input name="${key}" maxlength="1500" value="${esc(value)}">`}</label>`};
+ el.innerHTML=editor('texts','ข้อความในแต่ละหน้า','เว้นช่องว่างเพื่อซ่อนข้อความนั้น',PAGES.map(([page,name])=>{const list=all.filter(t=>t.page===page);return list.length?`<details class="m-group" data-page="${page}"${attr('open',openPages.has(page))}><summary>${name}</summary><div class="a-form">${list.map(input).join('')}</div></details>`:''}).join(''))
+ +`<div class="a-card"><h2>ภาพบนเว็บ</h2><p>เลือกภาพแล้วบันทึกทันที ภาพของแต่ละกีฬาอยู่ในเมนูข้อมูลกีฬา</p><div class="m-pictures">${pictures.map(p=>pictureBox(p.key,p.label,S().defaults.pictures[p.key])).join('')}</div></div>`
+ +`<div style="margin-top:16px">${editor('welcome','ภาพต้อนรับเมื่อเปิดเว็บ','แสดงภาพประกาศค่าดำเนินการและภาพปฏิทินก่อนเข้าเว็บ',`<div class="a-form"><label class="a-check wide"><input type="checkbox" name="show"${attr('checked',welcome.show)}><span>แสดงภาพต้อนรับ</span></label><label>แสดงถึงวันที่<input type="date" name="until" required value="${esc(welcome.until)}"></label></div>`)}</div>`
+ +`<div style="margin-top:16px">${editor('calendar','หมายเหตุในปฏิทิน','ข้อความที่ขึ้นในช่องของวัน เช่น พิธีเปิด หรือวันงดแข่ง',items('calendar',now('calendar'),'เพิ่มหมายเหตุ'))}</div>`;
+ el.querySelectorAll('.m-group').forEach(group=>group.ontoggle=()=>group.open?openPages.add(group.dataset.page):openPages.delete(group.dataset.page));
+ const form=section=>el.querySelector(`[data-section="${section}"]`);
+ // Only what differs from the page as written is kept, so later wording fixes in the code still reach the site.
+ edit(form('texts'),f=>Object.fromEntries(all.map(({key})=>[key,f.elements[key].value.trim()]).filter(([key,value])=>value!==original[key].trim())));
+ edit(form('welcome'),f=>({show:f.elements.show.checked,until:f.elements.until.value}));
+ edit(form('calendar'),f=>readItems(f,'calendar',at=>({date:at('date').value,text:at('text').value.trim(),feature:at('feature').checked})));
+});
+})();
+</script>

@@ -55,6 +55,11 @@ test('an empty line in the sheet does not make a save land on another match',asy
   await ok('mgr','saveEvents',{events:[{...before[5],venue:'สนามใหม่'}]});
   assert.deepEqual(seen().events,before.map((e,i)=>i===5?{...e,venue:'สนามใหม่'}:e));
 });
+test('a save leaves every other row of the sheet untouched, even one edited by hand',async t=>{
+  const {h,ok}=staff(t),rows=h.sheets.get('Events').rows,odd=new Date('2027-01-05T02:00:00Z');rows[3][2]=odd;
+  const [a,,,,b]=h.api.rows_('Events');await ok('mgr','saveEvents',{events:[{...a,venue:'ก'},{...b,venue:'ข'},{...b,eventKey:'extra-1'}]});
+  assert.equal(rows[3][2],odd);assert.deepEqual([rows[1][3],rows[5][3],rows.at(-1)[0]],['ก','ข','extra-1']);
+});
 test('scorers and strangers cannot change the programme',async t=>{
   const {refused,seen}=staff(t),[a]=seen().events;
   for(const actor of ['ref','new'])for(const [method,data] of [['saveEvents',{events:[a]}],['deleteEvents',{keys:[KEY]}],['restoreEvents',{keys:[KEY]}]])await refused(/สิทธิ์/,actor,method,data);

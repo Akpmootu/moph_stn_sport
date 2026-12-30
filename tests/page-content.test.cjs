@@ -83,6 +83,13 @@ test('an older backend without content leaves the page as written',async()=>{
   const h=fresh(),original=h.api.getPublicData;h.api.getPublicData=()=>{const d=original();delete d.content;return d};
   const {nodes}=await site(h);assert.match(nodes.homeVenues.innerHTML,/รัชกิจประการ/);assert.equal(nodes.welcome.open,true);
 });
+test('pictures stay as written until one is replaced, everywhere it appears',async()=>{
+  const img=(mark,key)=>({mark,dataset:{[mark==='data-pic'?'pic':'samePic']:key},src:`assets/${key}.webp`,getAttribute(){return this.src},closest:()=>null});
+  const marked=[img('data-pic','logo'),img('data-same-pic','logo'),img('data-pic','line-group')],h=fresh();
+  await site(h,{marked});assert.deepEqual(marked.map(i=>i.src),['assets/logo.webp','assets/logo.webp','assets/line-group.webp']);
+  const original=h.api.getPublicData;h.api.getPublicData=()=>({...original(),content:{images:{logo:'file1'}}});
+  await site(h,{marked});assert.deepEqual(marked.map(i=>i.src),['/api/file?id=file1','/api/file?id=file1','assets/line-group.webp']);
+});
 test('removing every match does not bring back the old list of days',async()=>{
   const h=fresh();h.api.deleteEvents({keys:h.api.getPublicData().events.map(e=>e.eventKey)});
   const {window}=await site(h);assert.equal(window.Satun.events.length,0);
