@@ -2568,7 +2568,9 @@ async function draw(p,paper,use){
   await use(canvas);
  }
 }
-const bytes=async(canvas,type)=>{const blob=await new Promise(done=>canvas.toBlob(done,type,.92));if(!blob)throw Error('สร้างภาพไม่สำเร็จ');return blob};
+// Now and then Chromium never answers `toBlob`, which would leave the button waiting for good. After a second the picture is read the direct way.
+const direct=(canvas,type)=>{const text=atob(canvas.toDataURL(type,.92).split(',')[1]);return new Blob([Uint8Array.from(text,c=>c.charCodeAt(0))],{type})};
+const bytes=async(canvas,type)=>{const blob=await Promise.race([new Promise(done=>canvas.toBlob(done,type,.92)),new Promise(done=>setTimeout(done,1000))])||direct(canvas,type);if(!blob.size)throw Error('สร้างภาพไม่สำเร็จ');return blob};
 
 // ---- Excel: one line for each match, and the tables of the groups ----
 const STATE={live:'กำลังแข่ง',waiting:'รอผล',postponed:'เลื่อน',cancelled:'ยกเลิก',done:'จบแล้ว'};
