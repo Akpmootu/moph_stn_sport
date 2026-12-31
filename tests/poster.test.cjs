@@ -46,8 +46,8 @@ test('pairs that only share a start are not given a time of their own',async()=>
 });
 
 test('a sport without a draw says so and has nothing to send on as a bracket',async()=>{
-  const s=await open(link('petanque'));assert.match(s.text,/รอประกาศคู่แข่งขัน/);assert.equal(s.nodes.posterImage.hidden,true);
-  press(s,'posterViews',{posterView:'program'});assert.equal(s.nodes.posterImage.hidden,false);assert.match(strip(s.nodes.bracketView.innerHTML),/13:00 น\. เปตอง \(รอประกาศคู่แข่งขัน\)/);
+  const s=await open(link('petanque'));assert.match(s.text,/รอประกาศคู่แข่งขัน/);assert.equal(s.nodes.posterFiles.hidden,true);
+  press(s,'posterViews',{posterView:'program'});assert.equal(s.nodes.posterFiles.hidden,false);assert.match(strip(s.nodes.bracketView.innerHTML),/13:00 น\. เปตอง \(รอประกาศคู่แข่งขัน\)/);
 });
 
 test('a match in play is marked on its card and on its way to the next round',async()=>{
@@ -97,4 +97,68 @@ test('the schedule leads to the programme of a sport',async()=>{
   const s=await site(fresh());assert.match(s.nodes.sportPrograms.innerHTML,/data-program-link="badminton"/);
   s.nodes.sportPrograms.listeners.click({target:{closest:selector=>selector==='[data-program-link]'?{dataset:{programLink:'badminton'}}:null}});
   assert.equal(decodeURIComponent(s.location.hash),'#results?sport=badminton&view=program');assert.match(strip(s.nodes.posterHead.innerHTML),/โปรแกรมแข่งขัน/);
+});
+
+// ---- พื้นหลังและไฟล์ดาวน์โหลด ----
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const {unzip,cells}=require('./helpers/zip.cjs');
+function scripts(){
+  const html=fs.readFileSync(path.join(__dirname,'../apps-script/Features.html'),'utf8'),all=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
+  const node={addEventListener(){},querySelector:()=>node,querySelectorAll:()=>[]},window={SatunCanvas:{short:name=>name.replace(/^คปสอ\.\s*/,'')}};
+  for(const mark of ['window.SatunReport=','window.SatunPoster=']){const code=all.find(c=>c.includes(mark));assert.ok(code,'missing '+mark);vm.runInNewContext(code,{window,TextEncoder,Uint8Array,document:{getElementById:()=>node},location:{host:'example.test'}})}
+  return window;
+}
+const book=model=>{const w=scripts(),files=unzip(w.SatunReport.workbook(w.SatunPoster.sheets(model,'31 ธ.ค. 69 11:00 น.')));return {files,names:[...String(files['xl/workbook.xml'].data).matchAll(/<sheet name="([^"]+)"/g)].map(m=>m[1]),sheet:n=>String(files[`xl/worksheets/sheet${n}.xml`].data)}};
+
+test('the picture of the chosen sport lies behind the page, and a replaced picture is not turned to a negative',async()=>{
+  const s=await open(link('badminton','ชายคู่'));
+  assert.match(s.nodes.posterBackdrop.style.backgroundImage,/scene-badminton\.webp/);assert.match(s.nodes.posterHead.innerHTML,/scene-badminton\.webp/);assert.equal(s.nodes.posterBackdrop.dataset.own,'');
+  press(s,'bracketSports',{bracketSport:'futsal'});assert.match(s.nodes.posterBackdrop.style.backgroundImage,/scene-futsal\.webp/);
+  const own=await open(link('futsal','ชาย'),h=>{const original=h.api.getPublicData;h.api.getPublicData=()=>({...original(),content:{images:{'scene-futsal':'PIC1'}}})});
+  assert.match(own.nodes.posterBackdrop.style.backgroundImage,/\/api\/file\?id=PIC1/);assert.equal(own.nodes.posterBackdrop.dataset.own,'1');
+});
+
+test('files can be downloaded only when there is something to put in them',async()=>{
+  assert.equal((await open(link('badminton','ชายคู่'))).nodes.posterFiles.hidden,false);
+  assert.equal((await open(link('petanque'))).nodes.posterFiles.hidden,true);
+  assert.equal((await open(link('petanque','','program'))).nodes.posterFiles.hidden,false);
+});
+
+test('Excel: one line for each match with its time, court, place, score, winner and state',async()=>{
+  const s=await open(link('badminton','ชายคู่'),h=>{score(h,MD+1,M,'ละงู',2,1,'final');score(h,MD+4,'มะนัง','รพ.สตูล',1,0,'live')}),{names,sheet}=book(s.model()),rows=cells(sheet(1));
+  assert.deepEqual(names,['โปรแกรมและผล']);
+  assert.equal(rows[0][0],'แบดมินตันชายคู่');assert.match(rows[1][0],/21 มกราคม 2570.*ข้อมูล ณ 31 ธ\.ค\. 69 11:00 น\./);
+  const head=rows.findIndex(r=>r[0]==='ลำดับ');
+  assert.deepEqual(rows[head],['ลำดับ','วันที่','เวลา','สนาม','สถานที่','ประเภท','รอบ','คู่ที่','ทีมแรก','คะแนน','คะแนน','ทีมที่สอง','ผู้ชนะ','สถานะ']);
+  const PLACE='สนามแบดมินตัน ศูนย์วิทยาศาสตร์การกีฬาจังหวัดสตูล',DAY='วันพฤหัสบดีที่ 21 มกราคม 2570';
+  assert.deepEqual(rows[head+1],['1',DAY,'10:00 น.','สนามที่ 1',PLACE,'ชายคู่','รอบแรก','1',M,'2','1','ละงู',M,'จบแล้ว']);
+  assert.deepEqual(rows[head+4],['4',DAY,'10:00 น.','สนามที่ 4',PLACE,'ชายคู่','รอบแรก','4','มะนัง','1','0','รพ.สตูล','','กำลังแข่ง']);
+  assert.deepEqual(rows[head+7].slice(6),['ชิงชนะเลิศ','7','ผู้ชนะคู่ที่ 5','','','ผู้ชนะคู่ที่ 6','','ยังไม่แข่ง']);
+  assert.match(sheet(1),/<autoFilter ref="A4:N11"\/>/);assert.match(sheet(1),/<c r="J5"[^>]*><v>2<\/v>/);
+});
+
+test('Excel: a sport played in groups has its tables on a second sheet, whichever view is open',async()=>{
+  for(const view of ['','program']){
+    const s=await open(link('futsal','ชาย',view),h=>score(h,'futsal-2570-2','คปสอ.มะนัง','รพ.สตูล',3,1,'final')),{names,sheet}=book(s.model());
+    assert.deepEqual(names,['โปรแกรมและผล','ตารางสาย']);
+    const rows=cells(sheet(2));assert.deepEqual(rows[2],['สาย','อันดับ','ทีม','แข่ง','ชนะ','เสมอ','แพ้','ได้','เสีย','แต้ม']);
+    assert.deepEqual(rows[3],['A','1','คปสอ.มะนัง','1','1','0','0','3','1','3']);assert.equal(rows.length,11);
+  }
+});
+
+test('Excel: every type of a sport, and an event without pairs, are written as they are',async()=>{
+  const all=await open(link('badminton','ทุกประเภท','program'));assert.equal(cells(book(all.model()).sheet(1)).length,3+21);
+  const petanque=await open(link('petanque','','program')),rows=cells(book(petanque.model()).sheet(1));assert.match(rows[3][8],/เปตอง/);assert.equal(rows[3][11],'');
+});
+
+test('PDF: a title stays with what it names, and a day that runs over the page says so again',()=>{
+  const {pages}=scripts().SatunPoster,b=(name,height,more={})=>({name,height,...more}),names=list=>plain(list).map(page=>page.map(x=>x.name));
+  assert.deepEqual(names(pages([b('หัว 1',20,{keep:true}),b('ก',40),b('หัว 2',20,{keep:true}),b('ข',40)],100,100)),[['หัว 1','ก'],['หัว 2','ข']]);
+  const again=()=>b('ต่อ',20,{keep:true});
+  assert.deepEqual(names(pages([b('หัว',20,{keep:true}),...['ก','ข','ค','ง'].map(n=>b(n,40,{again}))],100,100)),[['หัว','ก','ข'],['ต่อ','ค','ง']]);
+  assert.deepEqual(names(pages([b('ก',60),b('ข',60),b('ค',60)],60,120)),[['ก'],['ข','ค']],'later pages have a smaller heading');
+});
+
+test('on a narrow phone the name of a team breaks after its prefix, not inside the district',async()=>{
+  assert.match((await open(link('futsal','ชาย','program'))).html,/คปสอ\.<wbr>ควนโดน/);
 });

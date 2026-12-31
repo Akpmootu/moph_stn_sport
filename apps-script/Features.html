@@ -1944,14 +1944,32 @@ const xml=text=>String(text).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace
 const column=i=>String.fromCharCode(65+i);
 const DECL='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',MAIN='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const S={title:1,note:2,head:3,text:4,number:5,strong:6};
-function sheet(rows,{widths,merge=[],freeze,filter,landscape}){
+function sheet(rows,{widths,merge=[],freeze,filter,landscape,first}){
  const cell=(v,r,c)=>{const [value,style=0]=Array.isArray(v)?v:[v],ref=column(c)+r;
   return typeof value==='number'?`<c r="${ref}" s="${style}"><v>${value}</v></c>`:value===''?`<c r="${ref}" s="${style}"/>`:`<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`};
- return DECL+`<worksheet ${MAIN}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${landscape?' tabSelected="1"':''}><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+ return DECL+`<worksheet ${MAIN}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${first?' tabSelected="1"':''}><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
   +`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
   +`<sheetData>${rows.map((row,i)=>row.length?`<row r="${i+1}">${row.map((v,c)=>cell(v,i+1,c)).join('')}</row>`:'').join('')}</sheetData>`
   +(filter?`<autoFilter ref="${filter}"/>`:'')+(merge.length?`<mergeCells count="${merge.length}">${merge.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')
   +`<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${landscape?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;Rหน้า &amp;P/&amp;N</oddFooter></headerFooter></worksheet>`;
+}
+// A workbook of plain sheets. `freeze` is the row of the headings; `last` is the last row that can be filtered.
+function workbook(sheets){
+ const border='<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>';
+ const fonts=[[16,'111827'],[22,'111827','<b/>'],[15,'475569'],[16,'FFFFFF','<b/>'],[16,'111827','<b/>']].map(([size,color,bold=''])=>`<font>${bold}<sz val="${size}"/><color rgb="FF${color}"/><name val="TH SarabunPSK"/></font>`);
+ const styles=DECL+`<styleSheet ${MAIN}><fonts count="5">${fonts.join('')}</fonts>`
+  +'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill></fills>'
+  +`<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${border}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
+  +`<cellXfs count="7">${[[0,0,0],[1,0,0],[2,0,0],[3,2,1,'center'],[0,0,1],[0,0,1,'center'],[4,0,1,'center']].map(([f,fill,b,align])=>`<xf numFmtId="0" fontId="${f}" fillId="${fill}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${align?` applyAlignment="1"><alignment horizontal="${align}" vertical="center"/></xf>`:'/>'}`).join('')}</cellXfs></styleSheet>`;
+ const type='application/vnd.openxmlformats-officedocument.spreadsheetml.',range=x=>`A${x.freeze}:${column(x.widths.length-1)}${x.last}`,names=sheets.flatMap((x,i)=>x.last?[`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${x.name}'!${range(x).replace(/([A-Z]+)(\d+)/g,'$$$1$$$2')}</definedName>`,`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${x.name}'!$${x.freeze}:$${x.freeze}</definedName>`]:[]);
+ return zip([
+  ['[Content_Types].xml',DECL+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${type}worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',DECL+`<workbook ${MAIN} xmlns:r="${REL}"><sheets>${sheets.map((x,i)=>`<sheet name="${x.name}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${names.length?`<definedNames>${names.join('')}</definedNames>`:''}</workbook>`],
+  ['xl/_rels/workbook.xml.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',styles],
+  ...sheets.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheet(x.rows,{...x,filter:x.last?range(x):'',first:!i})])
+ ].map(([name,text])=>[name,encode(text)]));
 }
 function xlsx({title,scope,when,groups}){
  const total=groups.reduce((n,g)=>n+g.players.length,0),note=`${scope} • ${groups.length} รายการ รวม ${total} คน • ข้อมูล ณ ${when}`;
@@ -1962,22 +1980,10 @@ function xlsx({title,scope,when,groups}){
  const count=(game,team)=>groups.filter(g=>(!game||`${g.sport} ${g.type}`.trim()===game)&&(!team||g.team===team)).reduce((n,g)=>n+g.players.length,0);
  const line=(label,game)=>[[label,game?S.text:S.strong],...[...teams,''].map(team=>[count(game,team),team&&game?S.number:S.strong])];
  const summary=[[['จำนวนผู้เข้าแข่งขันแต่ละกีฬา แยกตามทีม (คน)',S.title]],[[note,S.note]],[],['กีฬา',...teams,'รวม'].map(v=>[v,S.head]),...games.map(game=>line(game,game)),line('รวม','')];
- const border='<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>';
- const fonts=[[16,'111827'],[22,'111827','<b/>'],[15,'475569'],[16,'FFFFFF','<b/>'],[16,'111827','<b/>']].map(([size,color,bold=''])=>`<font>${bold}<sz val="${size}"/><color rgb="FF${color}"/><name val="TH SarabunPSK"/></font>`);
- const styles=DECL+`<styleSheet ${MAIN}><fonts count="5">${fonts.join('')}</fonts>`
-  +'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill></fills>'
-  +`<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${border}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
-  +`<cellXfs count="7">${[[0,0,0],[1,0,0],[2,0,0],[3,2,1,'center'],[0,0,1],[0,0,1,'center'],[4,0,1,'center']].map(([f,fill,b,align])=>`<xf numFmtId="0" fontId="${f}" fillId="${fill}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${align?` applyAlignment="1"><alignment horizontal="${align}" vertical="center"/></xf>`:'/>'}`).join('')}</cellXfs></styleSheet>`;
- const names=['รายชื่อ','สรุปจำนวน'],type='application/vnd.openxmlformats-officedocument.spreadsheetml.';
- return zip([
-  ['[Content_Types].xml',DECL+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/>${names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${type}worksheet+xml"/>`).join('')}</Types>`],
-  ['_rels/.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-  ['xl/workbook.xml',DECL+`<workbook ${MAIN} xmlns:r="${REL}"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${names[0]}'!$A$4:$J$${end}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'${names[0]}'!$4:$4</definedName></definedNames></workbook>`],
-  ['xl/_rels/workbook.xml.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId3" Type="${REL}/styles" Target="styles.xml"/></Relationships>`],
-  ['xl/styles.xml',styles],
-  ['xl/worksheets/sheet1.xml',sheet(list,{widths:[8,16,12,12,30,18,34,10,26,20],merge:['A1:J1','A2:J2'],freeze:4,filter:`A4:J${end}`,landscape:true})],
-  ['xl/worksheets/sheet2.xml',sheet(summary,{widths:[26,...teams.map(()=>12),12],freeze:4})]
- ].map(([name,text])=>[name,encode(text)]));
+ return workbook([
+  {name:'รายชื่อ',rows:list,widths:[8,16,12,12,30,18,34,10,26,20],merge:['A1:J1','A2:J2'],freeze:4,last:end,landscape:true},
+  {name:'สรุปจำนวน',rows:summary,widths:[26,...teams.map(()=>12),12],freeze:4}
+ ]);
 }
 
 // ---- จัดหน้า A4 สำหรับ PDF และ PNG ----
@@ -2082,7 +2088,7 @@ async function save(kind,report,name){
  link.href=url;link.download=`${name}.${end}`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  return told;
 }
-window.SatunReport={save,xlsx,pdf,zip,pages,draw,PAGE};
+window.SatunReport={save,xlsx,workbook,TYPES,STYLE:S,pdf,zip,pages,draw,PAGE};
 })();
 </script>
 
@@ -2471,27 +2477,44 @@ function groupTable(g,y){
 }
 
 // ---- The page ----
-const HEAD=276,FOOT=84;
-// Everything below the heading, as blocks that know their height.
+// `NEXT` is the smaller heading of the second page onwards of a printed file.
+const HEAD=276,NEXT=112,FOOT=84,PAD=26,A4=841.89/595.28;
+// Everything below the heading, as blocks that know their height. `keep` ties a block to the one after it;
+// `again` is what a page starts with when it breaks before this block.
 function blocks(p){
- const dated=p.days.length>1,title=(text,gap=0)=>({height:66+gap,draw:y=>say(text,EDGE,y+gap+44,{size:33,weight:700})}),out=[];
- if(p.view==='program'){for(const d of p.days){if(dated)out.push(title(d.title,out.length?16:0));out.push(...d.rows.map(c=>({height:PROW,draw:y=>programLine(c,y,p.all)})))}return out}
+ const dated=p.days.length>1,title=(text,gap=0)=>({height:66+gap,keep:true,draw:y=>say(text,EDGE,y+gap+44,{size:33,weight:700,width:W-EDGE*2})}),out=[];
+ if(p.view==='program'){for(const d of p.days){if(dated)out.push(title(d.title,out.length?16:0));out.push(...d.rows.map(c=>({height:PROW,again:dated?()=>title(d.title+' (ต่อ)'):null,draw:y=>programLine(c,y,p.all)})))}return out}
  for(const g of p.groups)out.push({height:groupHeight(g),draw:y=>groupTable(g,y)});
  if(p.groups.length&&p.rounds.length)out.push(title('รอบแพ้คัดออก'));
- if(p.rounds.length)out.push({height:bracketPlan(p,dated).height,draw:y=>drawBracket(p,y,dated)});
+ if(p.rounds.length)out.push({height:bracketPlan(p,dated).height,keep:p.wires.length>0,draw:y=>drawBracket(p,y,dated)});
  if(p.wires.length)out.push({height:56,draw:y=>wireKey(y+40)});
  if(p.third.length){const w=(W-EDGE*2-70)/2;out.push(title('ชิงอันดับ 3'));out.push({height:Math.max(...p.third.map(c=>cardHeight(c,dated)))+8,draw:y=>p.third.forEach((c,i)=>card(c,EDGE+i*(w+70),y,w,dated))})}
  if(p.sharedThird)out.push({height:60,draw:y=>say('ทีมที่แพ้รอบรองชนะเลิศทั้งสองทีมครองอันดับ 3 ร่วมกัน',EDGE,y+40,{size:26,color:SOFT,width:W-EDGE*2})});
  return out;
 }
-async function draw(p){
- await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 30px Prompt','กีฬา Aa 0'))).catch(()=>{});
- // Pictures from another site would lock the canvas, so the page served by Apps Script draws without them.
- const [scene,logo]=window.SATUN_VERCEL?await Promise.all([$('resultScene').src,window.Satun.logo()].map(src=>asset(src).catch(()=>null))):[];
- const canvas=document.createElement('canvas');ctx=canvas.getContext('2d',{alpha:false});W=Math.max(1080,EDGE*2+p.rounds.length*270+(p.rounds.length-1)*54);
- const parts=blocks(p),height=HEAD+26+parts.reduce((n,b)=>n+b.height,0)+26+FOOT;
- canvas.width=W*SCALE;canvas.height=Math.round(height*SCALE);ctx.scale(SCALE,SCALE);ctx.textBaseline='alphabetic';ctx.imageSmoothingQuality='high';
- bar(0,0,W,height,'#ffffff');bar(0,0,W,HEAD,'#07090d');
+const tall=list=>list.reduce((n,b)=>n+b.height,0);
+// Blocks tied together, in the order they are read.
+function chunks(list){const out=[];let open=false;for(const b of list){open?out.at(-1).push(b):out.push([b]);open=Boolean(b.keep)}return out}
+function pages(list,first,next){
+ const out=[[]];
+ for(const chunk of chunks(list)){
+  const room=(out.length>1?next:first)-tall(out.at(-1));
+  if(out.at(-1).length&&tall(chunk)>room)out.push(chunk[0].again?[chunk[0].again()]:[]);
+  out.at(-1).push(...chunk);
+ }
+ return out;
+}
+// The same picture as on the page: turned light, keeping its colours, so the dark around the object disappears on paper.
+let faded={};
+function backdrop(scene){
+ const own=$('posterBackdrop').dataset.own==='1',key=scene.src+own;if(faded.key===key)return faded.canvas;
+ const canvas=document.createElement('canvas'),c=canvas.getContext('2d');canvas.width=1240;canvas.height=900;const fit=Math.max(1240/scene.width,900/scene.height),fw=scene.width*fit,fh=scene.height*fit;c.drawImage(scene,(1240-fw)/2,(900-fh)/2,fw,fh);
+ if(!own){const image=c.getImageData(0,0,canvas.width,canvas.height),d=image.data;for(let i=0;i<d.length;i+=4){const turn=255-Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);d[i]+=turn;d[i+1]+=turn;d[i+2]+=turn}c.putImageData(image,0,0)}
+ const g=c.createLinearGradient(0,0,0,900);for(const [at,a] of [[0,0],[.12,1],[.8,1],[1,0]])g.addColorStop(at,`rgba(0,0,0,${a})`);c.globalCompositeOperation='destination-in';c.fillStyle=g;c.fillRect(0,0,1240,900);
+ faded={key,canvas,strength:own?.13:.2};return canvas;
+}
+function heading(p,scene,logo){
+ bar(0,0,W,HEAD,'#07090d');
  if(scene){
   // The sport's own picture stands at the right of the heading and fades towards the words.
   const w=560,scale=Math.max(w/scene.width,HEAD/scene.height),sw=w/scale,sh=HEAD/scale;ctx.drawImage(scene,(scene.width-sw)/2,(scene.height-sh)*.4,sw,sh,W-w,0,w,HEAD);
@@ -2504,23 +2527,75 @@ async function draw(p){
  say(p.when,left,174,{size:32,weight:600,color:'#ffb938',width:room});
  const lines=[p.hours,p.venues.join(' / ')].filter(Boolean);
  lines.forEach((text,i)=>say(text,left,(lines.length>1?210:216)+i*34,{size:26,color:'#e2e8f0',width:room,least:20}));
- let y=HEAD+26;for(const b of parts){b.draw(y);y+=b.height}
- bar(0,height-FOOT,W,FOOT,'#eaeff4');say($('posterHost').textContent,EDGE,height-32,{size:26,weight:600});say($('posterAsOf').textContent,W-EDGE,height-32,{size:26,color:SOFT,align:'right'});
- const blob=await new Promise(done=>canvas.toBlob(done,'image/png'));if(!blob)throw Error('สร้างภาพไม่สำเร็จ');
- const type=p.all?'all':p.categories.length>1?p.categories.indexOf(p.title)+1:'';
- return new File([blob],['satun',p.sport.id,type,p.view].filter(Boolean).join('-').replace(/[^\w-]/g,'-')+'.png',{type:'image/png'});
 }
+function nextHeading(p){
+ bar(0,0,W,NEXT,'#07090d');bar(0,NEXT-6,W,6,'#ffb938');
+ const took=say(p.title,EDGE,68,{size:42,weight:700,color:'#ffffff',width:W*.55});say(`${p.kind} (ต่อ)`,EDGE+took+24,66,{size:28,color:'#cbd5e1',width:W-EDGE*2-took-24});
+}
+// One tall picture, or, on paper, as many A4 pages as it takes. `use` gets each finished canvas.
+async function draw(p,paper,use){
+ await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 30px Prompt','กีฬา Aa 0'))).catch(()=>{});
+ // Pictures from another site would lock the canvas, so the page served by Apps Script draws without them.
+ const [scene,logo]=window.SATUN_VERCEL?await Promise.all([$('resultScene').src,window.Satun.logo()].map(src=>asset(src).catch(()=>null))):[];
+ const canvas=document.createElement('canvas');ctx=canvas.getContext('2d',{alpha:false});W=Math.max(1080,EDGE*2+p.rounds.length*270+(p.rounds.length-1)*54);
+ let list=blocks(p),height;
+ // A part taller than a sheet of paper gets a larger sheet, which prints smaller.
+ if(paper)while(height=W*A4,Math.max(...chunks(list).map(tall))>height-HEAD-FOOT-PAD*2){W+=60;list=blocks(p)}
+ const sheets=paper?pages(list,height-HEAD-FOOT-PAD*2,height-NEXT-FOOT-PAD*2):[list],host=$('posterHost').textContent,asOf=$('posterAsOf').textContent;
+ for(const [i,part] of sheets.entries()){
+  if(!paper)height=HEAD+PAD*2+tall(part)+FOOT;
+  canvas.width=W*SCALE;canvas.height=Math.round(height*SCALE);ctx.scale(SCALE,SCALE);ctx.textBaseline='alphabetic';ctx.imageSmoothingQuality='high';
+  const top=i?NEXT:HEAD;bar(0,0,W,height,'#ffffff');
+  if(scene){
+   // A space not much taller than the picture gets one large picture, a long one gets a column of them.
+   const picture=backdrop(scene),room=height-top-FOOT,step=Math.max(W*900/1240,room<W*1.25?room:0),wide=step*1240/900;ctx.save();ctx.beginPath();ctx.rect(0,top,W,height-top-FOOT);ctx.clip();ctx.globalAlpha=faded.strength;ctx.globalCompositeOperation='multiply';
+   for(let y=top;y<height-FOOT;y+=step)ctx.drawImage(picture,(W-wide)/2,y,wide,step);ctx.restore();
+  }
+  i?nextHeading(p):heading(p,scene,logo);
+  let y=top+PAD;for(const b of part){b.draw(y);y+=b.height}
+  bar(0,height-FOOT,W,FOOT,'#eaeff4');say(host,EDGE,height-32,{size:26,weight:600});say(asOf+(sheets.length>1?` • หน้า ${i+1}/${sheets.length}`:''),W-EDGE,height-32,{size:26,color:SOFT,align:'right'});
+  await use(canvas);
+ }
+}
+const bytes=async(canvas,type)=>{const blob=await new Promise(done=>canvas.toBlob(done,type,.92));if(!blob)throw Error('สร้างภาพไม่สำเร็จ');return blob};
+
+// ---- Excel: one line for each match, and the tables of the groups ----
+const STATE={live:'กำลังแข่ง',waiting:'รอผล',postponed:'เลื่อน',cancelled:'ยกเลิก',done:'จบแล้ว'};
+function sheets(p,asOf){
+ const {STYLE:S}=window.SatunReport,note=[p.when,`ข้อมูล ณ ${asOf}`].filter(Boolean).join(' • '),text=v=>[v??'',S.text],number=v=>[v??'',S.number],head=list=>list.map(v=>[v,S.head]);
+ let no=0;
+ const rows=p.days.flatMap(d=>d.rows.map(c=>{
+  const [a={},b={}]=c.sides;
+  return [number(++no),text(d.title),number(c.time||'รอประกาศ'),number(c.court),text(c.venue),text(c.type),text(c.round),number(c.no||''),text(a.name||c.label),number(a.score),number(b.score),text(b.name),text(a.won?a.name:b.won?b.name:''),number(STATE[c.state]||'ยังไม่แข่ง')];
+ }));
+ const out=[{name:'โปรแกรมและผล',rows:[[[p.title,S.title]],[[note,S.note]],[],head(['ลำดับ','วันที่','เวลา','สนาม','สถานที่','ประเภท','รอบ','คู่ที่','ทีมแรก','คะแนน','คะแนน','ทีมที่สอง','ผู้ชนะ','สถานะ']),...rows],widths:[8,30,13,12,46,12,18,8,24,9,9,24,24,13],merge:['A1:N1','A2:N2'],freeze:4,last:4+rows.length,landscape:true}];
+ if(p.tables.length){
+  const lines=p.tables.flatMap(g=>g.table.map((t,i)=>[number(g.name),number(i+1),text(t.team),...[t.played,t.won,t.drawn,t.lost,t.scored,t.conceded].map(number),...(g.points?[[t.points,S.strong]]:[])])),names=['สาย','อันดับ','ทีม','แข่ง','ชนะ','เสมอ','แพ้','ได้','เสีย',...(p.tables[0].points?['แต้ม']:[])];
+  out.push({name:'ตารางสาย',rows:[[[`${p.title} ตารางสาย`,S.title]],[[note+' • ลำดับเรียงจากผลที่บันทึก ผู้จัดเป็นผู้ยืนยันทีมเข้ารอบ',S.note]],[],head(names),...lines],widths:[8,9,30,...names.slice(3).map(()=>9)],freeze:4});
+ }
+ return out;
+}
+
+// ---- Files ----
+const nameOf=(p,view)=>['satun',p.sport.id,p.all?'all':p.categories.length>1?p.categories.indexOf(p.title)+1:'',view].filter(Boolean).join('-').replace(/[^\w-]/g,'-');
+async function make(kind){
+ const p=window.Satun.poster(),report=window.SatunReport,file=(data,name,end)=>new File([data],`${name}.${end}`,{type:report.TYPES[end]});
+ if(kind==='xlsx')return file(report.workbook(sheets(p,$('posterAsOf').textContent.replace('ข้อมูล ณ ',''))),nameOf(p),'xlsx');
+ if(kind==='pdf'){const images=[];await draw(p,true,async c=>images.push({bytes:new Uint8Array(await (await bytes(c,'image/jpeg')).arrayBuffer()),width:c.width,height:c.height}));return file(report.pdf(images),nameOf(p,p.view),'pdf')}
+ let picture;await draw(p,false,async c=>{picture=await bytes(c,'image/png')});return file(picture,nameOf(p,p.view),'png');
+}
+window.SatunPoster={pages,sheets,make};
+let busy=false;
+const using=async(button,work)=>{if(busy)return;busy=true;button.disabled=true;try{await work()}catch(e){window.Satun.toast('สร้างไฟล์ไม่สำเร็จ: '+e.message)}finally{busy=false;button.disabled=false}};
+$('posterFiles').addEventListener('click',event=>{const button=event.target.closest('[data-poster-file]');if(button)using(button,async()=>keep(await make(button.dataset.posterFile),'ดาวน์โหลดแล้ว'))});
 
 // ---- The box it is shown in ----
 const share=$('posterShare'),picture=share.querySelector('img');let file=null,title='';
-$('posterImage').addEventListener('click',async event=>{
- const button=event.currentTarget;button.disabled=true;
- try{
-  const p=window.Satun.poster();file=await draw(p);title=`${p.kind} ${p.title}`;
-  URL.revokeObjectURL(picture.src);picture.src=URL.createObjectURL(file);picture.alt=`${title} ${p.when}`;await picture.decode();
-  share.querySelector('[data-poster-send]').hidden=!canShare();share.showModal();
- }catch(e){window.Satun.toast('สร้างภาพไม่สำเร็จ: '+e.message)}finally{button.disabled=false}
-});
+$('posterImage').addEventListener('click',event=>using(event.currentTarget,async()=>{
+ const p=window.Satun.poster();file=await make('png');title=`${p.kind} ${p.title}`;
+ URL.revokeObjectURL(picture.src);picture.src=URL.createObjectURL(file);picture.alt=`${title} ${p.when}`;await picture.decode();
+ share.querySelector('[data-poster-send]').hidden=!canShare();share.showModal();
+}));
 share.addEventListener('click',event=>{
  if(event.target===share||event.target.closest('[data-poster-close]'))share.close();
  else if(event.target.closest('[data-poster-save]'))keep(file,'บันทึกภาพแล้ว');

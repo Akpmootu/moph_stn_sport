@@ -415,6 +415,7 @@ body:has(#view-home.active) .document-path { display:none; }
 .group h3 { margin:0 0 8px; font-size:1.05rem; }
 .standings { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
 .standings th, .standings td { padding:9px 4px; border-bottom:1px solid var(--border); text-align:center; font-size:.9rem; }
+.standings td { white-space:nowrap; }
 .standings thead th { color:var(--muted); font-size:.8rem; font-weight:600; }
 .standings th:first-child { text-align:start; }
 .side { display:flex; align-items:center; gap:9px; min-width:0; line-height:1.5; }
@@ -433,9 +434,21 @@ body:has(#view-home.active) .document-path { display:none; }
 .poster-views button:hover { background:var(--wash); }
 .poster-views button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
 .poster-views button:focus-visible { outline-offset:-4px; }
-#posterImage { min-height:48px; background:var(--pick); color:var(--on-pick); font-weight:650; }
-.poster { border:1px solid var(--edge); border-radius:12px; background:var(--paper); overflow:hidden; }
-.poster-head { display:flex; align-items:center; gap:16px; padding:16px 20px; background:var(--bg); color:var(--ink); border-bottom:3px solid var(--pick); }
+#posterImage { background:var(--pick); color:var(--on-pick); font-weight:650; }
+.poster-files, .poster-files > div { display:flex; gap:8px; }
+.poster-files .btn { min-height:48px; font-weight:650; }
+.poster-files .btn-outline { padding-inline:16px; }
+.poster { position:relative; isolation:isolate; border:1px solid var(--edge); border-radius:12px; background:var(--paper); overflow:hidden; }
+/* The picture of the sport, faint and behind everything. The drawings are lit objects in the dark: on a dark page the
+   dark falls away by itself, on a light page they are turned to a negative first so that only the object is left. */
+.poster-bg { position:absolute; inset:0; z-index:-1; pointer-events:none; --tile:center top 60px / max(100%,640px) auto repeat-y; background:var(--tile); opacity:.27; mix-blend-mode:screen;
+  /* One picture above another down a long page. Each fades out at its top and bottom, so no edge shows between them. */
+  -webkit-mask:var(--fade) var(--tile); mask:var(--fade) var(--tile);
+  --fade:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1240' height='900'%3E%3ClinearGradient id='g' x2='0' y2='1'%3E%3Cstop stop-opacity='0'/%3E%3Cstop offset='.12'/%3E%3Cstop offset='.8'/%3E%3Cstop offset='1' stop-opacity='0'/%3E%3C/linearGradient%3E%3Crect width='1240' height='900' fill='url(%23g)'/%3E%3C/svg%3E"); }
+:root[data-theme=light] .poster-bg { opacity:.2; mix-blend-mode:multiply; filter:invert(1) hue-rotate(180deg) contrast(1.25); }
+:root .poster-bg[data-own="1"] { opacity:.13; mix-blend-mode:normal; filter:none; }
+.poster-head { position:relative; isolation:isolate; display:flex; align-items:center; gap:16px; padding:16px 20px; background:var(--bg); color:var(--ink); border-bottom:3px solid var(--pick); }
+.poster-pic { position:absolute; inset:0 0 0 auto; z-index:-1; width:min(60%,560px); background:center 40% / cover; -webkit-mask-image:linear-gradient(90deg,transparent,#000 75%); mask-image:linear-gradient(90deg,transparent,#000 75%); }
 .poster-head img { flex:0 0 56px; width:56px; height:auto; }
 .poster-head p { margin:0; color:var(--muted); font-size:.88rem; line-height:1.6; }
 .poster-head p span { white-space:nowrap; }
@@ -506,6 +519,7 @@ body:has(#view-home.active) .document-path { display:none; }
 .signup-steps small { font-size:.82rem; }
 .program-link { margin-top:16px; min-height:44px; }
 @media(max-width:700px) { .groups { grid-template-columns:minmax(0,1fr); } 
+ .poster-files #posterImage { flex:1; } .poster-files .btn { padding-inline:10px; } .poster-pic { opacity:.6; }
  .poster-tools { display:grid; grid-template-columns:minmax(0,1fr); justify-content:stretch; } .poster-views button { flex:1; padding:8px 6px; }
  .poster-head { gap:12px; padding:12px 14px; } .poster-head img { flex-basis:44px; width:44px; } .poster-head p { font-size:.8rem; line-height:1.55; }
  #bracketView { padding:10px 10px 12px; } .poster > footer { padding:6px 12px; font-size:.74rem; }
@@ -979,7 +993,7 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <section class="programs" aria-labelledby="monthTitle"><h2 id="monthTitle" data-text="schedule-month" data-name="หัวข้อปฏิทิน">ปฏิทินทั้งเดือน</h2><p class="day-note">กดรายการเพื่อดูคู่แข่งขันของวันนั้น</p>
 <div class="calendar-layout"><div class="panel calendar-wrap"><div class="cal-head"><div class="cal-title" id="calendarTitle"></div><div id="calendarMonths" hidden><button type="button" class="btn btn-outline" data-month="-1" aria-label="เดือนก่อนหน้า">‹</button><button type="button" class="btn btn-outline" data-month="1" aria-label="เดือนถัดไป">›</button></div></div><div id="calendarGrid" class="calendar-grid" role="grid" aria-label="ปฏิทินกีฬา"></div><div class="calendar-bottom" data-text="schedule-month-note" data-name="หมายเหตุใต้ปฏิทิน">14 ม.ค. เป็นวัน กวป. ไม่มีการแข่งขัน</div><details class="fee-poster"><summary>ดูภาพปฏิทิน</summary><img data-same-pic="calendar-poster" src="assets/calendar-poster.webp" width="1200" height="1600" loading="lazy" alt="ปฏิทินการแข่งขันกีฬา ประจำปี 2570 เดือนมกราคม 2570"></details></div><div class="aside-stack"><div class="panel final-days"><h3 data-text="final-title" data-name="กล่องข้างปฏิทิน หัวข้อ">ช่วงสุดท้าย</h3><p><strong data-text="final-1-day" data-name="วันที่ 1">ศุกร์ที่ 22 มกราคม 2570</strong> <span data-text="final-1-what" data-name="วันที่ 1 มีอะไร">รอบชิงชนะเลิศฟุตซอล บาสเกตบอล วอลเลย์บอล</span> <small data-text="final-1-time" data-name="วันที่ 1 เวลา">ฟุตซอลเริ่ม 13:00 วอลเลย์บอลหญิง 15:30 ชาย 16:30 บาสเกตบอลรอประกาศเวลา</small></p><p><strong data-text="final-2-day" data-name="วันที่ 2">เสาร์ที่ 23 มกราคม 2570</strong> <span data-text="final-2-what" data-name="วันที่ 2 มีอะไร">กรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์</span> <small data-text="final-2-time" data-name="วันที่ 2 เวลา">รอประกาศเวลา</small></p></div></div></div></section>
 <section class="programs" aria-labelledby="programsTitle"><h2 id="programsTitle" data-text="schedule-programs" data-name="หัวข้อรูปแบบกีฬา">รูปแบบและระเบียบแต่ละกีฬา</h2><div id="sportPrograms"></div></section></section>
-<section class="view" id="view-results"><div class="pagehead"><img id="resultScene" class="scene" src="assets/scene-athletics.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="results-title" data-name="หัวข้อหน้าผล">ผลและสายการแข่งขัน</h1><p data-text="results-note" data-name="คำอธิบายหน้าผล">เลือกกีฬาและประเภท ทีมที่ชนะจะเลื่อนไปรอบถัดไปเมื่อผู้จัดบันทึกผล</p></div><div class="sport-picker" id="bracketSports" role="group" aria-label="เลือกกีฬา"></div><div class="chips" id="bracketCategories" role="group" aria-label="เลือกประเภท"></div><div class="poster-tools"><div class="poster-views" id="posterViews" role="group" aria-label="เลือกมุมมอง"></div><button type="button" class="btn" id="posterImage" hidden>ทำเป็นภาพส่งต่อ</button></div><section class="poster" aria-labelledby="posterTitle"><header class="poster-head" id="posterHead"></header><div id="bracketView"></div><footer><span id="posterHost"></span><span id="posterAsOf"></span></footer></section><div class="letter-links"><span>ประชาสัมพันธ์ผลและแมตช์ถัดไปของกีฬานี้</span><button type="button" class="btn btn-outline" data-letter="current">ทำจดหมายข่าว</button></div><h2 id="resultListTitle">ผลการแข่งขันรายคู่</h2><p class="day-note" id="resultCount"></p><div class="sport-picker" id="resultSports" role="group" aria-label="กรองผลตามกีฬา"></div><div class="tool-row"><select id="resultsStatus" class="filter" aria-label="เลือกสถานะ"><option value="completed" selected>ประกาศผลแล้ว</option><option value="live">กำลังแข่งขัน</option><option value="pending">รอบันทึกผล</option><option value="postponed">เลื่อนการแข่งขัน</option><option value="cancelled">ยกเลิก</option><option value="all">ทุกสถานะ</option></select><input id="resultSearch" class="filter" placeholder="ค้นหาหน่วยงาน หรือประเภทกีฬา" aria-label="ค้นหาผลการแข่งขัน"></div><ul class="match-list" id="resultList"></ul></section>
+<section class="view" id="view-results"><div class="pagehead"><img id="resultScene" class="scene" src="assets/scene-athletics.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="results-title" data-name="หัวข้อหน้าผล">ผลและสายการแข่งขัน</h1><p data-text="results-note" data-name="คำอธิบายหน้าผล">เลือกกีฬาและประเภท ทีมที่ชนะจะเลื่อนไปรอบถัดไปเมื่อผู้จัดบันทึกผล</p></div><div class="sport-picker" id="bracketSports" role="group" aria-label="เลือกกีฬา"></div><div class="chips" id="bracketCategories" role="group" aria-label="เลือกประเภท"></div><div class="poster-tools"><div class="poster-views" id="posterViews" role="group" aria-label="เลือกมุมมอง"></div><div class="poster-files" id="posterFiles" hidden><div role="group" aria-label="ดาวน์โหลดไฟล์"><button type="button" class="btn btn-outline" data-poster-file="png">PNG</button><button type="button" class="btn btn-outline" data-poster-file="pdf">PDF</button><button type="button" class="btn btn-outline" data-poster-file="xlsx">Excel</button></div><button type="button" class="btn" id="posterImage">ทำเป็นภาพส่งต่อ</button></div></div><section class="poster" aria-labelledby="posterTitle"><div class="poster-bg" id="posterBackdrop" aria-hidden="true"></div><header class="poster-head" id="posterHead"></header><div id="bracketView"></div><footer><span id="posterHost"></span><span id="posterAsOf"></span></footer></section><div class="letter-links"><span>ประชาสัมพันธ์ผลและแมตช์ถัดไปของกีฬานี้</span><button type="button" class="btn btn-outline" data-letter="current">ทำจดหมายข่าว</button></div><h2 id="resultListTitle">ผลการแข่งขันรายคู่</h2><p class="day-note" id="resultCount"></p><div class="sport-picker" id="resultSports" role="group" aria-label="กรองผลตามกีฬา"></div><div class="tool-row"><select id="resultsStatus" class="filter" aria-label="เลือกสถานะ"><option value="completed" selected>ประกาศผลแล้ว</option><option value="live">กำลังแข่งขัน</option><option value="pending">รอบันทึกผล</option><option value="postponed">เลื่อนการแข่งขัน</option><option value="cancelled">ยกเลิก</option><option value="all">ทุกสถานะ</option></select><input id="resultSearch" class="filter" placeholder="ค้นหาหน่วยงาน หรือประเภทกีฬา" aria-label="ค้นหาผลการแข่งขัน"></div><ul class="match-list" id="resultList"></ul></section>
 <section class="view" id="view-rules"><div class="pagehead"><img id="rulesScene" class="scene" src="assets/scene-futsal.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="rules-title" data-name="หัวข้อหน้าระเบียบ">ระเบียบกีฬา</h1><p data-text="rules-note" data-name="คำอธิบายหน้าระเบียบ">กลุ่มอายุ เวลาแข่งขัน การคิดคะแนน และเอกสารของแต่ละกีฬา ประจำปีงบประมาณ พ.ศ. 2570</p></div><div class="sport-picker" id="rulesSports" role="group" aria-label="เลือกกีฬา"></div><div id="rulesView"></div></section>
 <section class="view" id="view-news"><div class="pagehead"><img data-pic="news-scene" data-name="ภาพหน้าข่าว" class="scene" src="assets/scene-badminton.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="news-title" data-name="หัวข้อหน้าข่าว">ข่าวและกิจกรรม</h1><p data-text="news-note" data-name="คำอธิบายหน้าข่าว">ศูนย์ประชาสัมพันธ์ ข่าวกิจกรรม รายงานการแข่งขัน และประกาศจากฝ่ายจัดการแข่งขัน</p></div><div class="tool-row"><div class="seg" id="newsFilters"><button data-newstype="all" class="sel">ทั้งหมด</button><button data-newstype="ข่าว">ข่าวกิจกรรม</button><button data-newstype="ประกาศ">ประกาศ</button><button data-newstype="รายงาน">รายงานกิจกรรม</button></div></div><div class="letter-links"><span>จดหมายข่าวหน้าเดียวของแต่ละกีฬา พร้อมผลล่าสุดและแมตช์ถัดไป</span><button type="button" class="btn btn-outline" data-letter="">เปิดจดหมายข่าว</button></div><div class="news-layout" id="newsList"></div></section>
 <section class="view" id="view-newsletter"><div class="pagehead"><img data-pic="newsletter-scene" data-name="ภาพหน้าจดหมายข่าว" class="scene" src="assets/scene-petanque.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="newsletter-title" data-name="หัวข้อจดหมายข่าว">จดหมายข่าว</h1><p data-text="newsletter-note" data-name="คำอธิบายจดหมายข่าว">เลือกกีฬา แล้วบันทึกเป็นภาพไปประชาสัมพันธ์ได้เลย ผลและแมตช์ถัดไปมาจากข้อมูลล่าสุดบนเว็บ</p></div>
@@ -1405,7 +1419,7 @@ function inkOn(color){
 }
 function sideMarkup(name,score,won,{lost=false,hint=''}={}){
  const team=teamOf(name),color=team?.color;
- return `<div class="side${isMine(name)?' mine':''}${won?' won':''}${lost?' lost':''}${WAITING.test(name)?' waiting':''}"${/^#[a-f0-9]{6}$/i.test(color||'')?` style="--team:${color};--on-team:${inkOn(color)}" data-color="${escapeHTML(team.name.replace(/^สี/,''))}"`:''}><span>${escapeHTML(name)}${won?' ✓':''}${hint?` <small>${escapeHTML(hint)}</small>`:''}</span>${score===undefined?'':`<b>${score}</b>`}</div>`;
+ return `<div class="side${isMine(name)?' mine':''}${won?' won':''}${lost?' lost':''}${WAITING.test(name)?' waiting':''}"${/^#[a-f0-9]{6}$/i.test(color||'')?` style="--team:${color};--on-team:${inkOn(color)}" data-color="${escapeHTML(team.name.replace(/^สี/,''))}"`:''}><span>${escapeHTML(name).replace(/^คปสอ\.\s*/,'$&<wbr>')}${won?' ✓':''}${hint?` <small>${escapeHTML(hint)}</small>`:''}</span>${score===undefined?'':`<b>${score}</b>`}</div>`;
 }
 const sidesMarkup=m=>m.teams.map((name,i)=>sideMarkup(name,m.score?.[i],m.winner===i)).join('');
 // Teams that are still level stand in the order the draw lists them, A1 to A4 and B1 to B4.
@@ -1459,7 +1473,7 @@ function matchModel(m,sport,byNo){
   const from=name.match(/^ผู้(ชนะ|แพ้)คู่ที่ (\d+)$/),source=from&&byNo?.get(Number(from[2])),two=source&&source.teams.every(t=>!WAITING.test(t))?source.teams.map(t=>t.replace(/^คปสอ\.\s*/,'')).join(' หรือ '):'';
   return {name,color:colorOf(name),waiting:WAITING.test(name),hint:two,score:m.score?.[i],won:m.winner===i,lost:m.winner===1-i};
  });
- return {key:e.key,no:m.no||0,type:m.category?typeOf(sport,m.category):'',round:m.round||'',day:thaiDate(e.date,{day:'numeric',month:'short'}),time:ownTime(e),undecided:undecided(e),court:e.court||'',state:phase(m),label:e.label||e.name,sides};
+ return {key:e.key,no:m.no||0,type:m.category?typeOf(sport,m.category):'',round:m.round||'',day:thaiDate(e.date,{day:'numeric',month:'short'}),time:ownTime(e),undecided:undecided(e),court:e.court||'',venue:venueText(e),state:phase(m),label:e.label||e.name,sides};
 }
 function wiresOf(rounds,final){
  const drawn=rounds.flatMap(r=>r.list),byNo=new Map(drawn.map(m=>[m.no,m])),wires=[];
@@ -1482,8 +1496,8 @@ function poster(){
  const first=mine[0]?.e,last=mine.at(-1)?.e,shared=mine.some(m=>!undecided(m.e)&&sharesStart(m.e));
  const range=!first?'':days.length===1?days[0].title:first.month===last.month&&first.year===last.year?`${first.day}–${last.day} ${THMONTH[first.month]} ${first.year+543}`:`${thaiDate(first.date,{day:'numeric',month:'short'})} – ${thaiDate(last.date,{day:'numeric',month:'short',year:'numeric'})}`;
  const out={sport:{id:sport.id,name:sport.name,color:sport.color},view:posterView,kind:program?'โปรแกรมแข่งขัน':'สายการแข่งขัน',title:!categories.length?sport.name:all?`${sport.name} ${ALL_TYPES}`:bracketCategory,
-  categories,all,when:range,hours:days.length!==1?'':dayTimes(mine)+(shared?' เวลารายคู่จะแจ้งให้ทราบอีกครั้ง':''),venues:[...new Set(mine.map(m=>venueText(m.e)))],days,groups:[],rounds:[],third:[],wires:[],champion:null,sharedThird:false,drawn:categories.length>0};
- if(program||!categories.length)return out;
+  categories,all,when:range,hours:days.length!==1?'':dayTimes(mine)+(shared?' เวลารายคู่จะแจ้งให้ทราบอีกครั้ง':''),venues:[...new Set(mine.map(m=>venueText(m.e)))],days,tables:[],groups:[],rounds:[],third:[],wires:[],champion:null,sharedThird:false,drawn:categories.length>0};
+ if(all||!categories.length)return out;
  const groups=new Map(),rounds=new Map(),third=[];
  for(const m of [...mine].sort((a,b)=>a.no-b.no)){
   const group=m.round.match(GROUP_ROUND);
@@ -1492,7 +1506,9 @@ function poster(){
   else rounds.set(m.round,(rounds.get(m.round)||[]).concat(m));
  }
  const final=rounds.get('ชิงชนะเลิศ')?.at(-1),winner=final?.winner===undefined?'':final.teams[final.winner];
- out.groups=[...groups].sort(([a],[b])=>a<b?-1:1).map(([name,list])=>({name,points:Boolean(rulesOf(sport.id).points),table:standings(list).map(row=>({...row,color:colorOf(row.team)})),live:list.filter(m=>m.e.status==='live').map(model)}));
+ out.tables=[...groups].sort(([a],[b])=>a<b?-1:1).map(([name,list])=>({name,points:Boolean(rulesOf(sport.id).points),table:standings(list).map(row=>({...row,color:colorOf(row.team)})),live:list.filter(m=>m.e.status==='live').map(model)}));
+ if(program)return out;
+ out.groups=out.tables;
  out.rounds=[...rounds].map(([name,list])=>({name,final:list.includes(final),matches:list.map(model)}));
  out.wires=wiresOf([...rounds].map(([name,list])=>({name,list})),final);
  out.champion=winner?{name:winner,color:colorOf(winner)}:null;out.third=third.map(model);out.sharedThird=Boolean(!third.length&&rulesOf(sport.id).sharedThird&&rounds.size);
@@ -1532,10 +1548,14 @@ function drawBracket(){
  const types=p.categories.length>1?[...p.categories,...(p.view==='program'?[ALL_TYPES]:[])].map(c=>chip('bracket-category',c,typeOf(p.sport,c),c===bracketCategory)).join(''):'';
  const views=[['bracket','สายการแข่งขัน'],['program','โปรแกรมแข่งขัน']].map(([id,text])=>chip('poster-view',id,text,id===p.view)).join('');
  const ready=p.view==='program'?p.days.length>0:p.drawn;
- const head=`<img src="${logo()}" alt="" width="56" height="58"><div><p>กีฬา สา’สุข สตูล 2570 <span>${p.kind}</span></p><h2 id="posterTitle">${escapeHTML(p.title)}</h2>${p.when?`<p class="poster-when"><b>${p.when}</b>${p.hours?` ${p.hours}`:''}</p>`:''}<p>${p.venues.map(escapeHTML).join(' / ')}</p></div>`;
+ // One picture for the page heading, the strip above the bracket and, faintly, the space behind it.
+ const scene=art('scene',p.sport.id),picture=`url("${scene}")`,backdrop=document.getElementById('posterBackdrop');
+ const head=`<div class="poster-pic" style="background-image:${escapeHTML(picture)}"></div><img src="${logo()}" alt="" width="56" height="58"><div><p>กีฬา สา’สุข สตูล 2570 <span>${p.kind}</span></p><h2 id="posterTitle">${escapeHTML(p.title)}</h2>${p.when?`<p class="poster-when"><b>${p.when}</b>${p.hours?` ${p.hours}`:''}</p>`:''}<p>${p.venues.map(escapeHTML).join(' / ')}</p></div>`;
  const body=!ready?`<div class="empty-state"><span class="big">🗓️</span>${p.view==='program'?'รอประกาศกำหนดการ':'รอประกาศคู่แข่งขัน'}</div>`:p.view==='program'?programMarkup(p):bracketMarkup(p);
- document.getElementById('resultScene').src=art('scene',p.sport.id);
- document.getElementById('posterImage').hidden=!ready;
+ document.getElementById('resultScene').src=scene;
+ if(backdrop.style.backgroundImage!==picture)backdrop.style.backgroundImage=picture;
+ backdrop.dataset.own=site('images')['scene-'+p.sport.id]||!(p.sport.id in SPORT_FACTS)?'1':'';
+ document.getElementById('posterFiles').hidden=!ready;
  document.getElementById('posterHost').textContent='ดูผลล่าสุดที่ '+(HOST?HOST.replace('https://',''):location.host);
  if(readAt)document.getElementById('posterAsOf').textContent='ข้อมูล ณ '+readAt.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})+' น.';
  // The page refreshes every minute; rewriting only on change keeps the scroll position and keyboard focus.

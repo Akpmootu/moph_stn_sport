@@ -167,6 +167,11 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
     const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-poster-save]')]);assert.equal(file.suggestedFilename(),name);
     await shot(page,'poster-'+view+'-375');await page.click('[data-poster-close]');await page.waitForSelector('#posterShare:not([open])',{state:'attached'});
    }
+   for(const [kind,name,start] of [['png','satun-badminton-1-program.png','\x89PNG'],['pdf','satun-badminton-1-program.pdf','%PDF'],['xlsx','satun-badminton-1.xlsx','PK']]){
+    const [file]=await Promise.all([page.waitForEvent('download'),page.click(`[data-poster-file="${kind}"]`)]);assert.equal(file.suggestedFilename(),name);
+    assert.ok(fs.readFileSync(await file.path()).toString('latin1').startsWith(start),name);await page.waitForSelector(`[data-poster-file="${kind}"]:enabled`);
+   }
+   assert.ok(await fits(page));
    await page.context().close();
   });
   await step('the owner reads the history in plain words',async()=>{

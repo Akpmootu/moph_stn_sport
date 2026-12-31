@@ -26,6 +26,6 @@ async function site(h,{now='2026-12-24T03:00:00Z',hash='',vercel=true,marked=[]}
   const goto=next=>{location.hash=next;onWindow.hashchange()};
   return {nodes,window,click,goto,visits,shared,location};
 }
-const strip=html=>html.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
+const strip=html=>html.replace(/<wbr>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ');
 const rows=html=>html.split('class="mrow').slice(1).map(row=>strip('<'+row));
 module.exports={site,strip,rows,plain};
