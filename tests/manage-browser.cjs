@@ -10,11 +10,11 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
  Object.assign(process.env,{GOOGLE_APPS_SCRIPT_URL:'https://script.google.com/macros/s/testdeployment/exec',GOOGLE_BRIDGE_SECRET:'test-bridge-secret-at-least-32-characters',SESSION_SECRET:'session-secret-at-least-32-characters',APP_BASE_URL:'https://mophstnsport.vercel.app',LINE_CHANNEL_ID:'123456',LINE_CHANNEL_SECRET:'test-only'});h.props.set('GOOGLE_BRIDGE_SECRET',process.env.GOOGLE_BRIDGE_SECRET);
  for(const [id,role,status] of [['own','owner','active'],['mgr','manager','active'],['ref','scorer','active'],['wait','scorer','pending'],['off','manager','disabled'],['new','viewer','active']])h.api.append_('Users',{id,lineName:'บัญชี '+id,picture:'',role,status,created:'',updated:''});
  h.as('');
- let fail='',old=false;
+ let fail='',slow='',old=false;
  // What the earlier Google code does not know: commands it refuses, and parts it leaves out of its answers.
  const LATER=new Set(['getSiteContent','saveContent','uploadFile','saveEvents','deleteEvents','restoreEvents','deleteNews','restoreNews','addSport','deleteSport','saveCompetition','deleteCompetition']),refused=[];
  global.fetch=async(url,options)=>{
-  const sent=JSON.parse(options.body),{method}=sent.payload?JSON.parse(sent.payload):sent;if(fail===method)throw Error('unavailable');
+  const sent=JSON.parse(options.body),{method}=sent.payload?JSON.parse(sent.payload):sent;if(fail===method)throw Error('unavailable');if(slow===method)await new Promise(done=>setTimeout(done,700));
   if(old&&LATER.has(method)){refused.push(method);return {ok:true,json:async()=>({ok:false,error:'Unsupported management operation'})}}
   const result=JSON.parse(h.api.doPost({postData:{contents:options.body}}).value);
   if(old&&result.data){delete result.data.content;delete result.data.contentUpdated;delete result.data.news;delete result.data.competition}
@@ -162,13 +162,14 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
     const key='futsal-2570-6';await early.click(`[data-ev-edit="${key}"]`);await none(['#editSheet [data-drop]']);await f('time').fill('17:15');await f('status').selectOption('postponed');await submit();
     assert.equal(event(key).startsAt,'2027-01-04T17:15:00+07:00');assert.equal(event(key).status,'postponed');await early.waitForFunction(k=>document.querySelector(`[data-ev-edit="${k}"]`)?.textContent.includes('17.15'),key);
     await early.click(`[data-ev-edit="${key}"]`);await early.click('[data-copy]');await f('no').fill('77');await submit();assert.match(h.api.rows_('Events').at(-1).label,/คู่ที่ 77 /);
-    await open(early,'news');await note('news');await early.click('[data-news-new]');await f('title').fill('ข่าวรุ่นเดิม');await f('body').fill('รายละเอียด');await f('image').setInputFiles({name:'a.png',mimeType:'image/png',buffer:PNG});await submit();
-    const news=h.api.rows_('News').find(n=>n.title==='ข่าวรุ่นเดิม');assert.ok(news.imageId);await early.click(`[data-news-edit="${news.id}"]`);await none(['#editSheet [name=date]','#editSheet [name=image]','#editSheet [name=removeImage]','#editSheet [data-drop]']);await f('title').fill('ข่าวรุ่นเดิม แก้แล้ว');await submit();
+    // The public answer arrives last here; the lists that are drawn from it must still end up showing what was saved.
+    slow='getPublicData';await open(early,'news');await note('news');await early.click('[data-news-new]');await f('title').fill('ข่าวรุ่นเดิม');await f('body').fill('รายละเอียด');await f('image').setInputFiles({name:'a.png',mimeType:'image/png',buffer:PNG});await submit();
+    const news=h.api.rows_('News').find(n=>n.title==='ข่าวรุ่นเดิม');assert.ok(news.imageId);await early.waitForSelector(`[data-news-edit="${news.id}"]`);await early.click(`[data-news-edit="${news.id}"]`);await none(['#editSheet [name=date]','#editSheet [name=image]','#editSheet [name=removeImage]','#editSheet [data-drop]']);await f('title').fill('ข่าวรุ่นเดิม แก้แล้ว');await submit();
     const now=h.api.rows_('News').find(n=>n.id===news.id);assert.equal(now.title,'ข่าวรุ่นเดิม แก้แล้ว');assert.equal(now.imageId,news.imageId);await early.waitForFunction(()=>document.querySelector('#pane-news').textContent.includes('แก้แล้ว'));
     await open(early,'sports');await note('sports');await none(['[data-sport-new]']);const was=h.api.rows_('Sports').find(s=>s.id==='petanque');await early.click('[data-sport-edit="petanque"]');await none(['#editSheet [name=icon]','#editSheet [name=color]','#editSheet [data-picture]','#editSheet [data-drop]']);await f('short').fill('เปตองทดลอง');await submit();
-    assert.deepEqual({...h.api.rows_('Sports').find(s=>s.id==='petanque')},{...was,short:'เปตองทดลอง'});assert.ok(await fits(early));
+    assert.deepEqual({...h.api.rows_('Sports').find(s=>s.id==='petanque')},{...was,short:'เปตองทดลอง'});await early.waitForFunction(()=>document.querySelector('#pane-sports').textContent.includes('เปตองทดลอง'));assert.ok(await fits(early));
     assert.deepEqual(refused.filter(method=>method!=='getSiteContent'),[],'no command it would refuse');await early.context().close();
-   }finally{old=false}
+   }finally{old=false;slow=''}
   });
   await step('a type of a sport fits one phone screen, shows who plays and who went through, and becomes a picture',async()=>{
    const score=(key,teamA,teamB,x,y,status)=>{h.as('dh.satun@gmail.com');h.api.saveScore({eventKey:key,teamA,teamB,a:x,b:y});h.api.saveEvent({...event(key),status});h.as('')};

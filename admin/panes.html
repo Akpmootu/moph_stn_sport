@@ -101,6 +101,8 @@ const ready=pane=>{
  if(!early())return true;
  pane.innerHTML='<div class="a-card"><h2>ต้องอัปเดตระบบหลังบ้านก่อน</h2><p>เมนูนี้ใช้ได้หลังจากวางโค้ดรุ่นใหม่ใน Google Apps Script แล้ว Deploy เป็นเวอร์ชันใหม่ ดูขั้นตอนใน VERCEL-SETUP.md</p></div>';return false;
 };
+// Some lists are drawn from the public data, which can arrive after the staff data; draw once more when both are here.
+const latest=async()=>{await desk.sync();desk.redraw()};
 // `later` names what still has to wait in a pane whose main commands the earlier code already knows.
 const pane=(id,draw,later='')=>panes[id]=(bench,el)=>{
  desk=bench;if(!later&&!ready(el))return;
@@ -119,7 +121,7 @@ function sheet({title,note='',body,submit='บันทึก',extra='',work,don
  // Runs one command of this sheet; the typed values stay when it fails.
  async function act(button,label,command,message='บันทึกแล้ว'){
   if(!await desk.run(button,error,label,command)){error.scrollIntoView({block:'nearest'});return}
-  box.close();S().toast(message);await desk.sync();
+  box.close();S().toast(message);await latest();
  }
  if(!box.open)box.showModal();
  return {form,act,error};
@@ -185,7 +187,7 @@ async function eventClick(event){
 async function quick(button,label,command,message){
  const box=document.createElement('p');
  if(!await desk.run(button,box,label,command))return S().toast('ไม่สำเร็จ: '+box.textContent);
- S().toast(message);await desk.sync();
+ S().toast(message);await latest();
 }
 async function dropEvents(keys,button){
  const scored=keys.filter(hasResult);
