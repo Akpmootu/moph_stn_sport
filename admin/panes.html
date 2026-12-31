@@ -25,6 +25,8 @@
 .m-open strong { display:block; font-weight:600; line-height:1.5; overflow-wrap:anywhere; }
 .m-open small { display:block; color:var(--muted); font-size:13.5px; overflow-wrap:anywhere; }
 .m-open svg { color:#64807c; }
+.m-early { margin-bottom:12px; }
+.m-rows.single .m-open { padding-inline-start:16px; }
 .m-rows.plain .m-open { grid-template-columns:minmax(0,1fr) auto; padding-inline-start:16px; }
 .m-rows.pictures .m-open { grid-template-columns:48px minmax(0,1fr) auto; padding-inline-start:12px; }
 .m-rows.pictures img { width:48px; height:60px; object-fit:cover; border-radius:6px; }
@@ -94,11 +96,16 @@ const lines=text=>text.split('\n').map(line=>line.trim()).filter(Boolean);
 const sportName=id=>desk.named(desk.data.sports,id);
 const sportOptions=current=>desk.data.sports.map(s=>option(s.id,s.name,current)).join('');
 // Google Apps Script has to be updated before these commands exist; say so instead of failing one by one.
+const early=()=>!desk.content.contentUpdated;
 const ready=pane=>{
- if(desk.content.contentUpdated)return true;
+ if(!early())return true;
  pane.innerHTML='<div class="a-card"><h2>ต้องอัปเดตระบบหลังบ้านก่อน</h2><p>เมนูนี้ใช้ได้หลังจากวางโค้ดรุ่นใหม่ใน Google Apps Script แล้ว Deploy เป็นเวอร์ชันใหม่ ดูขั้นตอนใน VERCEL-SETUP.md</p></div>';return false;
 };
-const pane=(id,draw)=>panes[id]=(bench,el)=>{desk=bench;if(ready(el))draw(el)};
+// `later` names what still has to wait in a pane whose main commands the earlier code already knows.
+const pane=(id,draw,later='')=>panes[id]=(bench,el)=>{
+ desk=bench;if(!later&&!ready(el))return;
+ draw(el);if(later&&early())el.insertAdjacentHTML('afterbegin',`<p class="a-hint note m-early">ใช้ได้บางส่วน: ${later}ต้องรออัปเดตระบบหลังบ้านก่อน</p>`);
+};
 
 // ---- Sheets: one short form over the page ----
 function sheet({title,note='',body,submit='บันทึก',extra='',work,done}){
@@ -144,12 +151,12 @@ pane('events',el=>{
   countEvents();
  };
  el.onclick=eventClick;listEvents();
-});
+},'การลบ กู้คืน และแก้หลายคู่พร้อมกัน ');
 function listEvents(){
  const rows=shown(),days=Map.groupBy?Map.groupBy(rows,e=>local(e.startsAt).day):rows.reduce((map,e)=>{const day=local(e.startsAt).day;return map.set(day,[...map.get(day)||[],e])},new Map());
  // Only what is on screen can stay selected, so nothing out of sight is ever changed.
  const visible=new Set(rows.map(e=>e.eventKey));chosen=new Set([...chosen].filter(key=>visible.has(key)));
- document.getElementById('evList').innerHTML=[...days].map(([day,list])=>`<div class="m-day">${removed?'':`<label class="m-pick"><input type="checkbox" data-pick-day="${day}" aria-label="เลือกทุกคู่ของ${esc(dayName(day))}"></label>`}<h2>${esc(dayName(day))} <small>${list.length} รายการ</small></h2></div><ul class="m-rows">${list.map(eventRow).join('')}</ul>`).join('')||`<p class="a-empty">${find||only!=='all'?'ไม่พบรายการตามที่ค้นหา':'ยังไม่มีคู่แข่งขัน กด “เพิ่มคู่แข่งขัน” เพื่อเริ่ม'}</p>`;
+ document.getElementById('evList').innerHTML=[...days].map(([day,list])=>`<div class="m-day">${removed||early()?'':`<label class="m-pick"><input type="checkbox" data-pick-day="${day}" aria-label="เลือกทุกคู่ของ${esc(dayName(day))}"></label>`}<h2>${esc(dayName(day))} <small>${list.length} รายการ</small></h2></div><ul class="m-rows${early()?' single':''}">${list.map(eventRow).join('')}</ul>`).join('')||`<p class="a-empty">${find||only!=='all'?'ไม่พบรายการตามที่ค้นหา':'ยังไม่มีคู่แข่งขัน กด “เพิ่มคู่แข่งขัน” เพื่อเริ่ม'}</p>`;
  countEvents();
 }
 function eventRow(e){
@@ -157,7 +164,7 @@ function eventRow(e){
  const body=`<span class="m-time${time==='00:00'?' unset':''}">${time==='00:00'?'รอเวลา':time.replace(':','.')}</span><span><strong>${esc(name)}</strong><small>${esc(p?`${p.category} • ${p.round} • คู่ที่ ${p.no}`:sportName(e.sport))}</small><small>${esc(place(e))}</small></span>`;
  if(removed)return `<li><div class="m-open" style="cursor:default;padding-inline-start:16px">${body}</div><button type="button" class="a-btn" data-ev-back="${esc(e.eventKey)}">กู้คืน</button></li>`;
  const tag=e.status!=='scheduled'?`<span class="a-tag${e.status==='live'?' live':e.status==='postponed'?' due':''}">${STATUS[e.status]||esc(e.status)}</span>`:desk.icon(CHEVRON);
- return `<li><label class="m-pick"><input type="checkbox" data-pick="${esc(e.eventKey)}" aria-label="เลือก ${esc(name)}"></label><button type="button" class="m-open" data-ev-edit="${esc(e.eventKey)}">${body}${tag}</button></li>`;
+ return `<li>${early()?'':`<label class="m-pick"><input type="checkbox" data-pick="${esc(e.eventKey)}" aria-label="เลือก ${esc(name)}"></label>`}<button type="button" class="m-open" data-ev-edit="${esc(e.eventKey)}">${body}${tag}</button></li>`;
 }
 function countEvents(){
  document.getElementById('evBulk').hidden=!chosen.size;document.getElementById('evCount').textContent=`เลือก ${chosen.size} รายการ`;
@@ -220,7 +227,7 @@ function editEvent(key,copy=null){
   <label>วันที่<input name="day" type="date" required value="${at.day}"></label><label>เวลา<input name="time" type="time" value="${at.time==='00:00'?'':at.time}"><small>เว้นว่างถ้ายังไม่ประกาศเวลา</small></label>
   <label class="wide">สถานที่<input name="venue" list="evVenues" maxlength="200" value="${esc(e&&e.venue!==S().NO_VENUE?e.venue:'')}"><small id="evOwnVenue"></small></label>${statusField(e?.status||'scheduled')}<p class="m-label" id="evLabel" aria-live="polite"></p></div>
   <datalist id="evCategories"></datalist><datalist id="evRounds">${ROUNDS.map(r=>`<option value="${r}">`).join('')}</datalist><datalist id="evTeams"></datalist>${venueList()}`,
-  extra:key&&!copy?'<button type="button" class="a-btn" data-copy>ทำสำเนา</button><button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
+  extra:key&&!copy?'<button type="button" class="a-btn" data-copy>ทำสำเนา</button>'+(early()?'':'<button type="button" class="a-btn warn" data-drop>ลบ</button>'):'',
   work:async form=>{
    const event=readEvent(form,key&&!copy?e:null);lastDay=local(event.startsAt).day;
    await desk.manage('saveEvent',event);
@@ -265,27 +272,31 @@ function readEvent(form,old){
 const TYPES=['ข่าว','ประกาศ','รายงานกิจกรรม'];
 let newsGone=false;
 const newsDate=value=>/^\d{4}-\d\d-\d\dT/.test(value)?new Date(value).toLocaleDateString('th-TH',{timeZone:ZONE,day:'numeric',month:'long',year:'numeric'}):value;
+// The earlier code sends staff no list of their own; the published one holds the same news.
+const allNews=()=>desk.content.news||desk.data.articles;
 pane('news',el=>{
- const gone=desk.content.news.filter(n=>n.status==='deleted').length;if(!gone)newsGone=false;
- const list=desk.content.news.filter(n=>(n.status==='deleted')===newsGone);
+ const gone=allNews().filter(n=>n.status==='deleted').length;if(!gone)newsGone=false;
+ const list=allNews().filter(n=>(n.status==='deleted')===newsGone);
  el.innerHTML=`<div class="a-tools">${gone?`<div class="a-seg" role="group" aria-label="แสดงข่าว"><button type="button" data-news-gone="" aria-pressed="${!newsGone}">เผยแพร่อยู่</button><button type="button" data-news-gone="1" aria-pressed="${newsGone}">ที่ลบแล้ว (${gone})</button></div>`:''}<button type="button" class="a-btn primary" data-news-new>＋ เพิ่มข่าว</button></div>
  ${list.length?`<ul class="m-rows plain">${list.map(n=>{const body=`<span><strong>${esc(n.title)}</strong><small>${esc(n.type)} • ${esc(newsDate(n.date))}${n.imageId?' • มีภาพ':''}</small></span>`;return newsGone?`<li><div class="m-open" style="cursor:default">${body}</div><button type="button" class="a-btn" data-news-back="${esc(n.id)}">กู้คืน</button></li>`:`<li><button type="button" class="m-open" data-news-edit="${esc(n.id)}">${body}${desk.icon(CHEVRON)}</button></li>`}).join('')}</ul>`:'<p class="a-empty">ยังไม่มีข่าว</p>'}`;
  el.onclick=event=>{
   const hit=name=>event.target.closest('['+name+']');let b;
-  if(b=hit('data-news-edit'))editNews(desk.content.news.find(n=>n.id===b.dataset.newsEdit));
+  if(b=hit('data-news-edit'))editNews(allNews().find(n=>n.id===b.dataset.newsEdit));
   else if(hit('data-news-new'))editNews();
   else if(b=hit('data-news-gone')){newsGone=Boolean(b.dataset.newsGone);desk.redraw()}
   else if(b=hit('data-news-back'))quick(b,'กำลังกู้คืน…',()=>desk.manage('restoreNews',{id:b.dataset.newsBack}),'กู้คืนข่าวแล้ว');
  };
-});
+},'การลบข่าว แก้วันที่ และเปลี่ยนภาพของข่าวเดิม ');
 function editNews(n){
+ const words=n&&early();// type, heading and text are all the earlier code changes in news that is already out
  const {form,act}=sheet({title:n?'แก้ข่าว':'เพิ่มข่าว',submit:n?'บันทึกข่าว':'เผยแพร่ข่าว',done:n?'บันทึกข่าวแล้ว':'เผยแพร่ข่าวแล้ว',
-  body:`<div class="a-form"><label>หมวด<select name="type">${TYPES.map(t=>option(t,t,n?.type)).join('')}</select></label>${n?`<label>วันที่ที่แสดง<input name="date" maxlength="80" value="${esc(newsDate(n.date))}"></label>`:''}<label class="wide">หัวข้อ<input name="title" maxlength="200" required value="${esc(n?.title)}"></label><label class="wide">รายละเอียด<textarea name="body" rows="7" maxlength="10000" required>${esc(n?.body)}</textarea></label><label class="wide">${n?.imageId?'เปลี่ยนภาพ':'ภาพประกอบ'}<input type="file" name="image" accept="image/jpeg,image/png,image/webp"><small>ไม่ใส่ก็ได้ ภาพใหญ่จะย่อให้อัตโนมัติ</small></label>${n?.imageId?'<label class="a-check wide"><input type="checkbox" name="removeImage"><span>เอาภาพเดิมออก</span></label>':''}</div>`,
-  extra:n?'<button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
+  body:`<div class="a-form"><label>หมวด<select name="type">${TYPES.map(t=>option(t,t,n?.type)).join('')}</select></label>${n&&!words?`<label>วันที่ที่แสดง<input name="date" maxlength="80" value="${esc(newsDate(n.date))}"></label>`:''}<label class="wide">หัวข้อ<input name="title" maxlength="200" required value="${esc(n?.title)}"></label><label class="wide">รายละเอียด<textarea name="body" rows="7" maxlength="10000" required>${esc(n?.body)}</textarea></label>${words?'':`<label class="wide">${n?.imageId?'เปลี่ยนภาพ':'ภาพประกอบ'}<input type="file" name="image" accept="image/jpeg,image/png,image/webp"><small>ไม่ใส่ก็ได้ ภาพใหญ่จะย่อให้อัตโนมัติ</small></label>`}${n?.imageId&&!words?'<label class="a-check wide"><input type="checkbox" name="removeImage"><span>เอาภาพเดิมออก</span></label>':''}</div>`,
+  extra:n&&!words?'<button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
   work:async form=>{
-   const f=form.elements,file=f.image.files[0],news={type:f.type.value,title:f.title.value,body:f.body.value};
+   const f=form.elements,file=f.image?.files[0],news={type:f.type.value,title:f.title.value,body:f.body.value};
    if(file)news.image=await picture(file);
    if(!n)return desk.manage('publishNews',news);
+   if(words)return desk.manage('updateNews',{...news,id:n.id});
    if(f.date.value.trim()!==newsDate(n.date))news.date=f.date.value.trim()||n.date;
    return desk.manage('updateNews',{...news,id:n.id,removeImage:Boolean(f.removeImage?.checked)});
   }});
@@ -369,15 +380,16 @@ app.addEventListener('click',event=>{const b=event.target.closest('[data-picture
 
 // ---- Sports ----
 pane('sports',el=>{
- el.innerHTML=`<div class="a-tools"><button type="button" class="a-btn primary" data-sport-new>＋ เพิ่มกีฬา</button></div><ul class="m-rows pictures">${desk.data.sports.map(s=>`<li><button type="button" class="m-open" data-sport-edit="${esc(s.id)}"><img src="${esc(S().art('card',s.id))}" alt="" loading="lazy"><span><strong>${esc(s.icon)} ${esc(s.name)}</strong><small><span class="m-swatch" style="background:${/^#[a-f0-9]{6}$/i.test(s.color)?s.color:'#777'}"></span>ชื่อย่อ ${esc(s.short)}</small></span>${desk.icon(CHEVRON)}</button></li>`).join('')}</ul>`;
+ el.innerHTML=`${early()?'':'<div class="a-tools"><button type="button" class="a-btn primary" data-sport-new>＋ เพิ่มกีฬา</button></div>'}<ul class="m-rows pictures">${desk.data.sports.map(s=>`<li><button type="button" class="m-open" data-sport-edit="${esc(s.id)}"><img src="${esc(S().art('card',s.id))}" alt="" loading="lazy"><span><strong>${esc(s.icon)} ${esc(s.name)}</strong><small><span class="m-swatch" style="background:${/^#[a-f0-9]{6}$/i.test(s.color)?s.color:'#777'}"></span>ชื่อย่อ ${esc(s.short)}</small></span>${desk.icon(CHEVRON)}</button></li>`).join('')}</ul>`;
  el.onclick=event=>{const b=event.target.closest('[data-sport-edit]');if(b)editSport(desk.data.sports.find(s=>s.id===b.dataset.sportEdit));else if(event.target.closest('[data-sport-new]'))editSport()};
-});
+},'การเพิ่ม ลบ และเปลี่ยนไอคอน สี หรือภาพของกีฬา ');
 function editSport(s){
+ const names=early();// the earlier code changes only the two names
  const {form,act}=sheet({title:s?'แก้ข้อมูลกีฬา':'เพิ่มกีฬา',note:s?'':'บันทึกแล้วจึงเปลี่ยนภาพ และเพิ่มคู่แข่งขันในเมนูตารางแข่งขัน',submit:'บันทึกกีฬา',
-  body:`<div class="a-form"><label>ชื่อเต็ม<input name="name" maxlength="100" required value="${esc(s?.name)}"></label><label>ชื่อย่อ<input name="short" maxlength="40" required value="${esc(s?.short)}"><small>ใช้ในปฏิทิน</small></label><label>ไอคอน (อีโมจิ)<input name="icon" maxlength="16" required value="${esc(s?.icon||'🏅')}"></label><label>สีประจำกีฬา<input name="color" type="color" value="${esc(s?.color||'#0f766e')}"></label></div>
-  ${s?`<div class="m-pictures">${[['card','ภาพการ์ดกีฬา (แนวตั้ง)'],['scene','ภาพหัวหน้าผลและระเบียบ (แนวนอน)'],['mascot','ภาพเล็กหน้าแจ้งผู้รับผิดชอบ']].map(([kind,label])=>pictureBox(kind+'-'+s.id,label,originalArt(kind,s.id))).join('')}</div>`:''}`,
-  extra:s?'<button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
-  work:form=>{const f=form.elements,value={name:f.name.value,short:f.short.value,icon:f.icon.value,color:f.color.value};return desk.manage(s?'saveSport':'addSport',s?{...value,id:s.id}:value)}});
+  body:`<div class="a-form"><label>ชื่อเต็ม<input name="name" maxlength="100" required value="${esc(s?.name)}"></label><label>ชื่อย่อ<input name="short" maxlength="40" required value="${esc(s?.short)}"><small>ใช้ในปฏิทิน</small></label>${names?'':`<label>ไอคอน (อีโมจิ)<input name="icon" maxlength="16" required value="${esc(s?.icon||'🏅')}"></label><label>สีประจำกีฬา<input name="color" type="color" value="${esc(s?.color||'#0f766e')}"></label>`}</div>
+  ${s&&!names?`<div class="m-pictures">${[['card','ภาพการ์ดกีฬา (แนวตั้ง)'],['scene','ภาพหัวหน้าผลและระเบียบ (แนวนอน)'],['mascot','ภาพเล็กหน้าแจ้งผู้รับผิดชอบ']].map(([kind,label])=>pictureBox(kind+'-'+s.id,label,originalArt(kind,s.id))).join('')}</div>`:''}`,
+  extra:s&&!names?'<button type="button" class="a-btn warn" data-drop>ลบ</button>':'',
+  work:form=>{const f=form.elements,value={name:f.name.value,short:f.short.value,...(names?{}:{icon:f.icon.value,color:f.color.value})};return desk.manage(s?'saveSport':'addSport',s?{...value,id:s.id}:value)}});
  form.querySelector('[data-drop]')?.addEventListener('click',async event=>{if(await ask(`ลบกีฬา${s.name}หรือไม่`,'ลบได้เฉพาะกีฬาที่ยังไม่มีคู่แข่งขัน (รวมคู่ที่ลบแล้ว) ผู้รับผิดชอบ และรายการรับสมัคร'))await act(event.target,'กำลังลบ…',()=>desk.manage('deleteSport',{id:s.id}),'ลบกีฬาแล้ว')});
 }
 const originalArt=(kind,id)=>S().art(kind,id,true);
