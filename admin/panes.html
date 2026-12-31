@@ -121,13 +121,13 @@ const ask=(title,text,yes='ลบ')=>S().confirm({title,text,yes});
 
 // ---- Programme ----
 const STATUS={scheduled:'รอแข่งขัน',live:'กำลังแข่งขัน',final:'จบการแข่งขัน',postponed:'เลื่อนการแข่งขัน',cancelled:'ยกเลิก'};
-const ROUNDS=['รอบแรก สาย A','รอบแรก สาย B','รอบคัดเลือก','รอบ 8 ทีม','รอบรองชนะเลิศ','ชิงอันดับ 3','ชิงชนะเลิศ'];
+const ROUNDS=['รอบแรก สาย A','รอบแรก สาย B','รอบแรก','รอบคัดเลือก','รอบ 8 ทีม','รอบรองชนะเลิศ','ชิงอันดับ 3','ชิงชนะเลิศ'];
 let find='',only='all',removed=false,chosen=new Set(),lastDay='';
 const local=value=>{const at=Date.parse(value);if(Number.isNaN(at))return {day:'',time:'00:00'};const text=new Date(at+252e5).toISOString();return {day:text.slice(0,10),time:text.slice(11,16)}};
 const stamp=(day,time)=>`${day}T${time}:00+07:00`;
 const dayName=day=>day?new Date(day+'T12:00:00+07:00').toLocaleDateString('th-TH',{timeZone:ZONE,weekday:'long',day:'numeric',month:'long',year:'numeric'}):'ยังไม่ระบุวัน';
 const parts=e=>S().matchParts({label:e.label});
-const place=e=>S().venueOf(e);
+const place=e=>[S().courtOf(e),S().venueOf(e)].filter(Boolean).join(' • ');
 const hasResult=key=>Boolean(S().matches.find(m=>m.e.key===key)?.score);
 const shown=()=>desk.content.events.filter(e=>(e.status==='deleted')===removed&&(only==='all'||e.sport===only)&&[e.label,sportName(e.sport),place(e)].join(' ').toLowerCase().includes(find)).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt)||a.label.localeCompare(b.label,'th',{numeric:true}));
 pane('events',el=>{
@@ -188,6 +188,8 @@ async function dropEvents(keys,button){
 }
 const venueList=()=>`<datalist id="evVenues">${[...new Set([...S().site('venues').map(v=>v.name),...desk.content.events.map(e=>e.venue)])].filter(v=>v&&v!==S().NO_VENUE).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`;
 const statusField=(current,none='')=>`<label>สถานะ<select name="status">${none?`<option value="">${none}</option>`:''}${Object.entries(STATUS).map(([value,label])=>option(value,label,current)).join('')}</select></label>`;
+// A match keeps its court when the place changes, unless the new name says a court itself.
+const moveTo=(name,e)=>{const court=S().courtOf(e);return [name,name.includes(court)||S().courtOf({venue:name})?'':court].filter(Boolean).join(' ')||S().NO_VENUE};
 function editMany(){
  const events=desk.content.events.filter(e=>chosen.has(e.eventKey));
  sheet({title:`แก้ ${events.length} รายการพร้อมกัน`,note:'ช่องที่ไม่ได้ใส่จะไม่เปลี่ยน',submit:`บันทึก ${events.length} รายการ`,done:`แก้แล้ว ${events.length} รายการ`,
@@ -200,7 +202,7 @@ function editMany(){
     const at=local(e.startsAt),startsAt=stamp(day||at.day,at.time);
     // A match still waiting for its time has nothing to shift.
     const moved=minutes&&at.time!=='00:00'?local(new Date(Date.parse(startsAt)+minutes*6e4).toISOString()):null;
-    return {...e,startsAt:moved?stamp(moved.day,moved.time):startsAt,venue:where==='own'?S().NO_VENUE:where==='name'?venue.trim():e.venue,status:status||e.status};
+    return {...e,startsAt:moved?stamp(moved.day,moved.time):startsAt,venue:where?moveTo(where==='name'?venue.trim():'',e):e.venue,status:status||e.status};
    })});
   }}).form.elements.where.onchange=event=>{document.getElementById('evWhere').hidden=event.target.value!=='name'};
 }

@@ -26,9 +26,11 @@ test('a match the scorer marked as live replaces the guess from the timetable',a
 });
 
 test('sports whose pairs share one start appear once each, and stop in the evening',async()=>{
-  const {items}=await ticker('2027-01-21T04:00:00Z');
-  assert.equal(items.filter(i=>/แบดมินตัน/.test(i)).length,1);assert.match(items.find(i=>/แบดมินตัน/.test(i)),/เริ่ม 10:00 น\./);
-  assert.equal((await ticker('2027-01-21T15:00:00Z')).hidden,true);
+  const {items}=await ticker('2027-01-07T04:00:00Z');
+  assert.equal(items.filter(i=>/อีสปอร์ต/.test(i)).length,1);assert.match(items.find(i=>/อีสปอร์ต/.test(i)),/เริ่ม 10:00 น\./);
+  assert.equal((await ticker('2027-01-07T15:00:00Z')).hidden,true);
+  // แบดมินตันมีเวลาและสนามรายคู่ จึงขึ้นทุกสนามที่ถึงเวลา
+  const courts=(await ticker('2027-01-21T04:40:00Z')).items;assert.equal(courts.length,4);courts.forEach((i,n)=>assert.ok(i.includes('สนามที่ '+(n+1)),i));
 });
 
 test('called-off matches never run across the page',async()=>{

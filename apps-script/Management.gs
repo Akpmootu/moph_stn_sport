@@ -50,22 +50,27 @@ const FORMER_FUTSAL=(()=>{
 })();
 // รอบชิงฟุตซอลเดิมยังไม่ประกาศเวลา (00:00)
 const formerStart_=seed=>/^futsal-2570-3[12]$/.test(seed.eventKey)?seed.startsAt.replace('T13:00','T00:00'):seed.startsAt;
+// แบดมินตันก่อนฉบับ 31 ธ.ค. 2569: ทุกคู่เริ่ม 10.00 น. ยังไม่มีสนาม และรอบแรกใช้ชื่ออื่น
+const FORMER_BADMINTON={rounds:['(รอบ 8 ทีม)','(รอบคัดเลือก)'],startsAt:'2027-01-21T10:00:00+07:00',venue:'รอประกาศสถานที่'};
 // The futsal numbers now mean other pairs, so every group row must be untouched before any is renamed.
 // A row still carrying a former name marks the sheet as pending; once renamed, later runs leave it alone.
 function renamedEvents_(events){
  const seeds=new Map(SEED_EVENTS.map(e=>[e.eventKey,e])),scored=new Set(rows_('Scores').map(s=>s.eventKey)),same=(a,b)=>Date.parse(a)===Date.parse(b);
  const pending=events.some(e=>FORMER_FUTSAL[e.eventKey]===e.label),blocked=[];
+ const renamedRound=(e,seed)=>FORMER_BADMINTON.rounds.some(round=>seed.label.replace('(รอบแรก)',round)===e.label&&e.label!==seed.label);
+ const courts=events.some(e=>e.sport==='badminton'&&seeds.has(e.eventKey)&&renamedRound(e,seeds.get(e.eventKey)));
  const former=e=>{
   const seed=seeds.get(e.eventKey);
-  // แบดมินตันเปลี่ยนเฉพาะชื่อรอบ ส่วนบาสเกตบอลเดิมใช้ชื่อย่อ เช่น ทุ่งหว้า และ สสจ.
-  if(seed&&e.sport==='badminton')return seed.label.replace('(รอบคัดเลือก)','(รอบ 8 ทีม)');
+  // บาสเกตบอลเดิมใช้ชื่อย่อ เช่น ทุ่งหว้า และ สสจ.
   return seed&&e.sport==='basketball'?seed.label.replace('สสจ.+ สสอ.เมืองสตูล','สสจ.').replace(/คปสอ\./g,''):FORMER_FUTSAL[e.eventKey];
  };
  const renamed=events.map(e=>{
   const seed=seeds.get(e.eventKey);if(!seed)return e;
+  // The pairs are unchanged, so a badminton match may already have a score. Times and courts managers chose stay.
+  if(e.sport==='badminton')return !courts?e:{...e,label:renamedRound(e,seed)?seed.label:e.label,startsAt:same(e.startsAt,FORMER_BADMINTON.startsAt)?seed.startsAt:e.startsAt,venue:e.venue===FORMER_BADMINTON.venue?seed.venue:e.venue};
   if(pending&&/^futsal-2570-3[12]$/.test(e.eventKey)&&same(e.startsAt,formerStart_(seed)))return {...e,startsAt:seed.startsAt};
   const futsal=pending&&FORMER_FUTSAL[e.eventKey],stale=former(e)===e.label&&e.label!==seed.label;
-  if((stale&&e.sport!=='badminton'&&scored.has(e.eventKey))||(futsal&&e.label!==seed.label&&(!stale||e.status!=='scheduled'||!same(e.startsAt,seed.startsAt))))blocked.push(e.eventKey);
+  if((stale&&scored.has(e.eventKey))||(futsal&&e.label!==seed.label&&(!stale||e.status!=='scheduled'||!same(e.startsAt,seed.startsAt))))blocked.push(e.eventKey);
   return stale?{...e,label:seed.label}:e;
  });
  if(blocked.length)throw new Error('คู่ที่ลำดับเปลี่ยนมีการแก้ไขหรือมีผลคะแนนแล้ว: '+blocked.join(', ')+' กรุณาตรวจชีต Events และ Scores ก่อน ยังไม่มีการเปลี่ยนข้อมูล');

@@ -11,7 +11,7 @@ async function site(h,{now='2026-12-24T03:00:00Z',hash='',vercel=true,marked=[]}
   const google={script:{get run(){let ok,no;const r=new Proxy({},{get:(_,k)=>k==='withSuccessHandler'?f=>(ok=f,r):k==='withFailureHandler'?f=>(no=f,r):(...a)=>{try{ok(plain(h.api[k](...a)))}catch(e){no(e)}}});return r}}};
   const window={google,SATUN_VERCEL:vercel,addEventListener(type,fn){onWindow[type]=fn},dispatchEvent(){},scrollTo(){}};
   const document={getElementById:node,querySelectorAll:selector=>marked.filter(el=>selector.includes('['+el.mark+']')),querySelector:()=>null,addEventListener(type,fn){(onDocument[type]??=[]).push(fn)}};
-  const location={hash,origin:'https://example.test',pathname:'/'};
+  const location={hash,host:'example.test',origin:'https://example.test',pathname:'/'};
   const visit=kind=>(state,title,url)=>{visits.push([kind,url]);location.hash=url};
   const navigator={share:async data=>{shared.push(plain(data))}};
   class Clock extends Date{constructor(...a){super(...(a.length?a:[now]))}static now(){return Date.parse(now)}}

@@ -322,7 +322,7 @@ body.admin-mode .main { width:100%; max-width:none; margin:0; padding:0; }
 .a-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .a-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
 .a-seg { display:inline-flex; padding:4px; border-radius:10px; background:#dbe6e4; }
-.a-seg button { min-height:40px; padding:6px 14px; border:0; border-radius:7px; background:none; color:#28433f; font:inherit; font-weight:500; cursor:pointer; white-space:nowrap; }
+.a-seg button { min-height:44px; padding:6px 14px; border:0; border-radius:7px; background:none; color:#28433f; font:inherit; font-weight:500; cursor:pointer; white-space:nowrap; }
 .a-seg button[aria-pressed=true] { background:#0f766e; color:#fff; }
 #view-manager :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea) { width:100%; min-height:46px; padding:9px 12px; border:1px solid #8fa6a2; border-radius:8px; background:#fff; color:var(--ink); font:inherit; font-size:16px; }
 #view-manager .a-tools select { width:auto; min-width:170px; }
@@ -607,7 +607,7 @@ function openScore(key){
  scoring={key,knockout:Boolean(m.round)&&!/^รอบแรก/.test(m.round)};
  const sides=S.scoreSides(m),live=m.e.status==='live',sheet=$('scoreSheet');
  const team=(side,i)=>`<div class="a-team"><div>${side.fixed?`${S.sideMarkup(side.name)}<input type="hidden" name="team${i}" value="${esc(side.name)}">`:`<label>${esc(side.label)}<select name="team${i}" required><option value="">เลือกทีม</option>${side.options.map(name=>`<option${name===side.name?' selected':''}>${esc(name)}</option>`).join('')}</select></label>`}</div><div class="a-step"><button type="button" data-step="-1" data-for="score${i}" aria-label="ลดคะแนนทีมที่ ${i+1}">−</button><input name="score${i}" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" required autocomplete="off" placeholder="–" aria-label="คะแนน ${esc(side.name||side.label)}" value="${m.score?m.score[i]:''}"><button type="button" data-step="1" data-for="score${i}" aria-label="เพิ่มคะแนนทีมที่ ${i+1}">+</button></div></div>`;
- sheet.innerHTML=`<form id="scoreEntry" novalidate><header><div><h2 id="sheetTitle">${esc(S.roundText(m))}${m.no?' • คู่ที่ '+m.no:''}</h2><p>${S.longDay(m.e)} • ${S.slotText(m.e)}${m.e.venue?' • '+esc(m.e.venue):''}</p></div><button type="button" class="a-close" data-close aria-label="ปิด">${icon('M6 6l12 12M18 6L6 18')}</button></header>
+ sheet.innerHTML=`<form id="scoreEntry" novalidate><header><div><h2 id="sheetTitle">${esc(S.roundText(m))}${m.no?' • คู่ที่ '+m.no:''}</h2><p>${S.longDay(m.e)} • ${S.slotText(m.e)}${m.e.court?' • '+esc(m.e.court):''}${m.e.venue?' • '+esc(m.e.venue):''}</p></div><button type="button" class="a-close" data-close aria-label="ปิด">${icon('M6 6l12 12M18 6L6 18')}</button></header>
  ${sides.map(team).join('')}
  <fieldset class="a-choice"><legend>สถานะการแข่งขัน</legend><label><input type="radio" name="status" value="live"${live?' checked':''}>กำลังแข่ง<small>คะแนนระหว่างแข่ง</small></label><label><input type="radio" name="status" value="final"${live?'':' checked'}>จบแล้ว<small>ผลสุดท้าย</small></label></fieldset>
  ${HINT[m.e.id]?`<p class="a-hint">${HINT[m.e.id]}</p>`:''}<p class="a-hint note" id="scoreNote" role="status"></p><p class="a-error" id="scoreError" role="alert"></p>
@@ -2155,7 +2155,7 @@ const base=alpha=>`rgba(${BASE},${alpha})`;
 const tint=(hex,alpha)=>hex+Math.round(alpha*255).toString(16).padStart(2,'0');
 
 // ---- Type ----
-function fit(text,size,weight,width,least=size*.62){
+function fit(text,size,weight,width,least=size*.62,ctx=canvas.getContext('2d')){
  let s=size;for(ctx.font=font(s,weight);ctx.measureText(text).width>width&&s>least;ctx.font=font(s,weight))s-=1;
  if(ctx.measureText(text).width<=width)return text;
  const letters=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('th').segment(text)].map(p=>p.segment):[...text];
@@ -2199,7 +2199,7 @@ function nextBlock(row,timed){
   const names=row.teams.map(t=>short(t.name)).join('  พบ  ');
   swatch(row.teams[0].color,x+left,y+8*k,6*k,16*k);swatch(row.teams[1].color,x+left,y+24*k,6*k,16*k);
   say(names,x+left+20*k,y+33*k,{size:30*k,weight:600,width:w-left-20*k,least:17});
-  say([row.category,row.round].filter(Boolean).join(' • '),x+left+20*k,y+62*k,{size:22*k,color:FAINT,width:w-left-20*k});
+  say([row.category,row.round,row.court].filter(Boolean).join(' • '),x+left+20*k,y+62*k,{size:22*k,color:FAINT,width:w-left-20*k});
  }};
 }
 const honourBlock=h=>({height:h.third?178:140,draw(x,y,w,k){
@@ -2279,7 +2279,7 @@ async function draw(){
   });
  }
  let y=nameTop+(teams?168:20);
- if(l.lead){y+=30;say([l.lead.category,l.lead.round,l.lead.no?'คู่ที่ '+l.lead.no:'',l.kind==='preview'?l.lead.venue:''].filter(Boolean).join(' • '),70,y,{size:30,weight:600,color:SOFT,width:W-140});y+=20}
+ if(l.lead){y+=30;say([l.lead.category,l.lead.round,l.lead.no?'คู่ที่ '+l.lead.no:'',l.kind==='preview'?l.lead.court:'',l.kind==='preview'?l.lead.venue:''].filter(Boolean).join(' • '),70,y,{size:30,weight:600,color:SOFT,width:W-140});y+=20}
  for(const line of head.list){y+=head.size*1.16;say(line,70,y,{size:head.size,weight:700});y+=head.size*.08}
 
  // Lower half
@@ -2322,8 +2322,9 @@ const file=async()=>{
  return new File([blob],`satun-newsletter-${letter.lead?.key||sport}.jpg`.replace(/[^\w.-]/g,'-'),{type:'image/jpeg'});
 };
 async function use(button,work){button.disabled=true;try{await work(await file())}catch(e){if(e?.name!=='AbortError')window.Satun.toast('ไม่สำเร็จ: '+e.message)}finally{button.disabled=false}}
-function keep(f){const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);window.Satun.toast('บันทึกภาพจดหมายข่าวแล้ว')}
+function keep(f,told='บันทึกภาพจดหมายข่าวแล้ว'){const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);window.Satun.toast(told)}
 const canShare=()=>{try{return navigator.canShare?.({files:[new File([''],'a.jpg',{type:'image/jpeg'})]})}catch{return false}};
+window.SatunCanvas={font,fit,asset,short,keep,canShare};
 document.querySelector('[data-letter-share]').hidden=!canShare();
 document.querySelector('[data-letter-share]').onclick=e=>use(e.currentTarget,f=>navigator.share({files:[f],title:letter.headline}));
 document.querySelector('[data-letter-save]').onclick=e=>use(e.currentTarget,async f=>keep(f));
@@ -2342,5 +2343,188 @@ $('letterPhoto').onchange=async e=>{
 };
 $('letterPhotoClear').onclick=()=>{photo=null;$('letterPhotoClear').hidden=true;paint();$('letterPhoto').focus()};
 window.addEventListener('satun:data',refresh);window.addEventListener('satun:route',refresh);
+})();
+</script>
+
+<!-- ===== ภาพสายและโปรแกรมสำหรับส่งต่อ ===== -->
+<style>
+.poster-share { width:min(560px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); padding:12px; border:1px solid var(--edge); border-radius:12px; background:var(--paper); color:var(--ink); }
+.poster-share[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:8px; }
+.poster-share::backdrop { background:rgba(0,0,0,.72); }
+.poster-share h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.poster-share img { justify-self:center; max-width:100%; height:auto; max-height:100%; object-fit:contain; min-height:0; }
+.poster-share p { margin:0; color:var(--muted); font-size:14px; text-align:center; }
+.poster-share div { display:flex; gap:8px; }
+.poster-share .btn { flex:1; min-height:48px; padding-inline:8px; font-weight:650; }
+.poster-share .btn:not(.btn-outline) { background:var(--pick); color:var(--on-pick); }
+</style>
+<script>
+(function(){'use strict';
+// The picture people forward: light, one page, readable on a phone without opening it full size.
+// It is drawn from the same poster() the page shows.
+const {font,fit,asset,short,keep,canShare}=window.SatunCanvas,$=id=>document.getElementById(id),EDGE=48,INK='#0f172a',SOFT='#475569',LINE='#cbd5e1',GREY='#8494a7',LIVE='#c81e2b',GOLD='#9a5b00',SCALE=1.5;
+const tint=(hex,alpha)=>hex+Math.round(alpha*255).toString(16).padStart(2,'0');
+let ctx,W;
+function say(text,x,y,{size=30,weight=400,color=INK,align='left',width=0,least}={}){
+ ctx.textAlign=align;ctx.fillStyle=color;const shown=width?fit(text,size,weight,width,least,ctx):(ctx.font=font(size,weight),text);
+ ctx.fillText(shown,x,y);return ctx.measureText(shown).width;
+}
+const box=(x,y,w,h,r,fill,stroke,thick=2)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=thick;ctx.stroke()}};
+const bar=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+const swatch=(side,x,y,size=24)=>{if(side.color)box(x,y,size,size,5,side.color);else{ctx.setLineDash([5,4]);box(x+1,y+1,size-2,size-2,5,'',GREY);ctx.setLineDash([])}};
+const MARK={live:'กำลังแข่ง',waiting:'รอผล',postponed:'เลื่อน',cancelled:'ยกเลิก'};
+// A small label, written leftwards from x. Returns the room it took.
+function mark(state,x,y,left=false){
+ const text=MARK[state];if(!text)return 0;ctx.font=font(23,600);const w=ctx.measureText(text).width+24,at=left?x:x-w;
+ box(at,y-25,w,34,6,state==='live'?LIVE:'#e2e8f0');say(text,at+12,y,{size:23,weight:600,color:state==='live'?'#ffffff':INK});return w+12;
+}
+
+// ---- Cards of a bracket ----
+const rowHeight=side=>side.hint?88:58;
+const facts=(c,dated)=>[c.time||(dated&&c.undecided?'รอประกาศเวลา':''),c.court].filter(Boolean);
+const headHeight=(c,dated)=>facts(c,dated).length?82:48;
+const cardHeight=(c,dated)=>headHeight(c,dated)+c.sides.reduce((n,s)=>n+rowHeight(s),0);
+function card(c,x,y,w,dated){
+ const h=cardHeight(c,dated),top=headHeight(c,dated),live=c.state==='live',[time='',court='']=facts(c,dated);
+ ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.clip();
+ bar(x,y,w,h,'#ffffff');bar(x,y,w,top,live?'#fdecec':'#eaeff4');
+ say(`คู่ที่ ${c.no}${dated?' • '+c.day:''}`,x+14,y+32,{size:23,color:SOFT,width:w-28-(MARK[c.state]?110:0)});mark(c.state,x+w-10,y+32);
+ if(top>48){const right=court?(ctx.font=font(25,600),ctx.measureText(court).width):0;say(time,x+14,y+68,{size:29,weight:700,width:w-40-right});if(court)say(court,x+w-14,y+68,{size:25,weight:600,color:GOLD,align:'right'})}
+ let at=y+top;const rows=[];
+ for(const side of c.sides){
+  const tall=rowHeight(side),scored=side.score!==undefined,room=w-30-(scored?46:14);
+  if(side.color){bar(x,at,w,tall,tint(side.color,side.lost?.07:.17));bar(x,at,10,tall,side.color)}
+  bar(x,at,w,1.5,LINE);
+  say(short(side.name)+(side.won?' ✓':''),x+22,at+39,{size:side.waiting?27:30,weight:side.won?700:side.waiting?400:600,color:side.waiting||side.lost?SOFT:INK,width:room,least:20});
+  if(side.hint)say(side.hint.replaceAll('สสจ.+ สสอ.','สสจ./'),x+22,at+70,{size:23,color:SOFT,width:w-34,least:18});
+  if(scored)say(String(side.score),x+w-16,at+41,{size:33,weight:side.lost?400:700,color:side.lost?SOFT:INK,align:'right'});
+  rows.push(at+tall/2);at+=tall;
+ }
+ ctx.restore();box(x,y,w,h,10,'',live?LIVE:GREY,live?5:2);
+ return {left:x,right:x+w,top:y,bottom:y+h,middle:y+h/2,rows};
+}
+const GAP=26,TROPHY=112,RISE=34;
+function bracketPlan(p,dated){
+ const n=p.rounds.length,between=n>2?54:70,w=(W-EDGE*2-between*(n-1))/n;
+ const need=p.rounds.map(r=>{const tallest=Math.max(...r.matches.map(c=>cardHeight(c,dated)));return r.matches.length*(r.final?tallest+2*(TROPHY+RISE):tallest+GAP)});
+ return {n,w,between,height:Math.max(...need)+56};
+}
+function drawBracket(p,y,dated){
+ const {w,between,height}=bracketPlan(p,dated),at=new Map(),top=y+56,tall=height-56;let trophy;
+ // Cards first to learn where they stand, then the lines, then the cards again on top of them.
+ const all=()=>p.rounds.forEach((r,i)=>{
+  const x=EDGE+i*(w+between);say(r.name,x,y+32,{size:29,weight:700,width:w});
+  r.matches.forEach((c,k)=>{const h=cardHeight(c,dated);at.set(c.no,card(c,x,top+(k+.5)/r.matches.length*tall-h/2,w,dated))});
+  if(r.final){const final=at.get(r.matches.at(-1).no);trophy={x,y:final.top-RISE-TROPHY,w}}
+ });
+ all();
+ const order={idle:0,won:1,live:2};
+ for(const wire of [...p.wires].sort((a,b)=>order[a.state]-order[b.state])){
+  const from=at.get(wire.from);if(!from||wire.to!=='champion'&&!at.get(wire.to))continue;
+  ctx.beginPath();ctx.lineJoin='round';ctx.lineCap=wire.state==='live'?'butt':'round';ctx.setLineDash(wire.state==='live'?[14,9]:[]);
+  ctx.strokeStyle=wire.state==='live'?LIVE:wire.state==='won'?wire.color||INK:GREY;ctx.lineWidth={idle:3,won:9,live:6}[wire.state];
+  if(wire.to==='champion'){const x=(from.left+from.right)/2;ctx.moveTo(x,from.top);ctx.lineTo(x,trophy.y+TROPHY)}
+  else{const to=at.get(wire.to),x=(from.right+to.left)/2,start=wire.fromSide===null?from.middle:from.rows[wire.fromSide],end=to.rows[wire.side],bend=Math.min(12,Math.abs(end-start)/2);
+   ctx.moveTo(from.right,start);ctx.arcTo(x,start,x,end,bend);ctx.arcTo(x,end,to.left,end,bend);ctx.lineTo(to.left,end)}
+  ctx.stroke();ctx.setLineDash([]);
+ }
+ all();
+ if(trophy){
+  const {x,w}=trophy;box(x,trophy.y,w,TROPHY,10,'#fff7dc','#d9a520',4);say('🏆 ชนะเลิศ',x+16,trophy.y+42,{size:28,weight:700,color:GOLD,width:w-32});
+  if(p.champion){if(p.champion.color)box(x+16,trophy.y+62,28,28,5,p.champion.color);say(short(p.champion.name),x+(p.champion.color?54:16),trophy.y+88,{size:36,weight:700,width:w-(p.champion.color?70:32),least:22})}
+  else say('รอผลการแข่งขัน',x+16,trophy.y+86,{size:26,color:SOFT,width:w-32});
+ }
+ return y+height;
+}
+function wireKey(y){
+ let x=EDGE;
+ for(const [text,color,thick,dash] of [['ผู้ชนะไปรอรอบถัดไป',INK,9,[]],['กำลังแข่ง',LIVE,6,[14,9]],['ยังไม่แข่ง',GREY,3,[]]]){
+  ctx.beginPath();ctx.lineCap='butt';ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=thick;ctx.moveTo(x,y-8);ctx.lineTo(x+52,y-8);ctx.stroke();ctx.setLineDash([]);
+  x+=64+say(text,x+64,y,{size:24,color:SOFT})+36;
+ }
+}
+
+// ---- Group tables and programme lines ----
+const PROW=100;
+function programLine(c,y,all){
+ const x=EDGE,body=x+176,live=c.state==='live',[a,b]=c.sides,room=(W-EDGE-body-104)/2,mid=body+room+52;
+ if(live){bar(0,y,W,PROW,'#fdecec');bar(0,y,12,PROW,LIVE)}
+ bar(x,y+PROW-1,W-EDGE*2,1.5,LINE);
+ say(c.time||'รอเวลา',x,y+(c.court?46:62),{size:c.time?35:28,weight:c.time?700:600,color:c.time?INK:SOFT,width:166});
+ if(c.court)say(c.court,x,y+82,{size:27,weight:600,color:GOLD,width:166});
+ if(c.no){const took=say([`คู่ที่ ${c.no}`,all&&c.type,c.round].filter(Boolean).join(' • '),body,y+35,{size:25,color:SOFT});mark(c.state,body+took+14,y+35,true)}
+ if(!a)return say(c.label,body,y+62,{size:32,weight:600,width:W-EDGE-body});
+ for(const [side,left] of [[a,body],[b,mid+52]]){swatch(side,left,y+53);say(short(side.name)+(side.won?' ✓':''),left+36,y+76,{size:31,weight:side.won?700:side.waiting?400:600,color:side.lost||side.waiting?SOFT:INK,width:room-36,least:22})}
+ say(a.score===undefined?'พบ':`${a.score}–${b.score}`,mid,y+76,{size:a.score===undefined?27:33,weight:a.score===undefined?400:700,color:a.score===undefined?SOFT:INK,align:'center',width:96});
+}
+const groupHeight=g=>104+g.table.length*56+g.live.length*PROW+24;
+function groupTable(g,y){
+ const cols=[['แข่ง',r=>r.played],['ชนะ',r=>r.won],['เสมอ',r=>r.drawn],['แพ้',r=>r.lost],['ได้–เสีย',r=>`${r.scored}–${r.conceded}`],...(g.points?[['แต้ม',r=>r.points]]:[])],step=94,first=W-EDGE-step*cols.length+step/2;
+ say('สาย '+g.name,EDGE,y+36,{size:33,weight:700});bar(EDGE,y+54,W-EDGE*2,46,'#eaeff4');say('ทีม',EDGE+14,y+86,{size:24,weight:600,color:SOFT});
+ cols.forEach(([name],i)=>say(name,first+i*step,y+86,{size:24,weight:600,color:SOFT,align:'center'}));y+=100;
+ for(const row of g.table){
+  swatch(row,EDGE+14,y+16);say(row.team,EDGE+52,y+39,{size:30,weight:600,width:first-step/2-EDGE-60,least:22});
+  cols.forEach(([name,of],i)=>say(String(of(row)),first+i*step,y+39,{size:30,weight:name==='แต้ม'?700:400,align:'center'}));
+  y+=56;bar(EDGE,y-1,W-EDGE*2,1.5,LINE);
+ }
+ for(const c of g.live){programLine(c,y);y+=PROW}
+}
+
+// ---- The page ----
+const HEAD=276,FOOT=84;
+// Everything below the heading, as blocks that know their height.
+function blocks(p){
+ const dated=p.days.length>1,title=(text,gap=0)=>({height:66+gap,draw:y=>say(text,EDGE,y+gap+44,{size:33,weight:700})}),out=[];
+ if(p.view==='program'){for(const d of p.days){if(dated)out.push(title(d.title,out.length?16:0));out.push(...d.rows.map(c=>({height:PROW,draw:y=>programLine(c,y,p.all)})))}return out}
+ for(const g of p.groups)out.push({height:groupHeight(g),draw:y=>groupTable(g,y)});
+ if(p.groups.length&&p.rounds.length)out.push(title('รอบแพ้คัดออก'));
+ if(p.rounds.length)out.push({height:bracketPlan(p,dated).height,draw:y=>drawBracket(p,y,dated)});
+ if(p.wires.length)out.push({height:56,draw:y=>wireKey(y+40)});
+ if(p.third.length){const w=(W-EDGE*2-70)/2;out.push(title('ชิงอันดับ 3'));out.push({height:Math.max(...p.third.map(c=>cardHeight(c,dated)))+8,draw:y=>p.third.forEach((c,i)=>card(c,EDGE+i*(w+70),y,w,dated))})}
+ if(p.sharedThird)out.push({height:60,draw:y=>say('ทีมที่แพ้รอบรองชนะเลิศทั้งสองทีมครองอันดับ 3 ร่วมกัน',EDGE,y+40,{size:26,color:SOFT,width:W-EDGE*2})});
+ return out;
+}
+async function draw(p){
+ await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 30px Prompt','กีฬา Aa 0'))).catch(()=>{});
+ // Pictures from another site would lock the canvas, so the page served by Apps Script draws without them.
+ const [scene,logo]=window.SATUN_VERCEL?await Promise.all([$('resultScene').src,window.Satun.logo()].map(src=>asset(src).catch(()=>null))):[];
+ const canvas=document.createElement('canvas');ctx=canvas.getContext('2d',{alpha:false});W=Math.max(1080,EDGE*2+p.rounds.length*270+(p.rounds.length-1)*54);
+ const parts=blocks(p),height=HEAD+26+parts.reduce((n,b)=>n+b.height,0)+26+FOOT;
+ canvas.width=W*SCALE;canvas.height=Math.round(height*SCALE);ctx.scale(SCALE,SCALE);ctx.textBaseline='alphabetic';ctx.imageSmoothingQuality='high';
+ bar(0,0,W,height,'#ffffff');bar(0,0,W,HEAD,'#07090d');
+ if(scene){
+  // The sport's own picture stands at the right of the heading and fades towards the words.
+  const w=560,scale=Math.max(w/scene.width,HEAD/scene.height),sw=w/scale,sh=HEAD/scale;ctx.drawImage(scene,(scene.width-sw)/2,(scene.height-sh)*.4,sw,sh,W-w,0,w,HEAD);
+  const g=ctx.createLinearGradient(W-w,0,W,0);g.addColorStop(0,'rgba(7,9,13,1)');g.addColorStop(.55,'rgba(7,9,13,.62)');g.addColorStop(1,'rgba(7,9,13,.12)');ctx.fillStyle=g;ctx.fillRect(W-w-1,0,w+1,HEAD);
+ }
+ bar(0,HEAD-6,W,6,'#ffb938');
+ const left=logo?EDGE+136:EDGE,room=W-left-EDGE;if(logo){const s=Math.min(112/logo.width,130/logo.height);ctx.drawImage(logo,EDGE,58,logo.width*s,logo.height*s)}
+ say(`กีฬา สา’สุข สตูล 2570 • ${p.kind}`,left,60,{size:28,color:'#cbd5e1',width:room});
+ say(p.title,left,126,{size:60,weight:700,color:'#ffffff',width:room,least:40});
+ say(p.when,left,174,{size:32,weight:600,color:'#ffb938',width:room});
+ const lines=[p.hours,p.venues.join(' / ')].filter(Boolean);
+ lines.forEach((text,i)=>say(text,left,(lines.length>1?210:216)+i*34,{size:26,color:'#e2e8f0',width:room,least:20}));
+ let y=HEAD+26;for(const b of parts){b.draw(y);y+=b.height}
+ bar(0,height-FOOT,W,FOOT,'#eaeff4');say($('posterHost').textContent,EDGE,height-32,{size:26,weight:600});say($('posterAsOf').textContent,W-EDGE,height-32,{size:26,color:SOFT,align:'right'});
+ const blob=await new Promise(done=>canvas.toBlob(done,'image/png'));if(!blob)throw Error('สร้างภาพไม่สำเร็จ');
+ const type=p.all?'all':p.categories.length>1?p.categories.indexOf(p.title)+1:'';
+ return new File([blob],['satun',p.sport.id,type,p.view].filter(Boolean).join('-').replace(/[^\w-]/g,'-')+'.png',{type:'image/png'});
+}
+
+// ---- The box it is shown in ----
+const share=$('posterShare'),picture=share.querySelector('img');let file=null,title='';
+$('posterImage').addEventListener('click',async event=>{
+ const button=event.currentTarget;button.disabled=true;
+ try{
+  const p=window.Satun.poster();file=await draw(p);title=`${p.kind} ${p.title}`;
+  URL.revokeObjectURL(picture.src);picture.src=URL.createObjectURL(file);picture.alt=`${title} ${p.when}`;await picture.decode();
+  share.querySelector('[data-poster-send]').hidden=!canShare();share.showModal();
+ }catch(e){window.Satun.toast('สร้างภาพไม่สำเร็จ: '+e.message)}finally{button.disabled=false}
+});
+share.addEventListener('click',event=>{
+ if(event.target===share||event.target.closest('[data-poster-close]'))share.close();
+ else if(event.target.closest('[data-poster-save]'))keep(file,'บันทึกภาพแล้ว');
+ else if(event.target.closest('[data-poster-send]'))navigator.share({files:[file],title}).catch(e=>{if(e?.name!=='AbortError')window.Satun.toast('แชร์ไม่สำเร็จ ลองบันทึกภาพแทน')});
+});
 })();
 </script>

@@ -34,7 +34,7 @@ test('a long match day is cut short with a link to the full day',async()=>{
 });
 
 test('matches that only share a session start are not reported as overdue that day',async()=>{
-  const {nodes}=await site(fresh(),{now:'2027-01-21T08:00:00Z'});
+  const {nodes}=await site(fresh(),{now:'2027-01-07T05:30:00Z'});
   assert.ok(rows(nodes.dayList.innerHTML).every(r=>!/รอผล/.test(r)));
   assert.match(strip(nodes.dayNote.innerHTML),/เวลารายคู่จะแจ้งให้ทราบอีกครั้ง/);
 });
@@ -69,7 +69,7 @@ test('progress shows standing, knockout stage and events still without a draw',a
   const of=name=>parts.find(p=>p.includes(name));
   const futsal=parts.find(p=>/ฟุตซอล(ชาย|หญิง).*อันดับ 1 จาก 4/.test(p));
   assert.ok(futsal,parts.join('\n'));assert.match(futsal,/แข่งแล้ว 1 จาก 3 นัด/);
-  assert.match(of('ชายคู่'),/รอบรองชนะเลิศ/);assert.match(of('หญิงคู่'),/จบที่รอบคัดเลือก/);assert.match(of('คู่ผสม'),/อยู่รอบคัดเลือก/);
+  assert.match(of('ชายคู่'),/รอบรองชนะเลิศ/);assert.match(of('หญิงคู่'),/จบที่รอบแรก/);assert.match(of('คู่ผสม'),/อยู่รอบแรก/);
   assert.match(of('อีสปอร์ต'),/รอประกาศคู่แข่งขัน/);assert.match(of('เปตอง'),/รอประกาศคู่แข่งขัน/);
 });
 
@@ -149,7 +149,7 @@ test('choosing a calendar entry opens that day',async()=>{
 test('a match row opens its own bracket with the followed team marked',async()=>{
   const {nodes,click,visits}=await follow('orange');
   click({openSport:'badminton',openCategory:'แบดมินตันหญิงคู่'});
-  assert.deepEqual(visits.at(-1),['push','#results?team=orange']);
+  assert.equal(visits.at(-1)[0],'push');assert.equal(decodeURIComponent(visits.at(-1)[1]),'#results?team=orange&sport=badminton&type=หญิงคู่');
   assert.match(nodes.bracketCategories.innerHTML,/แบดมินตันหญิงคู่" aria-pressed="true"/);
   assert.match(nodes.bracketView.innerHTML,/class="side mine/);
 });
@@ -195,7 +195,8 @@ test('sports are picked from picture cards that say how many matches each has',a
 test('each day names its hours without promising a last match it does not know',async()=>{
   const {nodes,click}=await site(fresh()),hours=day=>{click({day});return strip(nodes.agenda.innerHTML.split('</header>')[0])};
   assert.match(hours('2027-1-4'),/คู่แรก 13:00 น\. คู่สุดท้าย 16:30 น\./);
-  assert.match(hours('2027-1-21'),/เริ่ม 10:00 น\./);assert.doesNotMatch(hours('2027-1-21'),/คู่สุดท้าย/);
+  assert.match(hours('2027-1-21'),/คู่แรก 10:00 น\. คู่สุดท้าย 14:30 น\./);
+  assert.match(hours('2027-1-7'),/เริ่ม 10:00 น\./);assert.doesNotMatch(hours('2027-1-7'),/คู่สุดท้าย/);
   assert.match(hours('2027-1-22'),/เริ่ม 13:00 น\. บางคู่รอประกาศเวลา/);
 });
 

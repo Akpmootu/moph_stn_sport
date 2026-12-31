@@ -82,6 +82,14 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
    await page.click('[data-ev-gone="1"]');await page.click(`[data-ev-back="${made.eventKey}"]`);await saved(page,'กู้คืนแล้ว');assert.equal(event(made.eventKey).status,'scheduled');
    const visitor=await visit('');await visitor.goto(base+'/#schedule');await visitor.waitForFunction(()=>window.Satun?.events?.length>50);const keys=await visitor.evaluate(()=>window.Satun.events.map(e=>e.key));assert.ok(keys.includes(made.eventKey)&&!keys.includes(copy.eventKey));await visitor.context().close();
   });
+  await step('a new place for several matches keeps the court of each',async()=>{
+   const page=await visit('mgr');await admin(page,'events');await page.waitForSelector('.m-rows li');
+   for(const key of ['badminton-2570-xd1','badminton-2570-xd2'])await page.check(`[data-pick="${key}"]`);
+   const move=async(where,name)=>{await page.click('[data-ev-many]');await page.selectOption('#editSheet [name="where"]',where);if(name)await page.fill('#editSheet [name="venue"]',name);await page.click('#editSheet [type=submit]');await page.waitForSelector('#editSheet:not([open])',{state:'attached'});return ['xd1','xd2'].map(k=>event('badminton-2570-'+k).venue)};
+   assert.deepEqual(await move('name','โรงยิมทดลอง'),['โรงยิมทดลอง สนามที่ 1','โรงยิมทดลอง สนามที่ 2']);
+   for(const key of ['badminton-2570-xd1','badminton-2570-xd2'])if(!await page.isChecked(`[data-pick="${key}"]`))await page.check(`[data-pick="${key}"]`);
+   assert.deepEqual(await move('own'),['สนามที่ 1','สนามที่ 2']);await page.context().close();
+  });
   await step('typing survives a failed save and Esc asks first',async()=>{
    await open(page,'events');if(await page.locator('[data-ev-gone=""]').count())await page.click('[data-ev-gone=""]');await page.locator('[data-ev-edit]').first().click();const venue=page.locator('#editSheet [name=venue]');await venue.fill('ยังไม่ส่ง');
    fail='saveEvent';await page.click('#editSheet [type=submit]');await page.waitForFunction(()=>document.querySelector('#editSheet .a-error').textContent);assert.equal(await venue.inputValue(),'ยังไม่ส่ง');fail='';
@@ -141,6 +149,25 @@ const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42
   });
   await step('an older Google backend: the public page works and the new menus say what to do',async()=>{
    old=true;const early=await visit('mgr');await admin(early,'venues');await early.waitForFunction(()=>/ต้องอัปเดตระบบหลังบ้านก่อน/.test(document.querySelector('#pane-venues').textContent));await early.evaluate(()=>{location.hash='home'});await early.waitForFunction(()=>document.querySelector('#homeFeeList').textContent.includes('4,000'));old=false;await early.context().close();
+  });
+  await step('a type of a sport fits one phone screen, shows who plays and who went through, and becomes a picture',async()=>{
+   const score=(key,teamA,teamB,x,y,status)=>{h.as('dh.satun@gmail.com');h.api.saveScore({eventKey:key,teamA,teamB,a:x,b:y});h.api.saveEvent({...event(key),status});h.as('')};
+   score('badminton-2570-md2','ควนกาหลง','ทุ่งหว้า',0,2,'final');score('badminton-2570-md4','มะนัง','รพ.สตูล',1,0,'live');
+   const page=await visit('',{width:375,height:812}),results=query=>page.evaluate(q=>{location.hash='results?'+q},new URLSearchParams(query).toString());
+   await page.goto(base);await page.waitForSelector('#welcome[open]');await page.keyboard.press('Escape');
+   await results({sport:'badminton',type:'ชายคู่'});await page.waitForSelector('.wires .won');
+   assert.equal(await page.locator('.wires .live').count(),1);assert.equal(await page.locator('.match.live').count(),1);
+   assert.ok(await page.evaluate(()=>{const b=document.querySelector('.bracket');return b.scrollWidth<=b.clientWidth&&document.documentElement.scrollWidth<=innerWidth}),'the whole bracket is in view');
+   // The winner's line ends at the very row the team waits in.
+   assert.ok(await page.evaluate(()=>{const path=document.querySelector('.wires .won'),end=path.getPointAtLength(path.getTotalLength()),svg=path.ownerSVGElement.getBoundingClientRect(),row=document.querySelectorAll('.round')[1].querySelector('.match .side:last-child').getBoundingClientRect();return Math.abs(svg.top+end.y-(row.top+row.height/2))<2&&Math.abs(svg.left+end.x-row.left)<3}));
+   for(const [view,name] of [['bracket','satun-badminton-1-bracket.png'],['program','satun-badminton-1-program.png']]){
+    if(view==='program')await page.click('[data-poster-view="program"]');
+    await page.click('#posterImage');await page.waitForSelector('#posterShare[open]');
+    const size=await page.evaluate(()=>{const i=document.querySelector('#posterShare img');return [i.naturalWidth,i.naturalHeight]});assert.equal(size[0],1620);assert.ok(size[1]>1200&&size[1]<3000,String(size));
+    const [file]=await Promise.all([page.waitForEvent('download'),page.click('[data-poster-save]')]);assert.equal(file.suggestedFilename(),name);
+    await shot(page,'poster-'+view+'-375');await page.click('[data-poster-close]');await page.waitForSelector('#posterShare:not([open])',{state:'attached'});
+   }
+   await page.context().close();
   });
   await step('the owner reads the history in plain words',async()=>{
    const owner=await visit('own');await admin(owner,'audit');const send=(method,arg)=>owner.evaluate(async([method,arg])=>{const r=await(await fetch('/api/manage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method,args:[arg]})})).json();if(!r.ok)throw Error(r.error)},[method,arg]);

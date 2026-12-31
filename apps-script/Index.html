@@ -52,7 +52,7 @@
 /* ===== สีของทั้งเว็บ: มืด (ค่าเริ่มต้น) หรือสว่างตามที่ผู้ใช้เลือก ฉากที่เป็นภาพใช้สีมืดเสมอ หน้าผู้ดูแลสว่างเสมอ ===== */
 html { background:#07090d; }
 html[data-theme=light] { background:#f4f7f9; }
-body, .home-head, .pagehead, .welcome, .sports-list .sportcard, .next-match:not(.quiet) {
+body, .home-head, .pagehead, .poster-head, .welcome, .sports-list .sportcard, .next-match:not(.quiet) {
   color-scheme:dark;
   --bg:#07090d; --paper:#10151c; --wash:#19212b; --tint:#0f2a29; --tint-line:#1f5a55; --border:#2a3541; --edge:#6b7a8b;
   --ink:#f4f6f8; --muted:#aeb9c5; --teal:#2dd4bf; --teal-dk:#5eead4; --teal-lt:#134e4a; --cyan:#22d3ee; --solid:#0f766e;
@@ -417,37 +417,85 @@ body:has(#view-home.active) .document-path { display:none; }
 .standings th, .standings td { padding:9px 4px; border-bottom:1px solid var(--border); text-align:center; font-size:.9rem; }
 .standings thead th { color:var(--muted); font-size:.8rem; font-weight:600; }
 .standings th:first-child { text-align:start; }
-.fixtures { list-style:none; margin:14px 0 0; padding:0; }
-.fixture { display:grid; grid-template-columns:86px minmax(0,1fr); gap:12px; align-items:center; padding:9px 0; border-bottom:1px solid var(--border); }
-.fixture time { color:var(--muted); font-size:.82rem; line-height:1.5; font-variant-numeric:tabular-nums; }
 .side { display:flex; align-items:center; gap:9px; min-width:0; line-height:1.5; }
 .side::before { content:''; flex:0 0 12px; height:12px; border-radius:3px; background:var(--team,transparent); border:1px solid var(--edge); }
 .side.waiting { color:var(--muted); }
 .side.waiting::before { border-style:dashed; }
 .side.won { font-weight:750; }
 .side b { margin-inline-start:auto; padding-inline-start:8px; font-variant-numeric:tabular-nums; }
-.bracket { display:flex; gap:36px; overflow-x:auto; padding:4px 2px 14px; outline-offset:3px; }
-.round { flex:1 0 216px; display:flex; flex-direction:column; }
-.round h3 { margin:0 0 10px; font-size:.95rem; }
+.side small { display:block; font-size:.78em; font-weight:400; line-height:1.45; }
+.side.lost { color:var(--muted); }
+.side > span { min-width:0; overflow-wrap:break-word; }
+/* One page per type: everything a player needs stays inside this frame, so one screenshot carries it all. */
+.poster-tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:4px 0 14px; }
+.poster-views { display:flex; border:1px solid var(--edge); border-radius:8px; overflow:hidden; }
+.poster-views button { min-height:46px; padding:8px 18px; border:0; background:var(--paper); color:var(--ink); font:inherit; font-weight:600; cursor:pointer; }
+.poster-views button:hover { background:var(--wash); }
+.poster-views button[aria-pressed=true] { background:var(--ink); color:var(--bg); }
+.poster-views button:focus-visible { outline-offset:-4px; }
+#posterImage { min-height:48px; background:var(--pick); color:var(--on-pick); font-weight:650; }
+.poster { border:1px solid var(--edge); border-radius:12px; background:var(--paper); overflow:hidden; }
+.poster-head { display:flex; align-items:center; gap:16px; padding:16px 20px; background:var(--bg); color:var(--ink); border-bottom:3px solid var(--pick); }
+.poster-head img { flex:0 0 56px; width:56px; height:auto; }
+.poster-head p { margin:0; color:var(--muted); font-size:.88rem; line-height:1.6; }
+.poster-head p span { white-space:nowrap; }
+.poster-head p span::before { content:'• '; }
+.poster-head h2 { margin:0; font-size:clamp(1.3rem,2.4vw,1.75rem); line-height:1.4; }
+.poster-head .poster-when, .poster-head .poster-when b { color:var(--ink); }
+.poster > footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 16px; padding:8px 20px; border-top:1px solid var(--border); background:var(--wash); color:var(--muted); font-size:.8rem; line-height:1.7; }
+#bracketView { padding:16px 20px 18px; }
+#bracketView .empty-state { border:0; }
+.poster-part { margin:22px 0 10px; font-size:1.05rem; }
+#bracketView > .poster-part:first-child, .pday:first-child .poster-part { margin-top:0; }
+.poster .bracket-note { margin:12px 0 0; }
+.bracket { position:relative; display:flex; gap:44px; overflow-x:auto; padding:2px 2px 4px; outline-offset:3px; }
+.round { flex:1 1 0; min-width:0; display:flex; flex-direction:column; }
+.bracket.many .round { flex-basis:150px; min-width:150px; }
+.round h4 { margin:0 0 8px; font-size:.95rem; line-height:1.5; }
 .slots { flex:1; display:flex; flex-direction:column; }
-.slot { position:relative; flex:1; display:flex; align-items:center; padding:7px 0; }
-.match { position:relative; width:100%; background:var(--paper); border:1px solid var(--edge); border-radius:8px; }
-.match header { padding:7px 12px; background:var(--wash); border-bottom:1px solid var(--border); border-radius:8px 8px 0 0; color:var(--muted); font-size:.8rem; line-height:1.5; }
+.slot { flex:1; display:flex; align-items:center; padding:6px 0; }
+.slot.final { display:grid; grid-template-rows:1fr auto 1fr; gap:26px; }
+.slot.final > .match { grid-row:2; }
+.slot.final > .trophy { grid-row:1; align-self:end; }
+.match { width:100%; min-width:0; background:var(--paper); border:1px solid var(--edge); border-radius:8px; }
+.match header { display:flex; flex-wrap:wrap; align-items:center; gap:0 14px; padding:6px 12px; background:var(--wash); border-bottom:1px solid var(--border); border-radius:8px 8px 0 0; color:var(--muted); font-size:.8rem; line-height:1.5; font-variant-numeric:tabular-nums; }
+.match header > * { white-space:nowrap; }
+.match header b { color:var(--ink); font-weight:600; }
 .match .side { padding:8px 12px; }
 .match .side + .side { border-top:1px solid var(--border); }
-.slot::before, .slot::after { content:''; position:absolute; box-sizing:border-box; width:18px; border:0 solid var(--edge); pointer-events:none; }
-.slot::before { right:100%; top:50%; border-top-width:1px; }
-.slot::after { left:100%; border-right-width:1px; }
-.slot:nth-child(odd)::after { top:50%; bottom:0; border-top-width:1px; }
-.slot:nth-child(even)::after { top:0; bottom:50%; border-bottom-width:1px; }
-.slot:only-child::after { bottom:auto; border-right-width:0; }
-.round:first-child .slot::before, .round:last-child .slot::after { display:none; }
-.trophy { width:100%; padding:16px 12px; border:2px solid var(--warn-line); border-radius:8px; background:var(--warn-bg); text-align:center; }
-.trophy > span { display:block; font-size:2rem; line-height:1.3; }
-.trophy .side { justify-content:center; font-size:1.15rem; font-weight:750; }
-.third { max-width:320px; }
-.status-live { color:var(--alarm); font-weight:700; }
-.scroll-hint { display:none; }
+.match.live { border-color:var(--alarm); box-shadow:0 0 0 1px var(--alarm); }
+.match.live header { background:var(--alarm-bg); }
+.mark { display:inline-block; padding:0 7px; border-radius:4px; background:var(--wash); color:var(--ink); font-size:.78rem; font-weight:650; line-height:1.7; white-space:nowrap; }
+.mark.live { background:var(--alarm); color:var(--bg); }
+.mark.live::before { content:''; display:inline-block; width:7px; height:7px; margin-right:5px; border-radius:50%; background:currentColor; vertical-align:1px; }
+.mark.postponed, .mark.cancelled { background:var(--warn-bg); color:var(--warn); }
+.wires { position:absolute; inset:0 auto auto 0; pointer-events:none; }
+.wires path { fill:none; stroke:var(--edge); stroke-width:1.5; stroke-linecap:round; }
+.wires .won { stroke:var(--team,var(--ink)); stroke-width:4; }
+.wires .live { stroke:var(--alarm); stroke-width:3; stroke-dasharray:7 7; }
+.wire-key { list-style:none; display:flex; flex-wrap:wrap; gap:4px 22px; margin:14px 0 0; padding:0; color:var(--muted); font-size:.82rem; line-height:1.7; }
+.wire-key li::before { content:''; display:inline-block; width:26px; margin-right:8px; border-top:2px solid var(--edge); vertical-align:middle; }
+.wire-key .won::before { border-top:4px solid var(--ink); }
+.wire-key .live::before { border-top:3px dashed var(--alarm); }
+.trophy { width:100%; min-width:0; padding:10px 12px; border:2px solid var(--warn-line); border-radius:8px; background:var(--warn-bg); line-height:1.5; }
+.trophy > b { display:block; color:var(--warn); }
+.trophy small { color:var(--muted); }
+.trophy .side { font-size:1.1rem; font-weight:750; }
+.third { max-width:340px; }
+.pday ol { list-style:none; margin:0; padding:0; }
+.prow { display:grid; grid-template-columns:96px minmax(0,1fr); gap:14px; align-items:center; padding:9px 0; border-top:1px solid var(--border); }
+.pday li:first-child { border-top:0; }
+.prow.live { margin-inline:-14px; padding-inline:14px; box-shadow:inset 4px 0 var(--alarm); background:var(--alarm-bg); }
+.ptime { font-variant-numeric:tabular-nums; line-height:1.45; }
+.ptime b { display:block; font-size:1.08rem; }
+.ptime b.unset { color:var(--muted); font-size:.95rem; font-weight:600; }
+.ptime small { color:var(--muted); }
+.ptime .pcourt { color:var(--pick-ink); font-weight:650; }
+.pbody > small { color:var(--muted); font-size:.82rem; }
+.pteams { display:grid; grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr); align-items:center; gap:6px; max-width:660px; margin-top:2px; }
+.pmid { text-align:center; color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pteams:has(.won) .pmid, .prow.live .pmid { color:var(--ink); font-weight:750; }
+@media(prefers-reduced-motion:no-preference) { .wires .live { animation:wire-run .8s linear infinite; } @keyframes wire-run { to { stroke-dashoffset:-14; } } }
 #resultListTitle { margin:44px 0 12px; font-size:1.2rem; }
 /* ---- เลือกประเภทการสมัคร ---- */
 .signup-steps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; max-width:720px; margin-top:20px; }
@@ -457,8 +505,15 @@ body:has(#view-home.active) .document-path { display:none; }
 .signup-steps strong, .signup-steps small { display:block; line-height:1.55; }
 .signup-steps small { font-size:.82rem; }
 .program-link { margin-top:16px; min-height:44px; }
-@media(max-width:900px) { .scroll-hint { display:block; } }
-@media(max-width:700px) { .groups { grid-template-columns:minmax(0,1fr); } .bracket { gap:32px; } .slot::before, .slot::after { width:16px; } .signup-steps button { padding:11px 12px; } }
+@media(max-width:700px) { .groups { grid-template-columns:minmax(0,1fr); } 
+ .poster-tools { display:grid; grid-template-columns:minmax(0,1fr); justify-content:stretch; } .poster-views button { flex:1; padding:8px 6px; }
+ .poster-head { gap:12px; padding:12px 14px; } .poster-head img { flex-basis:44px; width:44px; } .poster-head p { font-size:.8rem; line-height:1.55; }
+ #bracketView { padding:10px 10px 12px; } .poster > footer { padding:6px 12px; font-size:.74rem; }
+ .bracket { gap:16px; } .round h4 { margin-bottom:4px; font-size:.8rem; white-space:nowrap; } .slot { padding:3px 0; } .slot.final { gap:16px; }
+ .match header { gap:0 4px; padding:3px 5px; font-size:.67rem; } .match header .mark { font-size:.66rem; } .match .side { padding:4px 5px; gap:4px; font-size:.75rem; line-height:1.4; } .match .side[data-color] { padding-inline-start:9px; box-shadow:inset 5px 0 0 var(--team); } .match .side::before { flex-basis:8px; height:8px; }
+ .match .side b { padding-inline-start:0; } .trophy { padding:5px 7px; font-size:.78rem; } .trophy .side { gap:6px; font-size:.84rem; }
+ .prow { grid-template-columns:72px minmax(0,1fr); gap:8px; padding:6px 0; } .prow.live { margin-inline:-10px; padding-inline:10px; } .wire-key { margin-top:8px; gap:0 14px; font-size:.74rem; } .ptime b { font-size:.95rem; } .ptime small { font-size:.76rem; } .pbody > small { font-size:.75rem; } .pteams { grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr); gap:4px; font-size:.86rem; } .pteams .side { gap:6px; }
+ .signup-steps button { padding:11px 12px; } }
 /* ---- หน้าแรก: ติดตามทีมและคู่แข่งขัน ---- */
 h1, h2, h3 { text-wrap:balance; }
 #view-home h2, .agenda-day h2 { font-size:clamp(19px,1.8vw,24px); line-height:1.45; }
@@ -578,11 +633,11 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 .sport-picker button[aria-pressed=true] img { transform:scale(1.07); }
 @media(hover:hover) { .sport-picker button:hover img { transform:scale(1.07); } }
 /* สีทีม: ป้ายสีพร้อมชื่อสี และพื้นหลังสีเดียวกัน อ่านออกแม้แยกสีไม่ได้ */
-:is(.mbody,.fixture,.match) .side[data-color] { background:color-mix(in srgb,var(--team) 17%,transparent); }
-:is(.mbody,.fixture) .side { padding:4px 8px 4px 4px; border-radius:6px; font-weight:650; }
-:is(.mbody,.fixture) .side + .side { margin-top:4px; }
-:is(.mbody,.fixture) .side:is([data-color],.waiting)::before { content:attr(data-color); flex:0 0 58px; height:auto; padding:3px 0; border-color:transparent; border-radius:4px; color:var(--on-team); font-size:13px; font-weight:750; line-height:1.4; text-align:center; }
-:is(.mbody,.fixture) .side.waiting::before { content:'รอทีม'; border:1px dashed var(--edge); color:var(--muted); }
+:is(.mbody,.match) .side[data-color] { background:color-mix(in srgb,var(--team) 17%,transparent); }
+.mbody .side { padding:4px 8px 4px 4px; border-radius:6px; font-weight:650; }
+.mbody .side + .side { margin-top:4px; }
+.mbody .side:is([data-color],.waiting)::before { content:attr(data-color); flex:0 0 58px; height:auto; padding:3px 0; border-color:transparent; border-radius:4px; color:var(--on-team); font-size:13px; font-weight:750; line-height:1.4; text-align:center; }
+.mbody .side.waiting::before { content:'รอทีม'; border:1px dashed var(--edge); color:var(--muted); }
 .match .side[data-color] { box-shadow:inset 7px 0 0 var(--team); padding-inline-start:18px; }
 .match .side[data-color]::before { display:none; }
 .match .side:not(.waiting) { font-weight:650; }
@@ -595,9 +650,6 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 .mtime span.unset { color:var(--muted); font-size:15px; font-weight:650; line-height:1.6; }
 .mtime small { display:block; font-size:13px; font-weight:650; }
 .mbody small { margin-bottom:5px; }
-.fixture { grid-template-columns:92px minmax(0,1fr); }
-.fixture time b { display:block; color:var(--ink); font-size:14px; }
-.fixture time b + b { color:var(--pick-ink); font-size:16px; font-weight:800; }
 .match header b { color:var(--ink); font-size:.9rem; }
 .day-times { display:block; color:var(--pick-ink); font-size:18px; font-weight:750; line-height:1.6; }
 .next-when { font-size:18px; font-weight:750; }
@@ -927,7 +979,7 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <section class="programs" aria-labelledby="monthTitle"><h2 id="monthTitle" data-text="schedule-month" data-name="หัวข้อปฏิทิน">ปฏิทินทั้งเดือน</h2><p class="day-note">กดรายการเพื่อดูคู่แข่งขันของวันนั้น</p>
 <div class="calendar-layout"><div class="panel calendar-wrap"><div class="cal-head"><div class="cal-title" id="calendarTitle"></div><div id="calendarMonths" hidden><button type="button" class="btn btn-outline" data-month="-1" aria-label="เดือนก่อนหน้า">‹</button><button type="button" class="btn btn-outline" data-month="1" aria-label="เดือนถัดไป">›</button></div></div><div id="calendarGrid" class="calendar-grid" role="grid" aria-label="ปฏิทินกีฬา"></div><div class="calendar-bottom" data-text="schedule-month-note" data-name="หมายเหตุใต้ปฏิทิน">14 ม.ค. เป็นวัน กวป. ไม่มีการแข่งขัน</div><details class="fee-poster"><summary>ดูภาพปฏิทิน</summary><img data-same-pic="calendar-poster" src="assets/calendar-poster.webp" width="1200" height="1600" loading="lazy" alt="ปฏิทินการแข่งขันกีฬา ประจำปี 2570 เดือนมกราคม 2570"></details></div><div class="aside-stack"><div class="panel final-days"><h3 data-text="final-title" data-name="กล่องข้างปฏิทิน หัวข้อ">ช่วงสุดท้าย</h3><p><strong data-text="final-1-day" data-name="วันที่ 1">ศุกร์ที่ 22 มกราคม 2570</strong> <span data-text="final-1-what" data-name="วันที่ 1 มีอะไร">รอบชิงชนะเลิศฟุตซอล บาสเกตบอล วอลเลย์บอล</span> <small data-text="final-1-time" data-name="วันที่ 1 เวลา">ฟุตซอลเริ่ม 13:00 วอลเลย์บอลหญิง 15:30 ชาย 16:30 บาสเกตบอลรอประกาศเวลา</small></p><p><strong data-text="final-2-day" data-name="วันที่ 2">เสาร์ที่ 23 มกราคม 2570</strong> <span data-text="final-2-what" data-name="วันที่ 2 มีอะไร">กรีฑา กีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์</span> <small data-text="final-2-time" data-name="วันที่ 2 เวลา">รอประกาศเวลา</small></p></div></div></div></section>
 <section class="programs" aria-labelledby="programsTitle"><h2 id="programsTitle" data-text="schedule-programs" data-name="หัวข้อรูปแบบกีฬา">รูปแบบและระเบียบแต่ละกีฬา</h2><div id="sportPrograms"></div></section></section>
-<section class="view" id="view-results"><div class="pagehead"><img id="resultScene" class="scene" src="assets/scene-athletics.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="results-title" data-name="หัวข้อหน้าผล">ผลและสายการแข่งขัน</h1><p data-text="results-note" data-name="คำอธิบายหน้าผล">เลือกกีฬาและประเภท ทีมที่ชนะจะเลื่อนไปรอบถัดไปเมื่อผู้จัดบันทึกผล</p></div><div class="sport-picker" id="bracketSports" role="group" aria-label="เลือกกีฬา"></div><div class="chips" id="bracketCategories" role="group" aria-label="เลือกประเภท"></div><div class="letter-links"><span>ประชาสัมพันธ์ผลและแมตช์ถัดไปของกีฬานี้</span><button type="button" class="btn btn-outline" data-letter="current">ทำจดหมายข่าว</button></div><div id="bracketView"></div><h2 id="resultListTitle">ผลการแข่งขันรายคู่</h2><p class="day-note" id="resultCount"></p><div class="sport-picker" id="resultSports" role="group" aria-label="กรองผลตามกีฬา"></div><div class="tool-row"><select id="resultsStatus" class="filter" aria-label="เลือกสถานะ"><option value="completed" selected>ประกาศผลแล้ว</option><option value="live">กำลังแข่งขัน</option><option value="pending">รอบันทึกผล</option><option value="postponed">เลื่อนการแข่งขัน</option><option value="cancelled">ยกเลิก</option><option value="all">ทุกสถานะ</option></select><input id="resultSearch" class="filter" placeholder="ค้นหาหน่วยงาน หรือประเภทกีฬา" aria-label="ค้นหาผลการแข่งขัน"></div><ul class="match-list" id="resultList"></ul></section>
+<section class="view" id="view-results"><div class="pagehead"><img id="resultScene" class="scene" src="assets/scene-athletics.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="results-title" data-name="หัวข้อหน้าผล">ผลและสายการแข่งขัน</h1><p data-text="results-note" data-name="คำอธิบายหน้าผล">เลือกกีฬาและประเภท ทีมที่ชนะจะเลื่อนไปรอบถัดไปเมื่อผู้จัดบันทึกผล</p></div><div class="sport-picker" id="bracketSports" role="group" aria-label="เลือกกีฬา"></div><div class="chips" id="bracketCategories" role="group" aria-label="เลือกประเภท"></div><div class="poster-tools"><div class="poster-views" id="posterViews" role="group" aria-label="เลือกมุมมอง"></div><button type="button" class="btn" id="posterImage" hidden>ทำเป็นภาพส่งต่อ</button></div><section class="poster" aria-labelledby="posterTitle"><header class="poster-head" id="posterHead"></header><div id="bracketView"></div><footer><span id="posterHost"></span><span id="posterAsOf"></span></footer></section><div class="letter-links"><span>ประชาสัมพันธ์ผลและแมตช์ถัดไปของกีฬานี้</span><button type="button" class="btn btn-outline" data-letter="current">ทำจดหมายข่าว</button></div><h2 id="resultListTitle">ผลการแข่งขันรายคู่</h2><p class="day-note" id="resultCount"></p><div class="sport-picker" id="resultSports" role="group" aria-label="กรองผลตามกีฬา"></div><div class="tool-row"><select id="resultsStatus" class="filter" aria-label="เลือกสถานะ"><option value="completed" selected>ประกาศผลแล้ว</option><option value="live">กำลังแข่งขัน</option><option value="pending">รอบันทึกผล</option><option value="postponed">เลื่อนการแข่งขัน</option><option value="cancelled">ยกเลิก</option><option value="all">ทุกสถานะ</option></select><input id="resultSearch" class="filter" placeholder="ค้นหาหน่วยงาน หรือประเภทกีฬา" aria-label="ค้นหาผลการแข่งขัน"></div><ul class="match-list" id="resultList"></ul></section>
 <section class="view" id="view-rules"><div class="pagehead"><img id="rulesScene" class="scene" src="assets/scene-futsal.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="rules-title" data-name="หัวข้อหน้าระเบียบ">ระเบียบกีฬา</h1><p data-text="rules-note" data-name="คำอธิบายหน้าระเบียบ">กลุ่มอายุ เวลาแข่งขัน การคิดคะแนน และเอกสารของแต่ละกีฬา ประจำปีงบประมาณ พ.ศ. 2570</p></div><div class="sport-picker" id="rulesSports" role="group" aria-label="เลือกกีฬา"></div><div id="rulesView"></div></section>
 <section class="view" id="view-news"><div class="pagehead"><img data-pic="news-scene" data-name="ภาพหน้าข่าว" class="scene" src="assets/scene-badminton.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="news-title" data-name="หัวข้อหน้าข่าว">ข่าวและกิจกรรม</h1><p data-text="news-note" data-name="คำอธิบายหน้าข่าว">ศูนย์ประชาสัมพันธ์ ข่าวกิจกรรม รายงานการแข่งขัน และประกาศจากฝ่ายจัดการแข่งขัน</p></div><div class="tool-row"><div class="seg" id="newsFilters"><button data-newstype="all" class="sel">ทั้งหมด</button><button data-newstype="ข่าว">ข่าวกิจกรรม</button><button data-newstype="ประกาศ">ประกาศ</button><button data-newstype="รายงาน">รายงานกิจกรรม</button></div></div><div class="letter-links"><span>จดหมายข่าวหน้าเดียวของแต่ละกีฬา พร้อมผลล่าสุดและแมตช์ถัดไป</span><button type="button" class="btn btn-outline" data-letter="">เปิดจดหมายข่าว</button></div><div class="news-layout" id="newsList"></div></section>
 <section class="view" id="view-newsletter"><div class="pagehead"><img data-pic="newsletter-scene" data-name="ภาพหน้าจดหมายข่าว" class="scene" src="assets/scene-petanque.webp" alt="" width="1240" height="900" decoding="async"><h1 data-text="newsletter-title" data-name="หัวข้อจดหมายข่าว">จดหมายข่าว</h1><p data-text="newsletter-note" data-name="คำอธิบายจดหมายข่าว">เลือกกีฬา แล้วบันทึกเป็นภาพไปประชาสัมพันธ์ได้เลย ผลและแมตช์ถัดไปมาจากข้อมูลล่าสุดบนเว็บ</p></div>
@@ -1116,6 +1168,7 @@ html:has(.ticker:not([hidden])) { scroll-padding-top:46px; }
 <a href="/assets/calendar-poster.webp" target="_blank" rel="noopener"><img data-pic="calendar-poster" data-name="ภาพปฏิทินการแข่งขัน" src="assets/calendar-poster.webp" width="1200" height="1600" loading="lazy" alt="ปฏิทินการแข่งขันกีฬา ประจำปี 2570 เดือนมกราคม 2570 เปิดภาพขนาดเต็ม"></a>
 </div><form method="dialog" class="welcome-foot"><p><span class="welcome-swipe">ปัดเพื่อดูอีกภาพ • </span>แตะภาพเพื่อดูขนาดเต็ม<strong data-text="welcome-note" data-name="ข้อความเน้นใต้ภาพ">เปตองเริ่ม 13.00 น. (แก้จากเวลาในภาพปฏิทิน)</strong></p><button class="btn btn-lime" autofocus>เข้าสู่เว็บไซต์</button></form></dialog>
 <dialog id="askBox" class="ask" aria-labelledby="askTitle" aria-describedby="askText"><form method="dialog"><h2 id="askTitle"></h2><p id="askText"></p><div class="ask-actions"><button class="btn btn-outline" id="askNo" value="no" autofocus></button><button class="btn ask-yes" id="askYes" value="yes"></button></div></form></dialog>
+<dialog id="posterShare" class="poster-share" aria-labelledby="posterShareTitle"><h2 id="posterShareTitle">ภาพส่งต่อ</h2><img alt=""><p>แคปหน้าจอนี้ส่งต่อได้เลย หรือบันทึกเป็นไฟล์ภาพ</p><div><button type="button" class="btn" data-poster-send hidden>แชร์ภาพ</button><button type="button" class="btn" data-poster-save>บันทึกภาพ</button><button type="button" class="btn btn-outline" data-poster-close>ปิด</button></div></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
 (function(){'use strict';
@@ -1124,12 +1177,12 @@ const LS={reg:'satun2570_regs_v1',scores:'satun2570_scores_v1',articles:'satun25
 const state = {registrations:[],scores:[],articles:[]};
 function getStore(k){return state[k===LS.reg?'registrations':k===LS.scores?'scores':'articles']}
 function rpc(method,...args){return new Promise((resolve,reject)=>{if(!window.google?.script?.run){reject(new Error('กรุณาเปิดเว็บไซต์ผ่าน Google Apps Script Web App'));return}google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args)})}
-async function refresh(){const data=await rpc('getPublicData');if(data.content)applyContent(data.content);freshContent=true;teams=data.teams||[];sports=data.sports.map(s=>({...s,color:/^#[a-f0-9]{6}$/i.test(s.color)?s.color:'#507090'}));events=(Array.isArray(data.events)?data.events.map(e=>{const sport=sports.find(s=>s.id===e.sport)||{};const date=new Date(e.startsAt);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(date);const value=t=>Number(parts.find(p=>p.type===t).value);return {...sport,...e,venue:venueOf(e),key:e.eventKey,date,year:value('year'),month:value('month'),day:value('day')}}):sports.flatMap(s=>s.dates.map(([month,day])=>({...s,month,day,key:`${escapeHTML(s.id)}-${month}-${day}`,...legacyDate(month,day),status:'scheduled'})))).sort((a,b)=>a.date-b.date);const opens=id=>events.find(e=>e.id===id)?.date.getTime()??Infinity;sports.sort((a,b)=>opens(a.id)<opens(b.id)?-1:Number(opens(a.id)>opens(b.id)));state.scores=data.scores;state.articles=data.articles;assignments=data.coordinatorAssignments;matches=buildMatches();applyTeam();openLetter();openMonth();document.querySelectorAll('[data-route="admin"]').forEach(el=>el.hidden=!data.isAdmin);if(data.isAdmin)state.registrations=await rpc('getRegistrations');drawSports();drawVenues();drawFees();drawFollow();drawNews();drawAdmin();window.dispatchEvent(new CustomEvent('satun:data',{detail:data}))}
+async function refresh(){const data=await rpc('getPublicData');if(data.content)applyContent(data.content);freshContent=true;readAt=new Date();teams=data.teams||[];sports=data.sports.map(s=>({...s,color:/^#[a-f0-9]{6}$/i.test(s.color)?s.color:'#507090'}));events=(Array.isArray(data.events)?data.events.map(e=>{const sport=sports.find(s=>s.id===e.sport)||{};const date=new Date(e.startsAt);const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(date);const value=t=>Number(parts.find(p=>p.type===t).value);return {...sport,...e,venue:venueOf(e),court:courtOf(e),key:e.eventKey,date,year:value('year'),month:value('month'),day:value('day')}}):sports.flatMap(s=>s.dates.map(([month,day])=>({...s,month,day,key:`${escapeHTML(s.id)}-${month}-${day}`,...legacyDate(month,day),status:'scheduled'})))).sort((a,b)=>a.date-b.date);const opens=id=>events.find(e=>e.id===id)?.date.getTime()??Infinity;sports.sort((a,b)=>opens(a.id)<opens(b.id)?-1:Number(opens(a.id)>opens(b.id)));state.scores=data.scores;state.articles=data.articles;assignments=data.coordinatorAssignments;matches=buildMatches();applyTeam();openLetter();openMonth();document.querySelectorAll('[data-route="admin"]').forEach(el=>el.hidden=!data.isAdmin);if(data.isAdmin)state.registrations=await rpc('getRegistrations');drawSports();drawVenues();drawFees();drawFollow();drawNews();drawAdmin();window.dispatchEvent(new CustomEvent('satun:data',{detail:data}))}
 function saving(form,fn){const button=form.querySelector('[type="submit"]');button.disabled=true;return fn().catch(e=>toast('ไม่สำเร็จ: '+e.message)).finally(()=>button.disabled=false)}
 let currentYear=2027,currentMonth=1,currentCalendarSport='all',currentResultSport='all',currentResultStatus='completed',currentNewsType='all';
 const THMONTH={1:'มกราคม',2:'กุมภาพันธ์',3:'มีนาคม',4:'เมษายน',5:'พฤษภาคม',6:'มิถุนายน',7:'กรกฎาคม',8:'สิงหาคม',9:'กันยายน',10:'ตุลาคม',11:'พฤศจิกายน',12:'ธันวาคม'};const fmt=(month,day)=>`${day} ${THMONTH[month]} ${currentYear+543}`;const escapeHTML=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const eventColor=e=>e.color;function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),4200)}
 function setRoute(route){const valid=['home','schedule','results','rules','news','newsletter','register','team-reg','admin','manager'];route=String(route).split('?')[0];if(!valid.includes(route))route='home';document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+route));document.body?.classList.toggle('admin-mode',route==='manager');document.querySelectorAll('[data-route]').forEach(el=>el.classList.toggle('active',el.dataset.route===({'team-reg':'register',newsletter:'news'}[route]||route)));document.getElementById('mainNav').classList.remove('open');document.getElementById('menuToggle').setAttribute('aria-expanded','false');const from=location.hash.slice(1).split('?')[0];history[valid.includes(from)&&from!==route?'pushState':'replaceState']({},'',address(route));document.title=(route==='home'?'กีฬา สา’สุข สตูล 2570':({schedule:'ตารางแข่งขัน',results:'ผลและสายการแข่งขัน',rules:'ระเบียบกีฬา',news:'ข่าวและกิจกรรม',newsletter:'จดหมายข่าว',register:'สมัครแข่งขัน','team-reg':'ลงชื่อผู้เข้าแข่งขัน',admin:'จัดการข้อมูล',manager:'ผู้จัดการเว็บไซต์'}[route]+' | กีฬา สา’สุข สตูล 2570'));document.getElementById('currentPageName').textContent=document.querySelector('.view.active h1')?.textContent||'';window.scrollTo({top:0,behavior:'instant'});if(route==='schedule'){drawCalendar();reveal('dayStrip')}if(route==='results'){drawBracket();drawResults();reveal('bracketSports')}if(route==='rules'){drawRules();reveal('rulesSports')}if(route==='news')drawNews();if(route==='newsletter')openLetter();if(route==='admin'){rpc('getRegistrations').then(regs=>{state.registrations=regs;drawAdmin()}).catch(e=>{state.registrations=[];drawAdmin();toast(e.message)})}window.dispatchEvent(new CustomEvent('satun:route',{detail:route}))}
-document.addEventListener('click',e=>{const target=e.target.closest('[data-route]');if(target){e.preventDefault();setRoute(target.dataset.route)}});document.getElementById('menuToggle').addEventListener('click',()=>{let n=document.getElementById('mainNav');n.classList.toggle('open');document.getElementById('menuToggle').setAttribute('aria-expanded',String(n.classList.contains('open')))});window.addEventListener('hashchange',()=>{readTeamLink();readLetterLink();readRulesLink();if(linkedTeam&&teams.length){applyTeam();drawFollow()}setRoute(location.hash.slice(1))});
+document.addEventListener('click',e=>{const target=e.target.closest('[data-route]');if(target){e.preventDefault();setRoute(target.dataset.route)}});document.getElementById('menuToggle').addEventListener('click',()=>{let n=document.getElementById('mainNav');n.classList.toggle('open');document.getElementById('menuToggle').setAttribute('aria-expanded',String(n.classList.contains('open')))});window.addEventListener('hashchange',()=>{readTeamLink();readLetterLink();readRulesLink();readPosterLink();if(linkedTeam&&teams.length){applyTeam();drawFollow()}setRoute(location.hash.slice(1))});
 // An older backend sends only month/day pairs; the season runs November 2026 to January 2027.
 function legacyDate(month,day){const year=month>6?2026:2027,startsAt=`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}T13:00:00+07:00`;return {year,startsAt,date:new Date(startsAt)}}
 const STATUS={live:'กำลังแข่งขัน',final:'จบการแข่งขัน',postponed:'เลื่อนการแข่งขัน',cancelled:'ยกเลิก'};
@@ -1138,7 +1191,8 @@ const thaiDate=(date,options)=>date.toLocaleDateString('th-TH',{timeZone:'Asia/B
 const undecided=e=>clock(e.date)==='00:00';
 // Matches of one sport sharing a start time only have a published session start, not their own time.
 // The futsal programme prints a time for every match, so its two finals at 13.00 are both exactly that.
-const sharesStart=e=>e.id!=='futsal'&&events.some(other=>other!==e&&other.id===e.id&&other.date.getTime()===e.date.getTime());
+// So does a match with a court of its own: several courts are in play at once.
+const sharesStart=e=>e.id!=='futsal'&&!e.court&&events.some(other=>other!==e&&other.id===e.id&&other.date.getTime()===e.date.getTime());
 function timeText(e){
  if(undecided(e))return 'รอประกาศเวลา';
  return sharesStart(e)?`เริ่ม ${clock(e.date)} น. • เวลารายคู่จะแจ้งให้ทราบอีกครั้ง`:`${clock(e.date)} น.`;
@@ -1150,14 +1204,17 @@ function competitionDays(list){
  return [...days.values()];
 }
 // Where each sport is played. A match whose row names another place keeps that one.
+// A row may also end in a court, alone or after a place: 'สนามที่ 2', 'โรงยิมเทศบาล สนามที่ 2'.
 const NO_VENUE='รอประกาศสถานที่';
 const VENUES=[
  {sports:['futsal','basketball','volleyball'],title:'ฟุตซอล บาสเกตบอล วอลเลย์บอล',name:'โรงยิม สนามกีฬารัชกิจประการ',area:'อ.เมือง จ.สตูล',from:'13.00',map:'https://maps.app.goo.gl/16pTbEhu7A6T9TN29'},
  {sports:['petanque'],title:'เปตอง',name:'สนามเปตอง ทางเข้าสนามกีฬารัชกิจประการ',area:'อ.เมือง จ.สตูล',from:'13.00',map:'https://maps.app.goo.gl/mwtvSnTynNHKDg8t9'},
  {sports:['esport'],title:'ROV',name:'ห้องประชุมนครี สำนักงานสาธารณสุขจังหวัดสตูล',from:'10.00',shared:true,map:'https://maps.app.goo.gl/Bh8uUqFdg7Sbigwv7'},
- {sports:['badminton'],title:'แบดมินตัน',name:'สนามแบดมินตัน ศูนย์วิทยาศาสตร์การกีฬาจังหวัดสตูล',from:'10.00',shared:true,map:'https://maps.app.goo.gl/jZVzRNdfF3R55PDi6'}
+ {sports:['badminton'],title:'แบดมินตัน',name:'สนามแบดมินตัน ศูนย์วิทยาศาสตร์การกีฬาจังหวัดสตูล',from:'10.00',map:'https://maps.app.goo.gl/jZVzRNdfF3R55PDi6'}
 ];
-const venueOf=e=>e.venue&&e.venue!==NO_VENUE?e.venue:site('venues').find(v=>v.sports.includes(e.sport))?.name||NO_VENUE;
+const placeAndCourt=e=>{const [,place,court]=(e.venue||'').match(/^(.*?)\s*(สนามที่\s*\d+)?$/)||['',e.venue,''];return [place===NO_VENUE?'':place,court||'']};
+const courtOf=e=>placeAndCourt(e)[1];
+const venueOf=e=>placeAndCourt(e)[0]||site('venues').find(v=>v.sports.includes(e.sport))?.name||NO_VENUE;
 const mapUrl=v=>/^https:\/\//.test(v.map||'')?escapeHTML(v.map):'';
 const mapLink=(name,text='แผนที่')=>{const v=site('venues').find(v=>v.name===name);return v&&mapUrl(v)?`<a class="map-link" href="${mapUrl(v)}" target="_blank" rel="noopener" aria-label="${text} ${escapeHTML(v.name)} เปิดใน Google Maps">${text}</a>`:''};
 const venueStart=v=>v.from?`เริ่ม <strong>${escapeHTML(v.from)} น.</strong> เป็นต้นไป`:'';
@@ -1185,12 +1242,12 @@ const SPORT_FACTS={
  futsal:['ประเภททีมชายและทีมหญิง','สาย A: คปสอ.มะนัง, คปสอ.ทุ่งหว้า, สสจ.+ สสอ.เมืองสตูล, รพ.สตูล','สาย B: คปสอ.ละงู, คปสอ.ควนกาหลง, คปสอ.ท่าแพ, คปสอ.ควนโดน','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ มีชิงอันดับ 3'],
  volleyball:['ประเภททีมชายและทีมหญิง ไม่แบ่งรุ่นอายุ','ใช้กติกาสากลทั่วไป','สาย A: คปสอ.ท่าแพ, คปสอ.ละงู, คปสอ.ควนโดน, คปสอ.ควนกาหลง','สาย B: คปสอ.มะนัง, สสจ.+ สสอ.เมืองสตูล, คปสอ.ทุ่งหว้า, รพ.สตูล','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ','ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศครองอันดับ 3 ร่วมกัน'],
  basketball:['ประเภททีมชายและทีมหญิง','สาย A: รพ.สตูล, คปสอ.ทุ่งหว้า, คปสอ.ละงู, คปสอ.ควนโดน','สาย B: คปสอ.ควนกาหลง, คปสอ.ท่าแพ, คปสอ.มะนัง, สสจ.+ สสอ.เมืองสตูล','รอบแรกพบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ มีชิงอันดับ 3'],
- badminton:['ประเภทชายคู่ หญิงคู่ และคู่ผสม ประเภทละ 8 หน่วยงาน รวม 21 แมตช์','รอบคัดเลือกหาทีมเข้ารอบรองชนะเลิศ แล้วหาผู้ชนะเข้าสู่รอบชิงชนะเลิศ'],
- esport:['ROV 8 ทีม แข่งจบในวันเดียว','แพ้คัดออก แข่งแบบ 1 เกมตัดสินผล'],
+ badminton:['ประเภทชายคู่ หญิงคู่ และคู่ผสม ประเภทละ 8 หน่วยงาน รวม 21 แมตช์','แพ้คัดออก ผู้ชนะรอบแรกเข้ารอบรองชนะเลิศ แล้วหาผู้ชนะเข้าสู่รอบชิงชนะเลิศ'],
+ esport:['ROV 8 ทีม แข่งจบในวันเดียว','แพ้คัดออก รอบทั่วไป Best of 3 (ชนะ 2 ใน 3 เกม) รอบชิงชนะเลิศ Best of 5 (ชนะ 3 ใน 5 เกม)'],
  petanque:['ประเภทชายคู่ หญิงคู่ และคู่ผสม','แบ่ง 2 รุ่นอายุ: ไม่เกิน 45 ปี และ 45 ปีขึ้นไป','แข่งขันตามกติกาการแข่งขันเปตอง','รอประกาศคู่แข่งขัน'],
  athletics:['วันเสาร์ที่ 23 มกราคม 2570 พร้อมกีฬามหาสนุก ฟุตบอลผู้บริหาร และกองเชียร์','รอบชิงชนะเลิศฟุตซอล บาสเกตบอล และวอลเลย์บอล แข่งก่อนหน้าหนึ่งวัน คือศุกร์ที่ 22 มกราคม 2570']
 };
-// ถ้อยคำตามเอกสารของผู้จัด (ฟุตซอล PDF, บาสเกตบอลและแบดมินตัน DOCX) แก้ที่นี่เมื่อผู้จัดส่งฉบับใหม่ แล้วเปลี่ยนไฟล์ใน assets/docs ด้วย
+// ถ้อยคำตามเอกสารของผู้จัด (ฟุตซอล PDF, บาสเกตบอล แบดมินตัน และ RoV DOCX) แก้ที่นี่เมื่อผู้จัดส่งฉบับใหม่ แล้วเปลี่ยนไฟล์ใน assets/docs ด้วย
 // ages: [กลุ่มอายุ, ปีเกิดตามแบบทะเบียนรายชื่อ, จำนวนที่ลงสนาม]
 const AGE_SWAP='กลุ่มอายุบนลงเล่นแทนกลุ่มล่างได้ แต่กลุ่มอายุล่างลงเล่นแทนกลุ่มบนไม่ได้',FINAL_ROSTER='รายชื่อนักกีฬายึดตามหลักฐานที่ส่งในการแข่งขันนัดแรก ไม่อนุญาตให้เปลี่ยนแปลงในภายหลัง',PROTEST='ประท้วงการแข่งขันต้องยื่นประท้วงพร้อมหลักฐาน ภายใน 30 นาทีหลังเสร็จสิ้นการแข่งขัน';
 const RULES={
@@ -1217,7 +1274,16 @@ const RULES={
  badminton:{file:'badminton-2570.docx',fileName:'ตารางการแข่งขันและกติกาแบดมินตัน',
   notes:[
    ['การแข่งขัน',['แข่ง 2 ใน 3 เซต เซตละ 21 แต้ม','ไม่แบ่งช่วงอายุ','ทีมที่แพ้ตกรอบ ทีมที่ชนะผ่านเข้าสู่รอบต่อไป']],
-   ['ข้อกำหนดนักกีฬา',['นักกีฬา 1 คน ลงแข่งขันได้เพียง 1 ประเภทเท่านั้น','ชายคู่ หญิงคู่ และคู่ผสม ต้องใช้รายชื่อนักกีฬาแยกกัน']]]}
+   ['ข้อกำหนดนักกีฬา',['นักกีฬา 1 คน ลงแข่งขันได้เพียง 1 ประเภทเท่านั้น','ชายคู่ หญิงคู่ และคู่ผสม ต้องใช้รายชื่อนักกีฬาแยกกัน']]]},
+ esport:{file:'rov-2570.docx',fileName:'กติกาการแข่งขัน RoV',
+  sides:[{name:'จำนวนผู้เข้าแข่งขันต่อทีม',facts:[['ผู้เล่นตัวจริง','5 คน'],['ผู้เล่นสำรอง','ไม่เกิน 2 คน'],['รวม','ไม่เกิน 7 คน']]},
+   {name:'รูปแบบการแข่งขัน',facts:[['โหมด','5v5 Tournament Mode (Draft Pick)'],['รอบทั่วไป','Best of 3 (ชนะ 2 ใน 3 เกม)'],['รอบชิงชนะเลิศ','Best of 5 (ชนะ 3 ใน 5 เกม)'],['ตัดสินผล','แพ้–ชนะตามผลที่ระบบเกมแสดง']]}],
+  notes:[
+   ['ผู้เล่นและการเปลี่ยนตัว',['ผู้เล่นสามารถลงทะเบียนได้เพียงทีมเดียวเท่านั้น','สามารถเปลี่ยนตัวผู้เล่นสำรองได้ก่อนเริ่มเกมใหม่ โดยแจ้งกรรมการทุกครั้ง','ไม่อนุญาตให้เปลี่ยนตัวผู้เล่นระหว่างเกม']],
+   ['กติกาภายในเกม',['สามารถเลือกฮีโร่ รูน พลังแฝง และไอเทมได้ตามที่ระบบกำหนด','ห้ามใช้โปรแกรมช่วยเล่น ช่องโหว่ของเกม หรือวิธีการทุจริตทุกประเภท','ห้ามใช้ถ้อยคำหยาบคาย ดูหมิ่น หรือแสดงพฤติกรรมที่ไม่เหมาะสม','ห้ามจงใจออกจากเกมหรือกลั่นแกล้งผู้เล่นระหว่างการแข่งขัน','การหยุดเกม (Pause) ทำได้เฉพาะกรณีจำเป็นและได้รับอนุญาตจากกรรมการ']],
+   ['การเข้าร่วมการแข่งขัน',['ทุกทีมต้องเตรียมความพร้อมก่อนการแข่งขันอย่างน้อย 15 นาที','หากมาสายเกิน 10 นาที โดยไม่มีเหตุอันสมควร ให้ปรับแพ้ในเกมนั้น','ผู้แข่งขันต้องรับผิดชอบความพร้อมของอุปกรณ์และสัญญาณอินเทอร์เน็ตของตนเอง']],
+   ['การตัดสินและบทลงโทษ',['ผู้ฝ่าฝืนกติกาอาจได้รับการตักเตือน ปรับแพ้ หรือตัดสิทธิ์ตามความร้ายแรง','กรณีเกิดปัญหาทางเทคนิค ให้กรรมการพิจารณาตามความเหมาะสม','คำตัดสินของคณะกรรมการถือเป็นที่สิ้นสุด']],
+   ['หมายเหตุ',['รูปแบบ BO3 และ BO5 รวมถึงระยะเวลาการมาสาย เป็นข้อเสนอเบื้องต้นที่สามารถปรับตามจำนวนทีมและระยะเวลาจัดการแข่งขันได้']]]}
 };
 // Group points from the organisers' rules. Sports without published points keep the order by wins.
 const POINTS={futsal:{won:3,drawn:1,lost:0},basketball:{won:2,drawn:0,lost:1}};
@@ -1240,6 +1306,7 @@ function art(kind,id,original=false){
  const sport=sports.find(s=>s.id===id)||{icon:'🏅',color:'#507090'},[w,h]=kind==='scene'?[1240,900]:kind==='card'?[360,522]:[96,96];
  return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="${sport.color}"/><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="${Math.min(w,h)/2}">${escapeHTML(sport.icon)}</text></svg>`).replace(/'/g,'%27');
 }
+const logo=()=>site('images').logo?uploaded(site('images').logo):`${window.SATUN_VERCEL?'/':''}assets/logo.webp`;
 function applyContent(next){
  content=next||{};
  const texts=site('texts'),images=site('images');
@@ -1271,7 +1338,7 @@ function drawPrograms(){
  const box=document.getElementById('sportPrograms'),open=new Set([...box.querySelectorAll('details[open]')].map(el=>el.id));
  box.innerHTML=sports.filter(s=>currentCalendarSport==='all'||s.id===currentCalendarSport).map(s=>{
   const id=escapeHTML(s.id),days=competitionDays(events.filter(e=>e.id===s.id));
-  return `<details class="program" id="program-${id}"${open.has('program-'+id)||currentCalendarSport===s.id?' open':''}><summary><span class="program-icon" aria-hidden="true">${escapeHTML(s.icon)}</span><span><strong>${escapeHTML(s.name)}</strong><small>${days.map(d=>`<span class="nowrap">${thaiDate(d.first.date,{day:'numeric',month:'short'})}</span>`).join(' · ')||'รอประกาศกำหนดการ'}</small></span></summary><div class="program-body">${site('venues').filter(v=>v.sports.includes(s.id)).map(v=>`<p class="program-venue">${escapeHTML(v.name)}${v.from?` เริ่ม ${escapeHTML(v.from)} น. เป็นต้นไป`:''} ${mapLink(v.name)}</p>`).join('')}${rulesOf(s.id).facts.length?`<ul class="program-facts">${rulesOf(s.id).facts.map(f=>`<li>${escapeHTML(f)}</li>`).join('')}</ul>`:''}${s.id==='athletics'?'':`<button type="button" class="btn btn-outline program-link" data-bracket-link="${id}">ดูสายการแข่งขัน →</button>`} <button type="button" class="btn btn-outline program-link" data-rules-link="${id}">อ่านระเบียบ →</button></div></details>`;
+  return `<details class="program" id="program-${id}"${open.has('program-'+id)||currentCalendarSport===s.id?' open':''}><summary><span class="program-icon" aria-hidden="true">${escapeHTML(s.icon)}</span><span><strong>${escapeHTML(s.name)}</strong><small>${days.map(d=>`<span class="nowrap">${thaiDate(d.first.date,{day:'numeric',month:'short'})}</span>`).join(' · ')||'รอประกาศกำหนดการ'}</small></span></summary><div class="program-body">${site('venues').filter(v=>v.sports.includes(s.id)).map(v=>`<p class="program-venue">${escapeHTML(v.name)}${v.from?` เริ่ม ${escapeHTML(v.from)} น. เป็นต้นไป`:''} ${mapLink(v.name)}</p>`).join('')}${rulesOf(s.id).facts.length?`<ul class="program-facts">${rulesOf(s.id).facts.map(f=>`<li>${escapeHTML(f)}</li>`).join('')}</ul>`:''}${s.id==='athletics'?'':`<button type="button" class="btn btn-outline program-link" data-program-link="${id}">โปรแกรมสำหรับส่งต่อ →</button> <button type="button" class="btn btn-outline program-link" data-bracket-link="${id}">ดูสายการแข่งขัน →</button>`} <button type="button" class="btn btn-outline program-link" data-rules-link="${id}">อ่านระเบียบ →</button></div></details>`;
  }).join('');
 }
 function sportStatus(s){
@@ -1284,7 +1351,7 @@ function sportCards(list,attribute,current,note=()=>'',all=''){
  const card=(id,art,name,small)=>`<button type="button" ${attribute}="${escapeHTML(id)}" aria-pressed="${id===current}">${art}<span><strong>${escapeHTML(name)}</strong>${small?`<small>${small}</small>`:''}</span></button>`;
  return (all?card('all','<i class="all-sports" aria-hidden="true"></i>','ทุกกีฬา',all):'')+list.map(s=>card(s.id,`<img src="${art('card',s.id)}" alt="" width="360" height="522">`,s.name,note(s))).join('');
 }
-function drawSports(){paint('sportsHome',sports.map(s=>`<button class="sportcard" type="button" data-sport="${escapeHTML(s.id)}"><img src="${art('card',s.id)}" alt="" width="360" height="522" loading="lazy"><span><strong>${escapeHTML(s.name)}</strong><small>${sportStatus(s)}</small></span></button>`).join(''));document.getElementById('sportsHome').onclick=e=>{let b=e.target.closest('[data-sport]');if(b){currentResultSport=b.dataset.sport;bracketSport=b.dataset.sport;bracketCategory='';drawResults();setRoute('results')}};const eventSelect=document.getElementById('scoreEvent'),oldEvent=eventSelect.value;eventSelect.innerHTML=events.map(e=>`<option value="${escapeHTML(e.key)}">${thaiDate(e.date,{day:'numeric',month:'short'})} — ${escapeHTML(e.label||e.name)}</option>`).join('');if([...eventSelect.options].some(o=>o.value===oldEvent))eventSelect.value=oldEvent;if(!document.getElementById('scoreTeamA').value&&!document.getElementById('scoreTeamB').value)fillScoreTeams()}
+function drawSports(){paint('sportsHome',sports.map(s=>`<button class="sportcard" type="button" data-sport="${escapeHTML(s.id)}"><img src="${art('card',s.id)}" alt="" width="360" height="522" loading="lazy"><span><strong>${escapeHTML(s.name)}</strong><small>${sportStatus(s)}</small></span></button>`).join(''));document.getElementById('sportsHome').onclick=e=>{let b=e.target.closest('[data-sport]');if(b){currentResultSport=b.dataset.sport;openPoster(b.dataset.sport);drawResults();setRoute('results')}};const eventSelect=document.getElementById('scoreEvent'),oldEvent=eventSelect.value;eventSelect.innerHTML=events.map(e=>`<option value="${escapeHTML(e.key)}">${thaiDate(e.date,{day:'numeric',month:'short'})} — ${escapeHTML(e.label||e.name)}</option>`).join('');if([...eventSelect.options].some(o=>o.value===oldEvent))eventSelect.value=oldEvent;if(!document.getElementById('scoreTeamA').value&&!document.getElementById('scoreTeamB').value)fillScoreTeams()}
 function drawCalendar(){const visible=new Set(matches.filter(inSchedule).map(m=>m.e));document.getElementById('calendarTitle').textContent=`${THMONTH[currentMonth]} ${currentYear+543}`;const first=(new Date(currentYear,currentMonth-1,1)).getDay(),total=new Date(currentYear,currentMonth,0).getDate();let output=['อา','จ','อ','พ','พฤ','ศ','ส'].map(n=>`<div class="cal-week" role="columnheader">${n}</div>`).join('');for(let i=0;i<first;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';for(let day=1;day<=total;day++){const dow=new Date(currentYear,currentMonth-1,day).getDay(),notes=site('calendar').filter(n=>n.date===`${currentYear}-${String(currentMonth).padStart(2,'0')}-${String(day).padStart(2,'0')}`),feature=notes.some(n=>n.feature),evs=competitionDays(events.filter(e=>e.year===currentYear&&e.month===currentMonth&&e.day===day&&visible.has(e)));output+=`<div class="calcell ${dow===0?'sun':''} ${feature?'feature':''}" role="gridcell" aria-label="${fmt(currentMonth,day)}"><strong class="calnum">${day}</strong>${notes.map(n=>`<span class="cal-note">${escapeHTML(n.text)}</span>`).join('')}${evs.map(({first:e})=>`<button type="button" class="cal-event" data-day="${dayKey(e)}" style="--event-bg:${e.color}"><strong>${escapeHTML(e.icon)}</strong>${escapeHTML(e.short)}</button>`).join('')}</div>`}const count=Math.ceil((first+total)/7)*7;for(let i=first+total;i<count;i++)output+='<div class="calcell empty" aria-hidden="true"></div>';paint('calendarGrid',output)}
 // The calendar shows one month; arrows appear when matches run into another.
 const playedMonths=()=>[...new Set(events.map(e=>e.year*12+e.month-1))].sort((a,b)=>a-b);
@@ -1336,14 +1403,11 @@ function inkOn(color){
  const [red,green,blue]=[1,3,5].map(i=>{const v=parseInt(color.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}),light=.2126*red+.7152*green+.0722*blue;
  return (light+.05)/.05>1.05/(light+.05)?'#000':'#fff';
 }
-function sideMarkup(name,score,won){
+function sideMarkup(name,score,won,{lost=false,hint=''}={}){
  const team=teamOf(name),color=team?.color;
- return `<div class="side${isMine(name)?' mine':''}${won?' won':''}${WAITING.test(name)?' waiting':''}"${/^#[a-f0-9]{6}$/i.test(color||'')?` style="--team:${color};--on-team:${inkOn(color)}" data-color="${escapeHTML(team.name.replace(/^สี/,''))}"`:''}><span>${escapeHTML(name)}${won?' ✓':''}</span>${score===undefined?'':`<b>${score}</b>`}</div>`;
+ return `<div class="side${isMine(name)?' mine':''}${won?' won':''}${lost?' lost':''}${WAITING.test(name)?' waiting':''}"${/^#[a-f0-9]{6}$/i.test(color||'')?` style="--team:${color};--on-team:${inkOn(color)}" data-color="${escapeHTML(team.name.replace(/^สี/,''))}"`:''}><span>${escapeHTML(name)}${won?' ✓':''}${hint?` <small>${escapeHTML(hint)}</small>`:''}</span>${score===undefined?'':`<b>${score}</b>`}</div>`;
 }
 const sidesMarkup=m=>m.teams.map((name,i)=>sideMarkup(name,m.score?.[i],m.winner===i)).join('');
-const shortWhen=e=>thaiDate(e.date,{day:'numeric',month:'short'})+' • '+timeText(e).split(' • ')[0];
-const statusMark=e=>STATUS[e.status]&&e.status!=='final'?` • <span class="status-live">${STATUS[e.status]}</span>`:'';
-const matchCard=m=>`<article class="match"><header>คู่ที่ ${m.no} • <b>${shortWhen(m.e)}</b>${statusMark(m.e)}</header>${sidesMarkup(m)}</article>`;
 // Teams that are still level stand in the order the draw lists them, A1 to A4 and B1 to B4.
 function drawOrder(m){
  const line=`สาย ${m?.round.match(GROUP_ROUND)?.[1]}: `;
@@ -1371,56 +1435,152 @@ function standings(list){
  }
  return all.sort((a,b)=>b.points-a.points||b.headToHead-a.headToHead||goals(a,b));
 }
-function groupMarkup(name,list){
- return `<section class="group"><h3>สาย ${escapeHTML(name)}</h3><table class="standings"><thead><tr><th scope="col">ทีม</th><th scope="col">แข่ง</th><th scope="col">ชนะ</th><th scope="col">เสมอ</th><th scope="col">แพ้</th><th scope="col">ได้–เสีย</th>${rulesOf(list[0].e.id).points?'<th scope="col">แต้ม</th>':''}</tr></thead><tbody>${standings(list).map(r=>`<tr><th scope="row">${sideMarkup(r.team)}</th><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.scored}–${r.conceded}</td>${r.points===undefined?'':`<td><strong>${r.points}</strong></td>`}</tr>`).join('')}</tbody></table><ol class="fixtures">${list.map(m=>`<li class="fixture"><time>${shortWhen(m.e).split(' • ').map(part=>`<b>${part}</b>`).join('')}${statusMark(m.e)}</time><div>${sidesMarkup(m)}</div></li>`).join('')}</ol></section>`;
+// ---- One page per type: the bracket or the programme ----
+// The page, the picture and the printed text are all drawn from poster(), so they cannot disagree.
+// Each page stands on its own (event, type, day, place, time of the data) because people send screenshots of it to players.
+const ALL_TYPES='ทุกประเภท';
+let bracketSport='',bracketCategory='',posterView='bracket',posterPicked=false,posterHTML='',readAt=null;
+const typeOf=(sport,category)=>category.replace(sport?.name||'','').trim()||category;
+const ownTime=e=>undecided(e)||sharesStart(e)?'':clock(e.date)+' น.';
+function readPosterLink(){
+ if(currentRoute()!=='results')return;
+ const asked=new URLSearchParams(location.hash.split('?')[1]||'');if(!asked.get('sport'))return;
+ openPoster(asked.get('sport'),asked.get('type')||'',asked.get('view'));
 }
-let bracketSport='',bracketCategory='',bracketHTML='';
-function drawBracket(){
- const list=sports.filter(s=>s.id!=='athletics');if(!list.length)return;
+function openPoster(sport,category='',view='bracket'){bracketSport=sport;bracketCategory=category;posterView=view==='program'?'program':'bracket';posterPicked=true}
+function posterAddress(){
+ if(!posterPicked||!bracketSport)return {};
+ return {sport:bracketSport,...(bracketCategory&&new Set(matches.filter(m=>m.e.id===bracketSport).map(m=>m.category)).size!==1?{type:typeOf(sports.find(s=>s.id===bracketSport),bracketCategory)}:{}),...(posterView==='program'?{view:'program'}:{})};
+}
+const colorOf=name=>{const color=teamOf(name)?.color||'';return /^#[a-f0-9]{6}$/i.test(color)?color:''};
+function matchModel(m,sport,byNo){
+ const e=m.e,sides=(m.teams||[]).map((name,i)=>{
+  // A place still waiting for a winner says who it is waiting for, once both of them are known.
+  const from=name.match(/^ผู้(ชนะ|แพ้)คู่ที่ (\d+)$/),source=from&&byNo?.get(Number(from[2])),two=source&&source.teams.every(t=>!WAITING.test(t))?source.teams.map(t=>t.replace(/^คปสอ\.\s*/,'')).join(' หรือ '):'';
+  return {name,color:colorOf(name),waiting:WAITING.test(name),hint:two,score:m.score?.[i],won:m.winner===i,lost:m.winner===1-i};
+ });
+ return {key:e.key,no:m.no||0,type:m.category?typeOf(sport,m.category):'',round:m.round||'',day:thaiDate(e.date,{day:'numeric',month:'short'}),time:ownTime(e),undecided:undecided(e),court:e.court||'',state:phase(m),label:e.label||e.name,sides};
+}
+function wiresOf(rounds,final){
+ const drawn=rounds.flatMap(r=>r.list),byNo=new Map(drawn.map(m=>[m.no,m])),wires=[];
+ const wire=(m,to,side)=>{const won=m.winner!==undefined;wires.push({from:m.no,fromSide:won?m.winner:null,to,side,state:won?'won':m.e.status==='live'?'live':'idle',color:won?colorOf(m.teams[m.winner]):''})};
+ for(const m of drawn)m.sides.forEach((name,side)=>{const from=name.match(/^ผู้ชนะคู่ที่ (\d+)$/),source=from&&byNo.get(Number(from[1]));if(source&&source!==m)wire(source,m.no,side)});
+ if(final)wire(final,'champion',0);
+ return wires.sort((a,b)=>a.from-b.from);
+}
+function poster(){
+ const list=sports.filter(s=>s.id!=='athletics');if(!list.length)return null;
  if(!list.some(s=>s.id===bracketSport)){
   const now=Date.now(),next=events.find(e=>list.some(s=>s.id===e.id)&&(e.status==='live'||e.date.getTime()+(undecided(e)?864e5:0)>now));
-  bracketSport=(next||list[0]).id;
+  bracketSport=(next||list[0]).id;bracketCategory='';posterPicked=false;
  }
- const parts=events.filter(e=>e.id===bracketSport).map(matchParts).filter(Boolean),categories=[...new Set(parts.map(m=>m.category))];
- if(!categories.includes(bracketCategory))bracketCategory=categories[0]||'';
- const sport=list.find(s=>s.id===bracketSport);
- const chip=(kind,value,text,on)=>`<button type="button" data-bracket-${kind}="${escapeHTML(value)}" aria-pressed="${on}">${text}</button>`;
- const picker=sportCards(list,'data-bracket-sport',bracketSport);
- const types=categories.length>1?categories.map(c=>chip('category',c,escapeHTML(c.replace(sport.name,'')||c),c===bracketCategory)).join(''):'';
- const matches=categoryMatches(bracketSport,bracketCategory),groups=new Map(),rounds=new Map(),third=[];
- for(const m of matches){
-  const group=m.round.match(GROUP_ROUND),into=group?groups:rounds,key=group?group[1]:m.round;
-  if(m.round==='ชิงอันดับ 3')third.push(m);else into.set(key,(into.get(key)||[]).concat(m));
+ const sport=list.find(s=>s.id===bracketSport),own=matches.filter(m=>m.e.id===sport.id),categories=[...new Set(own.map(m=>m.category).filter(Boolean))],program=posterView==='program';
+ const all=program&&categories.length>1&&bracketCategory===ALL_TYPES;
+ if(!all)bracketCategory=categories.find(c=>c===bracketCategory||typeOf(sport,c)===bracketCategory)||categories[0]||'';
+ const mine=all||!categories.length?own:own.filter(m=>m.category===bracketCategory),byNo=all?null:new Map(mine.map(m=>[m.no,m])),model=m=>matchModel(m,sport,byNo);
+ const days=[...new Map(mine.map(m=>[dayKey(m.e),m.e])).entries()].map(([key,e])=>({key,title:`${longDay(e)} ${e.year+543}`,rows:mine.filter(m=>dayKey(m.e)===key).map(model)}));
+ const first=mine[0]?.e,last=mine.at(-1)?.e,shared=mine.some(m=>!undecided(m.e)&&sharesStart(m.e));
+ const range=!first?'':days.length===1?days[0].title:first.month===last.month&&first.year===last.year?`${first.day}–${last.day} ${THMONTH[first.month]} ${first.year+543}`:`${thaiDate(first.date,{day:'numeric',month:'short'})} – ${thaiDate(last.date,{day:'numeric',month:'short',year:'numeric'})}`;
+ const out={sport:{id:sport.id,name:sport.name,color:sport.color},view:posterView,kind:program?'โปรแกรมแข่งขัน':'สายการแข่งขัน',title:!categories.length?sport.name:all?`${sport.name} ${ALL_TYPES}`:bracketCategory,
+  categories,all,when:range,hours:days.length!==1?'':dayTimes(mine)+(shared?' เวลารายคู่จะแจ้งให้ทราบอีกครั้ง':''),venues:[...new Set(mine.map(m=>venueText(m.e)))],days,groups:[],rounds:[],third:[],wires:[],champion:null,sharedThird:false,drawn:categories.length>0};
+ if(program||!categories.length)return out;
+ const groups=new Map(),rounds=new Map(),third=[];
+ for(const m of [...mine].sort((a,b)=>a.no-b.no)){
+  const group=m.round.match(GROUP_ROUND);
+  if(group)groups.set(group[1],(groups.get(group[1])||[]).concat(m));
+  else if(m.round==='ชิงอันดับ 3')third.push(m);
+  else rounds.set(m.round,(rounds.get(m.round)||[]).concat(m));
  }
- let body='';
- if(!matches.length)body='<div class="empty-state"><span class="big">🗓️</span>รอประกาศคู่แข่งขัน</div>';
- if(groups.size)body+=`<h2>รอบแรก แบ่งสาย</h2><p class="bracket-note">พบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ ลำดับในตารางเรียงจากผลที่บันทึก ผู้จัดเป็นผู้ยืนยันทีมเข้ารอบ</p><div class="groups">${[...groups].sort(([a],[b])=>a<b?-1:1).map(([name,list])=>groupMarkup(name,list)).join('')}</div>`;
- if(rounds.size){
-  const final=rounds.get('ชิงชนะเลิศ')?.at(-1),champion=final&&final.winner!==undefined&&final.teams[final.winner];
-  body+=`<h2>${groups.size?'รอบแพ้คัดออก':'สายการแข่งขัน'}</h2><p class="bracket-note scroll-hint">เลื่อนไปทางขวาเพื่อดูรอบถัดไป →</p><div class="bracket" tabindex="0" role="region" aria-label="ผังสายการแข่งขัน ${escapeHTML(bracketCategory)}">${[...rounds].map(([name,list])=>`<section class="round"><h3>${escapeHTML(name)}</h3><div class="slots">${list.map(m=>`<div class="slot">${matchCard(m)}</div>`).join('')}</div></section>`).join('')}${final?`<section class="round champion"><h3>ชนะเลิศ</h3><div class="slots"><div class="slot"><div class="trophy"><span aria-hidden="true">🏆</span>${champion?sideMarkup(champion):'รอผลการแข่งขัน'}</div></div></div></section>`:''}</div>`;
- }
- if(third.length)body+=`<h2>ชิงอันดับ 3</h2><div class="third">${third.map(matchCard).join('')}</div>`;
- else if(rulesOf(bracketSport).sharedThird&&rounds.size)body+='<h2>อันดับ 3 ร่วม</h2><p class="bracket-note">ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศทั้งสองทีมครองอันดับ 3 ร่วมกัน</p>';
- // The page refreshes every minute; rewriting only on change keeps the scroll position and keyboard focus.
- {const img=document.getElementById('resultScene');if(img&&sport)img.src=art('scene',sport.id)}
- if(picker+types+body===bracketHTML)return;
- bracketHTML=picker+types+body;
- document.getElementById('bracketSports').innerHTML=picker;document.getElementById('bracketCategories').innerHTML=types;document.getElementById('bracketView').innerHTML=body;
+ const final=rounds.get('ชิงชนะเลิศ')?.at(-1),winner=final?.winner===undefined?'':final.teams[final.winner];
+ out.groups=[...groups].sort(([a],[b])=>a<b?-1:1).map(([name,list])=>({name,points:Boolean(rulesOf(sport.id).points),table:standings(list).map(row=>({...row,color:colorOf(row.team)})),live:list.filter(m=>m.e.status==='live').map(model)}));
+ out.rounds=[...rounds].map(([name,list])=>({name,final:list.includes(final),matches:list.map(model)}));
+ out.wires=wiresOf([...rounds].map(([name,list])=>({name,list})),final);
+ out.champion=winner?{name:winner,color:colorOf(winner)}:null;out.third=third.map(model);out.sharedThird=Boolean(!third.length&&rulesOf(sport.id).sharedThird&&rounds.size);
+ return out;
 }
+const stateMark=c=>PHASE[c.state]?`<span class="mark ${c.state}">${PHASE[c.state]}</span>`:'';
+const cardSide=s=>sideMarkup(s.name,s.score,s.won,s);
+function matchCard(c,dated){
+ const facts=[dated?c.day:'',c.time||(dated&&c.undecided?'รอประกาศเวลา':''),c.court].filter(Boolean).map(fact=>` <b>${escapeHTML(fact)}</b>`).join('');
+ return `<article class="match${['live','cancelled','postponed'].includes(c.state)?' '+c.state:''}" data-no="${c.no}"><header><span>คู่ที่ ${c.no}</span>${facts} ${stateMark(c)}</header>${c.sides.map(cardSide).join('')}</article>`;
+}
+// One line of a programme: when and where, then the two sides with the score between them.
+function programRow(c,{date=false,tag='li',type='',extra=''}={}){
+ const [a,b]=c.sides,middle=a?.score===undefined?'พบ':`${a.score} – ${b.score}`;
+ return `<${tag} class="${extra}prow${c.state==='live'?' live':''}"><div class="ptime">${date?`<small>${c.day}</small>`:''}<b${c.time?'':' class="unset"'}>${c.time||'รอเวลา'}</b>${c.court?`<small class="pcourt">${escapeHTML(c.court)}</small>`:''}</div><div class="pbody">${c.no?`<small>${[`คู่ที่ ${c.no}`,type&&c.type,c.round].filter(Boolean).map(escapeHTML).join(' • ')} ${stateMark(c)}</small>`:''}${a?`<div class="pteams">${cardSide({...a,score:undefined})}<b class="pmid">${middle}</b>${cardSide({...b,score:undefined})}</div>`:`<strong>${escapeHTML(c.label)}</strong>`}</div></${tag}>`;
+}
+function groupMarkup(g){
+ return `<section class="group"><h3>สาย ${escapeHTML(g.name)}</h3><table class="standings"><thead><tr><th scope="col">ทีม</th><th scope="col">แข่ง</th><th scope="col">ชนะ</th><th scope="col">เสมอ</th><th scope="col">แพ้</th><th scope="col">ได้–เสีย</th>${g.points?'<th scope="col">แต้ม</th>':''}</tr></thead><tbody>${g.table.map(r=>`<tr><th scope="row">${sideMarkup(r.team)}</th><td>${r.played}</td><td>${r.won}</td><td>${r.drawn}</td><td>${r.lost}</td><td>${r.scored}–${r.conceded}</td>${g.points?`<td><strong>${r.points}</strong></td>`:''}</tr>`).join('')}</tbody></table>${g.live.map(c=>programRow(c,{tag:'div',extra:'gnow '})).join('')}</section>`;
+}
+function bracketMarkup(p){
+ const dated=p.days.length>1;let body='';
+ if(p.groups.length)body+=`<h3 class="poster-part">รอบแรก แบ่งสาย</h3><div class="groups">${p.groups.map(groupMarkup).join('')}</div><p class="bracket-note">พบกันหมดในสาย ที่ 1 และ 2 ของสายเข้ารอบรองชนะเลิศ ลำดับในตารางเรียงจากผลที่บันทึก ผู้จัดเป็นผู้ยืนยันทีมเข้ารอบ</p>`;
+ if(p.rounds.length){
+  const trophy=`<div class="trophy${p.champion?' won':''}"><b><span aria-hidden="true">🏆</span> ชนะเลิศ</b> ${p.champion?sideMarkup(p.champion.name):'<small>รอผลการแข่งขัน</small>'}</div>`;
+  body+=`${p.groups.length?'<h3 class="poster-part">รอบแพ้คัดออก</h3>':''}<div class="bracket${p.rounds.length>3?' many':''}" tabindex="0" role="region" aria-label="ผังสายการแข่งขัน ${escapeHTML(p.title)}">${p.rounds.map(r=>`<section class="round"><h4>${escapeHTML(r.name)}</h4><div class="slots">${r.matches.map(c=>`<div class="slot${r.final?' final':''}">${r.final&&c===r.matches.at(-1)?trophy:''}${matchCard(c,dated)}</div>`).join('')}</div></section>`).join('')}</div>`
+   +(p.wires.length?`<ul class="wire-key" aria-label="ความหมายของเส้น"><li class="won">ผู้ชนะไปรอรอบถัดไป</li><li class="live">กำลังแข่ง</li><li>ยังไม่แข่ง</li></ul>`:'');
+ }
+ if(p.third.length)body+=`<h3 class="poster-part">ชิงอันดับ 3</h3><div class="third">${p.third.map(c=>matchCard(c,dated)).join('')}</div>`;
+ else if(p.sharedThird)body+='<p class="bracket-note"><b>อันดับ 3 ร่วม</b> ไม่มีการชิงอันดับ 3 ทีมที่แพ้รอบรองชนะเลิศทั้งสองทีมครองอันดับ 3 ร่วมกัน</p>';
+ return body;
+}
+const programMarkup=p=>p.days.map(d=>`<section class="pday">${p.days.length>1?`<h3 class="poster-part">${d.title}</h3>`:''}<ol>${d.rows.map(c=>programRow(c,{type:p.all})).join('')}</ol></section>`).join('');
+function drawBracket(){
+ const p=poster();if(!p)return;
+ const chip=(kind,value,text,on)=>`<button type="button" data-${kind}="${escapeHTML(value)}" aria-pressed="${on}">${escapeHTML(text)}</button>`;
+ const picker=sportCards(sports.filter(s=>s.id!=='athletics'),'data-bracket-sport',p.sport.id);
+ const types=p.categories.length>1?[...p.categories,...(p.view==='program'?[ALL_TYPES]:[])].map(c=>chip('bracket-category',c,typeOf(p.sport,c),c===bracketCategory)).join(''):'';
+ const views=[['bracket','สายการแข่งขัน'],['program','โปรแกรมแข่งขัน']].map(([id,text])=>chip('poster-view',id,text,id===p.view)).join('');
+ const ready=p.view==='program'?p.days.length>0:p.drawn;
+ const head=`<img src="${logo()}" alt="" width="56" height="58"><div><p>กีฬา สา’สุข สตูล 2570 <span>${p.kind}</span></p><h2 id="posterTitle">${escapeHTML(p.title)}</h2>${p.when?`<p class="poster-when"><b>${p.when}</b>${p.hours?` ${p.hours}`:''}</p>`:''}<p>${p.venues.map(escapeHTML).join(' / ')}</p></div>`;
+ const body=!ready?`<div class="empty-state"><span class="big">🗓️</span>${p.view==='program'?'รอประกาศกำหนดการ':'รอประกาศคู่แข่งขัน'}</div>`:p.view==='program'?programMarkup(p):bracketMarkup(p);
+ document.getElementById('resultScene').src=art('scene',p.sport.id);
+ document.getElementById('posterImage').hidden=!ready;
+ document.getElementById('posterHost').textContent='ดูผลล่าสุดที่ '+(HOST?HOST.replace('https://',''):location.host);
+ if(readAt)document.getElementById('posterAsOf').textContent='ข้อมูล ณ '+readAt.toLocaleString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})+' น.';
+ // The page refreshes every minute; rewriting only on change keeps the scroll position and keyboard focus.
+ const html=picker+types+views+head+body;if(html===posterHTML)return;
+ posterHTML=html;
+ for(const [id,part] of [['bracketSports',picker],['bracketCategories',types],['posterViews',views],['posterHead',head],['bracketView',body]])document.getElementById(id).innerHTML=part;
+ drawWires();
+}
+// Lines are laid over the finished page, because only then is it known where each card and each name stands.
+function drawWires(){
+ const box=document.getElementById('bracketView').querySelector('.bracket');if(!box?.offsetWidth)return;
+ const at=box.getBoundingClientRect(),place=el=>{const r=el.getBoundingClientRect();return {left:r.left-at.left+box.scrollLeft,right:r.right-at.left+box.scrollLeft,top:r.top-at.top,bottom:r.bottom-at.top,middle:(r.top+r.bottom)/2-at.top}};
+ const card=no=>box.querySelector(`[data-no="${no}"]`),row=(no,side)=>card(no).querySelectorAll('.side')[side];
+ const order={idle:0,won:1,live:2},paths=poster().wires.sort((a,b)=>order[a.state]-order[b.state]).map(w=>{
+  const from=place(card(w.from)),style=w.color?` style="--team:${w.color}"`:'';let d;
+  if(w.to==='champion'){const x=(from.left+from.right)/2;d=`M${x} ${from.top}V${place(box.querySelector('.trophy')).bottom}`}
+  else{
+   const y=w.fromSide===null?from.middle:place(row(w.from,w.fromSide)).middle,to=place(card(w.to)),end=place(row(w.to,w.side)).middle,x=(from.right+to.left)/2,bend=Math.min(6,Math.abs(end-y)/2,(to.left-from.right)/2),way=Math.sign(end-y);
+   d=`M${from.right} ${y}H${x-bend}q${bend} 0 ${bend} ${bend*way}V${end-bend*way}q0 ${bend*way} ${bend} ${bend*way}H${to.left}`;
+  }
+  return `<path class="${w.state}" d="${d}"${style}/>`;
+ });
+ box.querySelector('svg.wires')?.remove();
+ box.insertAdjacentHTML('beforeend',`<svg class="wires" width="${box.scrollWidth}" height="${box.clientHeight}" aria-hidden="true">${paths.join('')}</svg>`);
+}
+if(globalThis.ResizeObserver)new ResizeObserver(()=>drawWires()).observe(document.getElementById('bracketView'));
 // `key` is the card's data attribute in camel case. Focus stays on the card that was pressed.
 function pickSport(id,key,set){
  const box=document.getElementById(id),attribute='data-'+key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
  box.addEventListener('click',event=>{const button=event.target.closest('['+attribute+']');if(!button)return;set(button.dataset[key]);box.querySelector('[aria-pressed="true"]')?.focus()});
 }
-function pickBracket(id,attribute,set){
- const box=document.getElementById(id);
- box.addEventListener('click',event=>{const button=event.target.closest('['+attribute+']');if(!button)return;set(button.dataset);drawBracket();box.querySelector('[aria-pressed="true"]')?.focus()});
+function pickPoster(id,key,set){
+ const box=document.getElementById(id),attribute='data-'+key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
+ box.addEventListener('click',event=>{
+  const button=event.target.closest('['+attribute+']');if(!button)return;
+  set(button.dataset[key]);posterPicked=true;drawBracket();history.replaceState({},'',address('results'));box.querySelector('[aria-pressed="true"]')?.focus();
+ });
 }
-pickBracket('bracketSports','data-bracket-sport',d=>{bracketSport=d.bracketSport;bracketCategory=''});
-pickBracket('bracketCategories','data-bracket-category',d=>{bracketCategory=d.bracketCategory});
+pickPoster('bracketSports','bracketSport',id=>{bracketSport=id;bracketCategory=''});
+pickPoster('bracketCategories','bracketCategory',category=>{bracketCategory=category});
+pickPoster('posterViews','posterView',view=>{posterView=view});
 for(const id of ['sportPrograms','rulesView'])document.getElementById(id).addEventListener('click',event=>{
- const link=event.target.closest('[data-bracket-link]'),rules=event.target.closest('[data-rules-link]');
- if(link){bracketSport=link.dataset.bracketLink;bracketCategory='';setRoute('results')}
+ const link=event.target.closest('[data-bracket-link]'),program=event.target.closest('[data-program-link]'),rules=event.target.closest('[data-rules-link]');
+ if(link){openPoster(link.dataset.bracketLink);setRoute('results')}
+ else if(program){openPoster(program.dataset.programLink,'','program');setRoute('results')}
  else if(rules){rulesSport=rules.dataset.rulesLink;setRoute('rules')}
 });
 document.getElementById('rulesSports').addEventListener('click',event=>{
@@ -1456,7 +1616,8 @@ document.querySelectorAll('[data-newstype]').forEach(el=>el.addEventListener('cl
 // The followed team lives in the address (#home?team=orange), so a reload, a bookmark or a shared link keeps it.
 const PAUSED=['live','cancelled','postponed'];
 let matches=[],assignments,myTeam='',linkedTeam='',pickingTeam=false,agendaDay='',agendaTeam='all';
-const address=route=>route==='rules'?'#rules'+(rulesSport?'?sport='+encodeURIComponent(rulesSport):''):route==='manager'&&currentRoute()==='manager'?location.hash:route==='newsletter'?'#newsletter'+(letterSport?'?sport='+encodeURIComponent(letterSport):''):'#'+route+(['home','schedule','results','news'].includes(route)&&(myTeam||linkedTeam)?'?team='+encodeURIComponent(myTeam||linkedTeam):'');
+const withQuery=asked=>{const query=new URLSearchParams(asked).toString();return query?'?'+query:''};
+const address=route=>route==='rules'?'#rules'+(rulesSport?'?sport='+encodeURIComponent(rulesSport):''):route==='manager'&&currentRoute()==='manager'?location.hash:route==='newsletter'?'#newsletter'+(letterSport?'?sport='+encodeURIComponent(letterSport):''):'#'+route+withQuery({...(['home','schedule','results','news'].includes(route)&&(myTeam||linkedTeam)?{team:myTeam||linkedTeam}:{}),...(route==='results'?posterAddress():{})});
 const currentRoute=()=>location.hash.slice(1).split('?')[0]||'home';
 const isTeam=id=>teams.some(t=>t.id===id),byId=id=>teams.find(t=>t.id===id);
 const isMine=name=>Boolean(myTeam)&&teamOf(name)?.id===myTeam;
@@ -1496,7 +1657,7 @@ function onCourt(){
  });
 }
 function drawTicker(){
- const list=onCourt(),text=m=>m.session?`<strong>${escapeHTML(m.session.name)}</strong> เริ่ม ${clock(m.e.date)} น.`:`<strong>${escapeHTML(roundText(m))}</strong> ${m.teams?m.score?`${escapeHTML(m.teams[0])} <b>${m.score[0]} – ${m.score[1]}</b> ${escapeHTML(m.teams[1])}`:m.teams.map(escapeHTML).join(' พบ '):escapeHTML(m.e.label||'')}`,at=m=>venueText(m.e)===NO_VENUE?'':` • ${escapeHTML(venueText(m.e))}`;
+ const list=onCourt(),text=m=>m.session?`<strong>${escapeHTML(m.session.name)}</strong> เริ่ม ${clock(m.e.date)} น.`:`<strong>${escapeHTML(roundText(m))}</strong> ${m.teams?m.score?`${escapeHTML(m.teams[0])} <b>${m.score[0]} – ${m.score[1]}</b> ${escapeHTML(m.teams[1])}`:m.teams.map(escapeHTML).join(' พบ '):escapeHTML(m.e.label||'')}`,at=m=>(m.e.court?' • '+escapeHTML(m.e.court):'')+(venueText(m.e)===NO_VENUE?'':` • ${escapeHTML(venueText(m.e))}`);
  const line=(m,tag)=>`<li><${tag}${tag==='a'?' '+openBracket(m):''}><span aria-hidden="true">${escapeHTML(m.e.icon)}</span> ${text(m)}${at(m)}</${tag}></li>`;
  document.getElementById('ticker').hidden=!list.length;
  paint('tickerItems',list.map(m=>line(m,m.e.id==='athletics'?'span':'a')).join(''));paint('tickerCopy',list.map(m=>line(m,'span')).join(''));
@@ -1518,7 +1679,7 @@ const roundText=m=>m.category?`${m.category} • ${m.round}`:m.e.name;
 const openBracket=m=>`href="#results" data-open-sport="${escapeHTML(m.e.id)}" data-open-category="${escapeHTML(m.category||'')}"`;
 function matchRow(m,{date=false,venue=false}={}){
  const e=m.e,p=phase(m),note=PHASE[p]||(p==='done'&&!m.score?'จบแล้ว รอคะแนน':''),tag=e.id==='athletics'?'div':'a';
- return `<li><${tag} class="mrow"${tag==='a'?' '+openBracket(m):''}><div class="mtime">${date?`<b>${thaiDate(e.date,{day:'numeric',month:'short'})}</b>`:''}<span${undecided(e)?' class="unset"':''}>${slotText(e).replace('ตั้งแต่ ','<small>ตั้งแต่</small> ')}</span></div><div class="mbody"><small><span aria-hidden="true">${escapeHTML(e.icon)}</span> ${escapeHTML(roundText(m))}${venue?' • '+escapeHTML(venueText(e)):''}</small>${m.teams?sidesMarkup(m):`<strong>${escapeHTML(e.label||e.name)}</strong>`}</div>${note?`<span class="mstatus ${p}">${note}</span>`:''}</${tag}></li>`;
+ return `<li><${tag} class="mrow"${tag==='a'?' '+openBracket(m):''}><div class="mtime">${date?`<b>${thaiDate(e.date,{day:'numeric',month:'short'})}</b>`:''}<span${undecided(e)?' class="unset"':''}>${slotText(e).replace('ตั้งแต่ ','<small>ตั้งแต่</small> ')}</span></div><div class="mbody"><small><span aria-hidden="true">${escapeHTML(e.icon)}</span> ${escapeHTML(roundText(m))}${e.court?' • '+escapeHTML(e.court):''}${venue?' • '+escapeHTML(venueText(e)):''}</small>${m.teams?sidesMarkup(m):`<strong>${escapeHTML(e.label||e.name)}</strong>`}</div>${note?`<span class="mstatus ${p}">${note}</span>`:''}</${tag}></li>`;
 }
 // Facts shared by the whole list are said once above it instead of on every row.
 function listNote(list){
@@ -1586,7 +1747,7 @@ function teamBoard(team){
  let hero;
  if(next){
   const side=next.teams.findIndex(isMine),live=is(next,'live');
-  hero=`<section class="next-match"><p class="next-label">${live?'<i></i>กำลังแข่งขัน':'นัดต่อไป • '+awayText(daysUntil(next.e))}</p><h3>พบ ${escapeHTML(next.teams[1-side])}</h3>${next.score?`<p class="next-score">${next.score[side]} – ${next.score[1-side]}</p>`:''}<p>${escapeHTML(roundText(next))}</p><p class="next-when">${longDay(next.e)} • ${undecided(next.e)?'รอประกาศเวลา':slotText(next.e)+' น.'}<br>${escapeHTML(venueText(next.e))}</p><p class="next-links">${mapLink(venueText(next.e),'เปิดแผนที่')}<a ${openBracket(next)}>ดูสายการแข่งขัน →</a></p></section>`;
+  hero=`<section class="next-match"><p class="next-label">${live?'<i></i>กำลังแข่งขัน':'นัดต่อไป • '+awayText(daysUntil(next.e))}</p><h3>พบ ${escapeHTML(next.teams[1-side])}</h3>${next.score?`<p class="next-score">${next.score[side]} – ${next.score[1-side]}</p>`:''}<p>${escapeHTML(roundText(next))}</p><p class="next-when">${longDay(next.e)} • ${undecided(next.e)?'รอประกาศเวลา':slotText(next.e)+' น.'}${next.e.court?' • '+escapeHTML(next.e.court):''}<br>${escapeHTML(venueText(next.e))}</p><p class="next-links">${mapLink(venueText(next.e),'เปิดแผนที่')}<a ${openBracket(next)}>ดูสายการแข่งขัน →</a></p></section>`;
  }else hero=`<section class="next-match quiet"><h3>ยังไม่มีนัดถัดไป</h3><p>ถ้าทีมเข้ารอบ คู่แข่งขันจะขึ้นที่นี่เมื่อผู้จัดยืนยัน</p></section>`;
  return `<header class="team-bar"${swatch(team)}><div><h2 id="teamHeading" tabindex="-1">${escapeHTML(team.name)}</h2><p>${escapeHTML(team.agency)}</p></div><div class="team-tools">${window.SATUN_VERCEL?'<button type="button" class="btn btn-outline" data-share-team>แชร์ให้ทีม</button>':''}<button type="button" class="btn btn-outline" data-change-team>เปลี่ยนทีม</button></div></header>
 <div class="home-cols"><div>${hero}${list('ผลล่าสุดของทีม',past)}${list('นัดถัดไป',coming)}<button type="button" class="text-link" data-go-day="all" data-go-team="${escapeHTML(team.id)}">ดูครบทั้ง ${mine.length} นัด →</button></div><section aria-labelledby="progressTitle"><h3 id="progressTitle">ความคืบหน้าแต่ละกีฬา</h3><ul class="progress-list">${teamProgress(team).join('')}</ul></section></div>`;
@@ -1664,7 +1825,7 @@ function readRulesLink(){if(currentRoute()==='rules')rulesSport=new URLSearchPar
 function readLetterLink(){if(currentRoute()==='newsletter')letterSport=new URLSearchParams(location.hash.split('?')[1]||'').get('sport')||''}
 function letterMatch(m){
  const e=m.e;
- return {key:e.key,category:m.category||e.name,round:m.round||'',no:m.no,label:e.label||e.name,live:e.status==='live',day:longDay(e)+' '+(e.year+543),venue:e.venue||'',
+ return {key:e.key,category:m.category||e.name,round:m.round||'',no:m.no,label:e.label||e.name,live:e.status==='live',day:longDay(e)+' '+(e.year+543),venue:e.venue||'',court:e.court||'',
   time:undecided(e)?'':clock(e.date),shared:!undecided(e)&&sharesStart(e),
   teams:m.teams?m.teams.map((name,i)=>{const t=teamOf(name),played=m.score&&m.done;return {name,team:t?.name||'',color:t?.color||'',waiting:WAITING.test(name),score:played?m.score[i]:undefined,won:m.winner===i}}):null};
 }
@@ -1673,7 +1834,7 @@ function letterHeadline(sport,lead,played){
  if(!lead.score||!lead.done)return lead.teams&&played?`${lead.teams[0]} พบ ${lead.teams[1]}`:`${sport.name}เริ่มแข่ง ${thaiDate(lead.e.date,{day:'numeric',month:'long'})}`;
  if(lead.winner===undefined)return `${lead.teams[0]} เสมอ ${lead.teams[1]}`;
  const winner=lead.teams[lead.winner],what=lead.category||sport.name;
- const said={'ชิงชนะเลิศ':'แชมป์','ชิงอันดับ 3':'คว้าอันดับ 3 ','รอบรองชนะเลิศ':'เข้าชิงชนะเลิศ','รอบ 8 ทีม':'เข้ารอบรองชนะเลิศ','รอบคัดเลือก':'เข้ารอบรองชนะเลิศ'}[lead.round];
+ const said={'ชิงชนะเลิศ':'แชมป์','ชิงอันดับ 3':'คว้าอันดับ 3 ','รอบรองชนะเลิศ':'เข้าชิงชนะเลิศ','รอบ 8 ทีม':'เข้ารอบรองชนะเลิศ','รอบคัดเลือก':'เข้ารอบรองชนะเลิศ','รอบแรก':'เข้ารอบรองชนะเลิศ'}[lead.round];
  return said?`${winner} ${said}${/^[A-Za-z]/.test(what)?' ':''}${what}`:`${winner} ชนะ ${lead.teams[1-lead.winner]}`;
 }
 function newsletter(id,key=''){
@@ -1715,7 +1876,7 @@ document.addEventListener('click',event=>{
  else if(hit('data-change-team')){pickingTeam=true;drawHome();focus('teamPicker','[aria-pressed="true"]')}
  else if(hit('data-share-team'))shareTeam();
  else if(b=hit('data-letter')){event.preventDefault();openLetter(b.dataset.letter==='current'?bracketSport:b.dataset.letter);setRoute('newsletter')}
- else if(b=hit('data-open-sport')){event.preventDefault();bracketSport=b.dataset.openSport;bracketCategory=b.dataset.openCategory||'';setRoute('results')}
+ else if(b=hit('data-open-sport')){event.preventDefault();openPoster(b.dataset.openSport,b.dataset.openCategory||'');setRoute('results')}
  else if(b=hit('data-go-day')){agendaDay=b.dataset.goDay;agendaTeam=b.dataset.goTeam;currentCalendarSport='all';drawAgenda();drawPrograms();setRoute('schedule')}
  else if(b=hit('data-month'))turnMonth(Number(b.dataset.month));
  else if(b=hit('data-day')){
@@ -1734,11 +1895,13 @@ function drawAdmin(){let regs=getStore(LS.reg);document.getElementById('registra
 document.getElementById('exportBtn').addEventListener('click',()=>{const exportData={source:'SATUN SPORTS 2570 Google data',registrations:getStore(LS.reg),scores:getStore(LS.scores),articles:getStore(LS.articles)};const blob=new Blob([JSON.stringify(exportData,null,2)],{type:'application/json'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='satun-sports-export.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)});document.getElementById('clearDemo').hidden=true;
 
 // Resolves to true only when the person presses the button that names the action; Esc and the back gesture mean no.
+let answered=()=>{};
 function confirmBox({title,text='',yes='ลบ',no='ไม่ลบ'}){
  const box=document.getElementById('askBox');
  for(const [id,value] of [['askTitle',title],['askText',text],['askYes',yes],['askNo',no]])document.getElementById(id).textContent=value;
- box.returnValue='';box.showModal();
- return new Promise(done=>box.addEventListener('close',()=>done(box.returnValue==='yes'),{once:true}));
+ // The browser reports a close a moment late: when the box is open again by then, that report belongs to the question before.
+ answered(false);box.returnValue='';box.showModal();
+ return new Promise(done=>{answered=done;box.onclose=()=>{if(!box.open)done(box.returnValue==='yes')}});
 }
 // A short burst of confetti behind the tick after a list is saved. Decoration only.
 function celebrate(host){
@@ -1749,7 +1912,7 @@ function celebrate(host){
   bit.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(angle)*far}px,${Math.sin(angle)*far}px) rotate(${400*Math.random()}deg)`,opacity:1,offset:.45},{transform:`translate(${Math.cos(angle)*far*1.25}px,${Math.sin(angle)*far+190}px) rotate(${900*Math.random()}deg)`,opacity:0}],{duration:1100+500*Math.random(),easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>bit.remove();
  }
 }
-window.Satun={confirm:confirmBox,art,uploaded,site,rulesDefault,defaults,matchParts,teamOf,NO_VENUE,WAITING,get content(){return content},get teams(){return teams},celebrate,newsletter,get letterSport(){return letterSport},setCalendar(year,month){currentYear=year;currentMonth=month;drawCalendar()},get sports(){return sports},get events(){return events},get matches(){return matches},get myTeam(){return myTeam},needsResult,scoreSides,phase,daysUntil,dayKey,longDay,slotText,roundText,sideMarkup,sidesMarkup,mainDay,venueOf,refresh,rpc,escapeHTML,toast,when,undecided};
+window.Satun={poster,logo,confirm:confirmBox,art,uploaded,site,rulesDefault,defaults,matchParts,teamOf,NO_VENUE,courtOf,WAITING,get content(){return content},get teams(){return teams},celebrate,newsletter,get letterSport(){return letterSport},setCalendar(year,month){currentYear=year;currentMonth=month;drawCalendar()},get sports(){return sports},get events(){return events},get matches(){return matches},get myTeam(){return myTeam},needsResult,scoreSides,phase,daysUntil,dayKey,longDay,slotText,roundText,sideMarkup,sidesMarkup,mainDay,venueOf,refresh,rpc,escapeHTML,toast,when,undecided};
 // The two posters greet every visit until the last day staff chose; reloading a page does not bring them back.
 function greet(){
  const visit=globalThis.performance?.getEntriesByType?.('navigation')[0]?.type;
@@ -1760,7 +1923,7 @@ document.getElementById('welcome').addEventListener('click',event=>{if(event.tar
 // Edits come from the edge ahead of the slower match data. If they cannot, the page stands as written.
 // The announcement waits for whichever answers first, so one that staff switched off never flashes up.
 const early=window.SATUN_VERCEL&&globalThis.fetch?fetch('/api/content').then(r=>r.json()).then(r=>{if(!r.ok)throw Error(r.error);if(!freshContent){applyContent(r.data);drawVenues();drawFees()}}):Promise.reject();
-const started=(async()=>{readTeamLink();readLetterLink();readRulesLink();try{drawVenues();setRoute(location.hash.slice(1)||'home');await refresh()}catch(e){document.querySelectorAll('form button[type="submit"]').forEach(b=>b.disabled=true);for(const id of ['teamPicker','dayList'])paint(id,'');document.getElementById('dayNote').textContent='โหลดข้อมูลการแข่งขันไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';paint('dayMore','<button type="button" class="btn btn-outline" data-retry>ลองใหม่</button>');toast('เชื่อมต่อไม่ได้: '+e.message)}})();
+const started=(async()=>{readTeamLink();readLetterLink();readRulesLink();readPosterLink();try{drawVenues();setRoute(location.hash.slice(1)||'home');await refresh()}catch(e){document.querySelectorAll('form button[type="submit"]').forEach(b=>b.disabled=true);for(const id of ['teamPicker','dayList'])paint(id,'');document.getElementById('dayNote').textContent='โหลดข้อมูลการแข่งขันไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';paint('dayMore','<button type="button" class="btn btn-outline" data-retry>ลองใหม่</button>');toast('เชื่อมต่อไม่ได้: '+e.message)}})();
 Promise.any([early,started]).then(greet);
 })();
 </script>
