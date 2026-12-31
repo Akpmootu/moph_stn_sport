@@ -23,7 +23,8 @@ return (...args)=>fetch(['getPublicData','getNewsImage','registerCoordinator','r
 </script>`;
 let html=fs.readFileSync('apps-script/Index.html','utf8');
 html=html.replace('<body>', '<body><div id="connectionStatus" role="status" hidden style="position:relative;padding:12px 20px;background:#102745;color:white;text-align:center"></div>');
-html=html.replace('<!-- FEATURES -->',fs.readFileSync('apps-script/Features.html','utf8'));
+// Replacer functions keep '$&' and the like in the page source as written.
+html=html.replace('<!-- FEATURES -->',()=>fs.readFileSync('apps-script/Features.html','utf8')+fs.readFileSync('admin/panes.html','utf8'));
 html=html.replace('<script>',bridge+'\n<script>');
 // Remove only the Apps Script admin route, preserving new public routes.
 const routes=/const valid\s*=\s*\[([^\]]*)\]/;

@@ -8,7 +8,7 @@ function harness(){
   function file(blob){const id='file'+ ++counter;const f={getId:()=>id,getName:()=>blob.name,getBlob:()=>blob,moveTo:()=>{},setTrashed:()=>files.delete(id)};files.set(id,f);return f}
   const folder={getId:()=> 'folder1',createFile:file};
   const context={ContentService:{MimeType:{JSON:'application/json'},createTextOutput:value=>({value,setMimeType(){return this}})},console:{log:()=>{}},Session:{getActiveUser:()=>({getEmail:()=>email})},LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})},PropertiesService:{getScriptProperties:()=>({getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v)})},SpreadsheetApp:{create:()=>ss,openById:()=>ss},DriveApp:{createFolder:()=>folder,getFolderById:()=>folder,getFileById:id=>files.get(id)||{moveTo:()=>{}}},CacheService:{getScriptCache:()=>({get:k=>cache.get(k),put:(k,v)=>cache.set(k,v)})},Utilities:{getUuid:()=> 'uuid'+ ++counter,base64Decode:s=>[...Buffer.from(s,'base64')],base64Encode:b=>Buffer.from(b).toString('base64'),base64EncodeWebSafe:b=>Buffer.from(String(b)).toString('base64url'),computeHmacSha256Signature:(payload,secret)=>[...require('node:crypto').createHmac('sha256',secret).update(asGoogleReads(payload)).digest()],computeDigest:(_,s)=>s,DigestAlgorithm:{SHA_256:'SHA_256'},newBlob:(bytes,mime,name)=>({name,getBytes:()=>bytes,getContentType:()=>mime})}};
-  vm.createContext(context);for(const f of ['Seed.gs','Code.gs','Management.gs'])vm.runInContext(fs.readFileSync('apps-script/'+f,'utf8'),context);
+  vm.createContext(context);for(const f of ['Seed.gs','Code.gs','Management.gs','Content.gs'])vm.runInContext(fs.readFileSync('apps-script/'+f,'utf8'),context);
   return {api:context,sheets,props,files,as:e=>email=e};
 }
 

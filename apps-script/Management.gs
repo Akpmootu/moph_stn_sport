@@ -16,17 +16,14 @@ function requireOwner_(){
  else requireAdmin_();
 }
 function upsert_(name,key,obj){
- const index=rows_(name).findIndex(row=>row[key]===obj[key]);
+ // Physical rows: an empty line in the sheet must never shift the change onto another record.
+ const column=TABLES[name].indexOf(key),index=db_().getSheetByName(name).getDataRange().getValues().findIndex((row,i)=>i>0&&String(row[column])===obj[key]);
  if(index<0)return append_(name,obj);
  const row=cells_(name,obj);
- const range=db_().getSheetByName(name).getRange(index+2,1,1,row.length);range.setNumberFormat('@');range.setValues([row]);
+ const range=db_().getSheetByName(name).getRange(index+1,1,1,row.length);range.setNumberFormat('@');range.setValues([row]);
 }
 function audit_(action,target){append_('AuditLog',{id:Utilities.getUuid(),actor:lineActor_||OWNER_EMAIL,action,target,created:new Date().toISOString()})}
-function publicEvents_(){
- const sheet=db_().getSheetByName('Events');
- if(sheet&&sheet.getLastRow()>1)return rows_('Events');
- return SEED_EVENTS;
-}
+function publicEvents_(){return allEvents_().filter(e=>e.status!=='deleted')}
 // วันแข่งที่ขึ้นเว็บก่อนผู้จัดส่งไฟล์ชุด 25 ธ.ค. 2569 รูปแบบ {วันใหม่:วันเดิม} วันที่ไม่ได้ระบุคือไม่เปลี่ยน
 const FORMER_DAYS={futsal:{22:23},basketball:{22:23},volleyball:{7:13,13:20,20:22,22:23},petanque:{21:7}};
 // วอลเลย์บอลเลิกชิงอันดับ 3 เลขคู่ 29–30 จึงเปลี่ยนเป็นรอบชิงชนะเลิศ และไม่มีคู่ 31–32 รูปแบบ {eventKey:[เวลาเดิม,ชื่อเดิม]}
@@ -53,22 +50,27 @@ const FORMER_FUTSAL=(()=>{
 })();
 // รอบชิงฟุตซอลเดิมยังไม่ประกาศเวลา (00:00)
 const formerStart_=seed=>/^futsal-2570-3[12]$/.test(seed.eventKey)?seed.startsAt.replace('T13:00','T00:00'):seed.startsAt;
+// แบดมินตันก่อนฉบับ 31 ธ.ค. 2569: ทุกคู่เริ่ม 10.00 น. ยังไม่มีสนาม และรอบแรกใช้ชื่ออื่น
+const FORMER_BADMINTON={rounds:['(รอบ 8 ทีม)','(รอบคัดเลือก)'],startsAt:'2027-01-21T10:00:00+07:00',venue:'รอประกาศสถานที่'};
 // The futsal numbers now mean other pairs, so every group row must be untouched before any is renamed.
 // A row still carrying a former name marks the sheet as pending; once renamed, later runs leave it alone.
 function renamedEvents_(events){
  const seeds=new Map(SEED_EVENTS.map(e=>[e.eventKey,e])),scored=new Set(rows_('Scores').map(s=>s.eventKey)),same=(a,b)=>Date.parse(a)===Date.parse(b);
  const pending=events.some(e=>FORMER_FUTSAL[e.eventKey]===e.label),blocked=[];
+ const renamedRound=(e,seed)=>FORMER_BADMINTON.rounds.some(round=>seed.label.replace('(รอบแรก)',round)===e.label&&e.label!==seed.label);
+ const courts=events.some(e=>e.sport==='badminton'&&seeds.has(e.eventKey)&&renamedRound(e,seeds.get(e.eventKey)));
  const former=e=>{
   const seed=seeds.get(e.eventKey);
-  // แบดมินตันเปลี่ยนเฉพาะชื่อรอบ ส่วนบาสเกตบอลเดิมใช้ชื่อย่อ เช่น ทุ่งหว้า และ สสจ.
-  if(seed&&e.sport==='badminton')return seed.label.replace('(รอบคัดเลือก)','(รอบ 8 ทีม)');
+  // บาสเกตบอลเดิมใช้ชื่อย่อ เช่น ทุ่งหว้า และ สสจ.
   return seed&&e.sport==='basketball'?seed.label.replace('สสจ.+ สสอ.เมืองสตูล','สสจ.').replace(/คปสอ\./g,''):FORMER_FUTSAL[e.eventKey];
  };
  const renamed=events.map(e=>{
   const seed=seeds.get(e.eventKey);if(!seed)return e;
+  // The pairs are unchanged, so a badminton match may already have a score. Times and courts managers chose stay.
+  if(e.sport==='badminton')return !courts?e:{...e,label:renamedRound(e,seed)?seed.label:e.label,startsAt:same(e.startsAt,FORMER_BADMINTON.startsAt)?seed.startsAt:e.startsAt,venue:e.venue===FORMER_BADMINTON.venue?seed.venue:e.venue};
   if(pending&&/^futsal-2570-3[12]$/.test(e.eventKey)&&same(e.startsAt,formerStart_(seed)))return {...e,startsAt:seed.startsAt};
   const futsal=pending&&FORMER_FUTSAL[e.eventKey],stale=former(e)===e.label&&e.label!==seed.label;
-  if((stale&&e.sport!=='badminton'&&scored.has(e.eventKey))||(futsal&&e.label!==seed.label&&(!stale||e.status!=='scheduled'||!same(e.startsAt,seed.startsAt))))blocked.push(e.eventKey);
+  if((stale&&scored.has(e.eventKey))||(futsal&&e.label!==seed.label&&(!stale||e.status!=='scheduled'||!same(e.startsAt,seed.startsAt))))blocked.push(e.eventKey);
   return stale?{...e,label:seed.label}:e;
  });
  if(blocked.length)throw new Error('คู่ที่ลำดับเปลี่ยนมีการแก้ไขหรือมีผลคะแนนแล้ว: '+blocked.join(', ')+' กรุณาตรวจชีต Events และ Scores ก่อน ยังไม่มีการเปลี่ยนข้อมูล');
@@ -131,7 +133,7 @@ function contacts_(contacts){
 function registerCoordinator(data){
  if(!data||data.consent!==true)throw new Error('กรุณายืนยันข้อมูลและยินยอมให้เก็บข้อมูลเพื่อประสานงาน');
  const team=text_(data.team,20),sport=text_(data.sport,30),requestId=text_(data.requestId,80);
- if(!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)||!TEAM_COLORS.some(t=>t.id===team)||!rows_('Sports').some(s=>s.id===sport))throw new Error('ทีม กีฬา หรือรหัสคำขอไม่ถูกต้อง');
+ if(!/^[a-zA-Z0-9_-]{16,80}$/.test(requestId)||!teams_().some(t=>t.id===team)||!rows_('Sports').some(s=>s.id===sport))throw new Error('ทีม กีฬา หรือรหัสคำขอไม่ถูกต้อง');
  const contacts=JSON.stringify(contacts_(data.contacts));
  return locked_(()=>{
   const previous=rows_('CoordinatorLog').find(r=>r.requestId===requestId);
@@ -158,7 +160,8 @@ function signedRequest_(envelope){
   if(request.method==='getLineUser')return lineUser_()||null;
   if(request.method==='applyScorer')return applyScorer_(request.args[0]);
   if(['getManagementData','saveScore','clearScore'].includes(request.method))requireScorer_();else requireAdmin_();
-  const methods={getManagementData,saveScore,clearScore,publishNews,saveEvent,saveSport,updateNews,updateLineUser,updateCoordinator};
+  const methods={getManagementData,saveScore,clearScore,publishNews,saveEvent,saveSport,updateNews,updateLineUser,updateCoordinator,
+   saveContent,uploadFile,saveEvents,deleteEvents,restoreEvents,deleteNews,restoreNews,addSport,deleteSport,saveCompetition,deleteCompetition};
   if(!Object.prototype.hasOwnProperty.call(methods,request.method))throw new Error('Unsupported management operation');
   const result=methods[request.method](...request.args);
   if(request.method!=='getManagementData')locked_(()=>audit_(request.method,auditTarget_(request.method,request.args[0])));
@@ -166,7 +169,9 @@ function signedRequest_(envelope){
  }finally{lineActor_=null}
 }
 function auditTarget_(method,data){
- const target=String(data?.id||data?.eventKey||'content');
+ const many=data?.keys||data?.events?.map(e=>e?.eventKey);
+ if(many)return String(many[0])+(many.length>1?` | ${many.length} รายการ`:'');
+ const target=String(data?.id||data?.eventKey||data?.section||data?.sportId||data?.name||data?.file?.name||data?.title||'content');
  return method==='saveScore'?`${target} | ${data.teamA} ${data.a}–${data.b} ${data.teamB}${data.status?' | '+data.status:''}`:target;
 }
 function consumeNonce_(request){
@@ -214,9 +219,12 @@ function checkCapacity_(records,team){
 // Derive it from a locked snapshot rather than maintaining a second balance that could drift on
 // cancellation or retry. This is neither a payment record nor a refund instruction.
 function feeEstimate_(facultyColor){
- if(!TEAM_COLORS.some(t=>t.id===facultyColor))competitionError_('INVALID_INPUT');
- return locked_(()=>new Set(competitionRows_('TeamRegistrations').filter(r=>
-   r.facultyColor===facultyColor&&['pending','approved'].includes(r.status)).map(r=>unitFeeSport_(r.sportId)).filter(Boolean)).size*UNIT_RATE_2570);
+ if(!teams_().some(t=>t.id===facultyColor))competitionError_('INVALID_INPUT');
+ return locked_(()=>{
+  const {fees}=siteContent_(),rates=new Map(competitionRows_('TeamRegistrations').filter(r=>
+   r.facultyColor===facultyColor&&['pending','approved'].includes(r.status)).map(r=>[r.sportId.split(/[-_]/)[0].toLowerCase(),unitRate_(r.sportId,fees)||0]));
+  return [...rates.values()].reduce((sum,rate)=>sum+rate,0);
+ });
 }
 function phone_(value){
  const phone=text_(value,15);
@@ -233,7 +241,7 @@ function registerTeam_(data,actor){
  const records=competitionRows_('TeamRegistrations');
  const old=records.find(r=>r.actor===actor&&r.requestId===requestId);
  const invalid=()=>competitionError_(old?'REQUEST_ID_CONFLICT':'INVALID_INPUT');
- if(data.consent!==true||!TEAM_COLORS.some(t=>t.id===facultyColor)||typeof sportId!=='string'||
+ if(data.consent!==true||!teams_().some(t=>t.id===facultyColor)||typeof sportId!=='string'||
     !Array.isArray(data.players)||!data.players.length)invalid();
  let teamName,phone,players;
  try {
@@ -260,7 +268,7 @@ function registerTeam_(data,actor){
  if(data.players.length<sport.minPlayers||data.players.length>sport.maxPlayers)invalid();
  const id=Utilities.getUuid(),created=new Date().toISOString(),status='approved'; // Sending a list is enough; nobody has to confirm it.
  // Blank means not assessed per team. Never sum these rows as invoices.
- const fee=unitFeeSport_(sportId)?'':sport.fee;
+ const fee=unitRate_(sportId)===undefined?sport.fee:'';
  append_('TeamRegistrations',{...fields,id,actor,requestId,consent:true,fee,status,created,updated:created});
  return {id,status};
 }
@@ -272,7 +280,7 @@ function openTeam_({id,updated}){
  if(!sport?.open)competitionError_('REGISTRATION_CLOSED');
  const active=['pending','approved'].includes(team.status);
  return {team,sport,active,current:active&&team.updated===updated,
-  title:[TEAM_COLORS.find(t=>t.id===team.facultyColor)?.name||team.facultyColor,sport.sportName,sport.type].join(' ')};
+  title:[teams_().find(t=>t.id===team.facultyColor)?.name||team.facultyColor,sport.sportName,sport.type].join(' ')};
 }
 function updateTeam_(data,actor){
  const {team,sport,active,current,title}=openTeam_(data),was=players_(team.players);
@@ -362,18 +370,25 @@ function applyScorer_(data){
   upsert_('Users','id',applied);audit_('applyScorer',user.id);return applied;
  });
 }
-function getManagementData(){requireScorer_();const user=lineActor_?lineUser_():{role:'owner',status:'active'};return {user,events:publicEvents_(),sports:rows_('Sports'),coordinators:user.role==='scorer'?[]:rows_('CoordinatorLog'),users:user.role==='owner'?rows_('Users'):[],audit:user.role==='owner'?rows_('AuditLog').slice(-100).reverse():[]}}
+function getManagementData(){
+ requireScorer_();
+ const user=lineActor_?lineUser_():{role:'owner',status:'active'},staff=user.role!=='scorer',owner=user.role==='owner';
+ return {user,events:staff?allEvents_():publicEvents_(),sports:rows_('Sports'),coordinators:staff?rows_('CoordinatorLog'):[],
+  news:staff?rows_('News').reverse():[],competition:staff?rows_('CompetitionConfig'):[],content:staff?siteContent_():{},
+  contentUpdated:staff?Object.fromEntries(contentRows_().map(r=>[r.key,r.updated])):{},
+  users:owner?rows_('Users'):[],audit:owner?rows_('AuditLog').slice(-100).reverse():[]};
+}
 function updateLineUser(data){
  requireOwner_();
  if(!data||!['owner','manager','scorer','viewer'].includes(data.role)||!['pending','active','disabled'].includes(data.status)||data.id===lineActor_)throw new Error('สิทธิ์ไม่ถูกต้อง หรือกำลังแก้บัญชีตัวเอง');
  return locked_(()=>{const user=rows_('Users').find(u=>u.id===data.id);if(!user)throw new Error('ไม่พบผู้ใช้');upsert_('Users','id',{...user,role:data.role,status:data.status,updated:new Date().toISOString()});return {ok:true}});
 }
-function saveEvent(data){
- requireAdmin_();const obj={eventKey:text_(data.eventKey,80),sport:text_(data.sport,30),startsAt:text_(data.startsAt,40),venue:text_(data.venue,200,false),status:text_(data.status,20),label:text_(data.label,120)};
- if(!rows_('Sports').some(s=>s.id===obj.sport)||!['scheduled','live','final','postponed','cancelled'].includes(obj.status)||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(?:Z|[+-]\d{2}:\d{2})$/.test(obj.startsAt)||!Number.isFinite(Date.parse(obj.startsAt))||!/^[a-zA-Z0-9_-]+$/.test(obj.eventKey))throw new Error('วันเวลา สถานะ หรือกีฬาไม่ถูกต้อง');
- return locked_(()=>{upsert_('Events','eventKey',obj);return {ok:true}});
+function saveEvent(data){requireAdmin_();const event=event_(data);return locked_(()=>{writeEvents_([event]);return {ok:true}})}
+// The earlier page sends only names; icon and colour then stay as they are.
+function saveSport(data){
+ requireAdmin_();
+ return locked_(()=>{const sport=rows_('Sports').find(s=>s.id===data.id);if(!sport)throw new Error('ไม่พบกีฬา');upsert_('Sports','id',{...sport,...sportFields_({icon:sport.icon,color:sport.color,...data})});return {ok:true}});
 }
-function saveSport(data){requireAdmin_();const sport=rows_('Sports').find(s=>s.id===data.id);if(!sport)throw new Error('ไม่พบกีฬา');return locked_(()=>{upsert_('Sports','id',{...sport,name:text_(data.name,100),short:text_(data.short,40)});return {ok:true}})}
 function updateCoordinator(data){
  requireAdmin_();const contacts=JSON.stringify(contacts_(data.contacts));
  return locked_(()=>{const original=rows_('CoordinatorLog').filter(r=>r.id===data.id).pop();if(!original)throw new Error('ไม่พบรายการลงทะเบียน');append_('CoordinatorLog',{...original,requestId:Utilities.getUuid(),contacts,created:new Date().toISOString(),action:'update',actor:lineActor_||OWNER_EMAIL});return {ok:true}});
@@ -382,7 +397,8 @@ function updateCoordinator(data){
 function updateNews(data){
  requireAdmin_();const original=rows_('News').find(n=>n.id===data.id);if(!original)throw new Error('ไม่พบข่าว');
  const type=text_(data.type,40);if(!['ข่าว','ประกาศ','รายงานกิจกรรม'].includes(type))throw new Error('หมวดข่าวไม่ถูกต้อง');
- const obj={...original,title:text_(data.title,200),body:text_(data.body,10000),type};
+ const obj={...original,title:text_(data.title,200),body:text_(data.body,10000),type,date:data.date===undefined?original.date:text_(data.date,80,false)};
+ if(data.image)obj.imageId=storeFile_(data.image,SITE_IMAGES);else if(data.removeImage===true)obj.imageId='';
  return locked_(()=>{upsert_('News','id',obj);return {ok:true}});
 }
 

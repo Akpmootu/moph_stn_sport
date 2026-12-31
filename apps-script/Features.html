@@ -132,7 +132,7 @@ function renderChoices(){
  // Sports still open come first.
  $('sportChoices').innerHTML=[...data.sports].sort((a,b)=>Boolean(assignment(a.id))-Boolean(assignment(b.id))).map(s=>{
   const existing=assignment(s.id);
-  return `<button type="button" class="choice-card sport-choice" data-coordinator-sport="${esc(s.id)}" aria-pressed="${selectedSport===s.id}" ${existing||!ready?'disabled':''}><img src="assets/mascot-${esc(s.id)}.svg" alt="" width="48" height="48"><strong>${esc(s.name)}</strong><small>${existing?'แจ้งแล้ว: '+existing.names.map(esc).join(', '):ready?'ยังไม่ได้แจ้ง':'ยังไม่เปิดรับ กรุณาติดต่อผู้จัด'}</small></button>`;
+  return `<button type="button" class="choice-card sport-choice" data-coordinator-sport="${esc(s.id)}" aria-pressed="${selectedSport===s.id}" ${existing||!ready?'disabled':''}><img src="${window.Satun.art('mascot',s.id)}" alt="" width="48" height="48"><strong>${esc(s.name)}</strong><small>${existing?'แจ้งแล้ว: '+existing.names.map(esc).join(', '):ready?'ยังไม่ได้แจ้ง':'ยังไม่เปิดรับ กรุณาติดต่อผู้จัด'}</small></button>`;
  }).join('');
  const sport=selected(data.sports,selectedSport);
  $('chosenTeam').innerHTML=team&&sport?`<span><strong>${esc(team.name)} • ${esc(sport.name)}</strong><small>${esc(team.agency)}</small></span><button type="button" class="btn btn-outline" data-change>เปลี่ยน</button>`:'';
@@ -289,7 +289,9 @@ body.admin-mode .main { width:100%; max-width:none; margin:0; padding:0; }
 .a-me { display:grid; gap:2px; margin-top:auto; padding:16px 10px 0; font-size:14px; }
 .a-me small { color:#b5d6d0; }
 .a-me :is(a,button) { display:inline-flex; align-items:center; min-height:44px; padding:0; border:0; background:none; color:#fff; font:inherit; text-decoration:underline; text-underline-offset:4px; cursor:pointer; }
-@media (min-width:901px) { .a-side { padding-block:14px; } .a-nav { gap:0; } .a-nav p { margin-top:8px; } .a-nav button { min-height:40px; padding-block:6px; } .a-me { padding-top:10px; } .a-me :is(a,button) { min-height:32px; } }
+@media (min-width:901px) { .a-side { padding-block:14px; } .a-nav { gap:0; } .a-nav p { margin-top:8px; } .a-nav button { min-height:40px; padding-block:6px; } .a-me { padding-top:10px; } .a-me :is(a,button) { min-height:32px; }
+ /* Many menus on a short screen: the menus scroll, the account and sign-out stay in view. */
+ .a-shell > .a-side { overflow:hidden; } .a-shell > .a-side .a-nav { flex:0 1 auto; min-height:0; overflow-y:auto; margin-inline:-6px; padding:4px 6px; } }
 .a-side :focus-visible { outline-color:#fcd34d; }
 .a-main { min-width:0; }
 .a-top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:12px; min-height:62px; padding:8px clamp(16px,3vw,36px); background:#fff; border-bottom:1px solid var(--a-line); }
@@ -320,7 +322,7 @@ body.admin-mode .main { width:100%; max-width:none; margin:0; padding:0; }
 .a-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
 .a-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:12px; }
 .a-seg { display:inline-flex; padding:4px; border-radius:10px; background:#dbe6e4; }
-.a-seg button { min-height:40px; padding:6px 14px; border:0; border-radius:7px; background:none; color:#28433f; font:inherit; font-weight:500; cursor:pointer; white-space:nowrap; }
+.a-seg button { min-height:44px; padding:6px 14px; border:0; border-radius:7px; background:none; color:#28433f; font:inherit; font-weight:500; cursor:pointer; white-space:nowrap; }
 .a-seg button[aria-pressed=true] { background:#0f766e; color:#fff; }
 #view-manager :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea) { width:100%; min-height:46px; padding:9px 12px; border:1px solid #8fa6a2; border-radius:8px; background:#fff; color:var(--ink); font:inherit; font-size:16px; }
 #view-manager .a-tools select { width:auto; min-width:170px; }
@@ -441,16 +443,23 @@ let data=null,user=null,content=null,tab='home',mode='day',day='',sport='all',sc
 const ROLE={owner:'แอดมินหลัก',manager:'ผู้จัดการ',scorer:'กรรมการบันทึกผล',viewer:'ยังไม่มีสิทธิ์'};
 const STATE={pending:'รออนุมัติ',active:'ใช้งานได้',disabled:'ปิดการใช้งาน'};
 const STATUS={scheduled:'รอแข่งขัน',live:'กำลังแข่งขัน',final:'จบการแข่งขัน',postponed:'เลื่อนการแข่งขัน',cancelled:'ยกเลิก'};
-const ACTION={saveScore:'บันทึกผล',clearScore:'ลบผล',saveEvent:'แก้โปรแกรมแข่งขัน',saveSport:'แก้ข้อมูลกีฬา',publishNews:'เผยแพร่ข่าว',updateNews:'แก้ข่าว',updateLineUser:'เปลี่ยนสิทธิ์ผู้ใช้',updateCoordinator:'แก้ผู้รับผิดชอบทีม',applyScorer:'สมัครเป็นกรรมการ',updateTeam:'แก้รายชื่อผู้เข้าแข่งขัน',cancelTeam:'ลบรายชื่อผู้เข้าแข่งขัน'};
+const ACTION={saveScore:'บันทึกผล',clearScore:'ลบผล',saveEvent:'แก้ตารางแข่งขัน',saveEvents:'แก้ตารางแข่งขัน',deleteEvents:'ลบคู่แข่งขัน',restoreEvents:'กู้คืนคู่แข่งขัน',saveSport:'แก้ข้อมูลกีฬา',addSport:'เพิ่มกีฬา',deleteSport:'ลบกีฬา',saveCompetition:'แก้รายการรับสมัคร',deleteCompetition:'ลบรายการรับสมัคร',saveContent:'แก้ข้อมูลหน้าเว็บ',uploadFile:'อัปโหลดไฟล์',publishNews:'เผยแพร่ข่าว',updateNews:'แก้ข่าว',deleteNews:'ลบข่าว',restoreNews:'กู้คืนข่าว',updateLineUser:'เปลี่ยนสิทธิ์ผู้ใช้',updateCoordinator:'แก้ผู้รับผิดชอบทีม',applyScorer:'สมัครเป็นกรรมการ',updateTeam:'แก้รายชื่อผู้เข้าแข่งขัน',cancelTeam:'ลบรายชื่อผู้เข้าแข่งขัน'};
+const CONTENT={venues:'สถานที่แข่งขัน',fees:'ค่าดำเนินการและผู้ติดต่อ',teams:'ทีมสี',entry:'กีฬาที่ต้องใส่อายุ',calendar:'หมายเหตุในปฏิทิน',welcome:'ภาพต้อนรับ',texts:'ข้อความบนเว็บ',images:'ภาพบนเว็บ'};
 const ALL=['scorer','manager','owner'],STAFF=['manager','owner'],OWNER=['owner'];
 const SECTIONS=[
  ['home','ภาพรวม',ALL,'M3 10l9-7 9 7v10H15v-6H9v6H3z'],
  ['score','บันทึกผล',ALL,'M4 5h16v14H4z M12 5v14 M8 10v4 M16 10v4','การแข่งขัน'],
- ['events','โปรแกรมแข่งขัน',STAFF,'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16'],
+ ['events','ตารางแข่งขัน',STAFF,'M4 5h16v16H4z M8 3v4m8-4v4M4 10h16'],
  ['teams','ใบสมัครทีม',STAFF,'M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h4','ทีม'],
  ['leads','ผู้รับผิดชอบทีม',STAFF,'M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-4 3-6 8-6s8 2 8 6'],
+ ['colours','ทีมสี',STAFF,'M5 21V4h13l-3 4 3 4H5'],
+ ['entry','การรับสมัคร',STAFF,'M5 11h14v10H5z M8 11V7a4 4 0 018 0v4'],
  ['news','ข่าวและประกาศ',STAFF,'M4 4h16v16H4z M7 8h10M7 12h10M7 16h6','เว็บไซต์'],
  ['sports','ข้อมูลกีฬา',STAFF,'M12 3a9 9 0 100 18 9 9 0 000-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18'],
+ ['rules','ระเบียบกีฬา',STAFF,'M5 3h11l3 3v15H5z M9 9h6M9 13h6M9 17h3'],
+ ['venues','สถานที่',STAFF,'M12 21s7-6.5 7-11.5a7 7 0 10-14 0C5 14.5 12 21 12 21z M12 12a2.5 2.5 0 100-5 2.5 2.5 0 000 5z'],
+ ['fees','ค่าดำเนินการ',STAFF,'M3 6h18v12H3z M12 15a3 3 0 100-6 3 3 0 000 6z M6 9v.5 M18 14.5v.5'],
+ ['site','ข้อความและภาพ',STAFF,'M4 4h16v16H4z M4 16l5-5 4 4 3-3 4 4 M15 9v.5'],
  ['users','กรรมการและผู้ใช้',OWNER,'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7z M2 20c0-4 3-6 7-6s7 2 7 6 M16 4a3.5 3.5 0 010 7 M18 14c3 1 4 3 4 6','ระบบ'],
  ['audit','ประวัติการแก้ไข',OWNER,'M12 3a9 9 0 100 18 9 9 0 000-18z M12 7v5l3 2'],
  ['guide','วิธีใช้งาน',ALL,'M12 3a9 9 0 100 18 9 9 0 000-18z M9.5 9.5a2.5 2.5 0 115 0c0 1.5-2.5 2-2.5 3.5 M12 16.5v.5','ช่วยเหลือ']
@@ -475,9 +484,7 @@ async function run(button,box,label,work){
 }
 
 // ---- Signing in, applying, waiting ----
-// The news form belongs to the page itself, so it is put back before the frame is replaced.
-function stashNews(){const form=$('newsForm')?.closest('.panel');if(form&&app.contains(form))document.querySelector('#view-admin .admin-split').append(form)}
-function gate(title,body){stashNews();content=null;app.innerHTML=`<div class="a-gate"><img src="assets/logo.webp" alt=""><h1>${title}</h1>${body}<a class="a-back" href="#home" data-route="home">← กลับหน้าเว็บไซต์</a></div>`}
+function gate(title,body){content=null;app.innerHTML=`<div class="a-gate"><img src="assets/logo.webp" alt=""><h1>${title}</h1>${body}<a class="a-back" href="#home" data-route="home">← กลับหน้าเว็บไซต์</a></div>`}
 const signOut='<button type="button" class="a-btn" data-logout>ออกจากระบบ</button>';
 let checks=0,publicReady;const publicData=new Promise(resolve=>publicReady=resolve);
 // Account, staff content and public data load side by side. Google checks the role again before it returns any content.
@@ -519,11 +526,11 @@ function waiting(){
 const menuButtons=()=>{let html='';for(const [id,label,,path,group] of mine())html+=(group?`<p>${group}</p>`:'')+`<button type="button" data-tab="${id}">${icon(path)}<span>${label}</span><span class="a-count" data-count="${id}"></span></button>`;return html};
 const sideMarkup=()=>`<div class="a-brand"><img src="assets/logo.webp" alt=""><span>กีฬา สา’สุข สตูล<small>ระบบผู้จัดและกรรมการ</small></span></div><nav class="a-nav" aria-label="เมนูผู้จัด">${menuButtons()}</nav><div class="a-me"><strong>${esc(user.fullName||user.lineName)}</strong><small>${ROLE[user.role]}</small><a href="#home" data-route="home">ดูหน้าเว็บไซต์</a><button type="button" data-logout>ออกจากระบบ</button></div>`;
 function frame(){
- stashNews();for(const key in painted)delete painted[key];teamsLoaded=false;
+ for(const key in painted)delete painted[key];teamsLoaded=false;
  const tabs=mine().filter(([id])=>['home','score',user.role==='owner'?'users':'',user.role==='scorer'?'guide':'events'].includes(id));
  app.innerHTML=`<div class="a-shell"><aside class="a-side">${sideMarkup()}</aside><div class="a-main"><header class="a-top"><h1 id="adminTitle" tabindex="-1"></h1><p id="adminSync"></p></header><div class="a-body">${mine().map(([id,label])=>`<section id="pane-${id}" aria-label="${label}" hidden></section>`).join('')}</div></div>
- <nav class="a-tabs" aria-label="เมนูด่วน">${tabs.map(([id,label,,path])=>`<button type="button" data-tab="${id}">${icon(path)}${id==='users'?'กรรมการ':id==='events'?'โปรแกรม':label}<span class="a-count" data-count="${id}"></span></button>`).join('')}<button type="button" data-menu aria-haspopup="dialog">${icon('M4 7h16M4 12h16M4 17h16')}เมนู</button></nav></div>
- <dialog class="a-menu" id="adminMenu" aria-label="เมนู"><div class="a-side">${sideMarkup()}</div></dialog><dialog class="a-sheet" id="scoreSheet" aria-labelledby="sheetTitle"></dialog>`;
+ <nav class="a-tabs" aria-label="เมนูด่วน">${tabs.map(([id,label,,path])=>`<button type="button" data-tab="${id}">${icon(path)}${id==='users'?'กรรมการ':id==='events'?'ตาราง':label}<span class="a-count" data-count="${id}"></span></button>`).join('')}<button type="button" data-menu aria-haspopup="dialog">${icon('M4 7h16M4 12h16M4 17h16')}เมนู</button></nav></div>
+ <dialog class="a-menu" id="adminMenu" aria-label="เมนู"><div class="a-side">${sideMarkup()}</div></dialog><dialog class="a-sheet" id="scoreSheet" aria-labelledby="sheetTitle"></dialog><dialog class="a-sheet" id="editSheet" aria-labelledby="editTitle"></dialog>`;
  $('pane-score').innerHTML=`<div class="a-tools"><div class="a-seg" role="group" aria-label="แสดงรายการ"><button type="button" data-mode="day">ตามวัน</button><button type="button" data-mode="due">ค้างบันทึก</button><button type="button" data-mode="done">บันทึกแล้ว</button></div><select id="deskSport" aria-label="กรองกีฬา"></select></div><div id="deskDays"></div><div id="deskList"></div>`;
  $('deskSport').onchange=event=>{sport=event.target.value;drawDesk()};
  drawAll();open(sectionInAddress());
@@ -534,6 +541,7 @@ function open(id){
  tab=id;
  for(const [key,label] of mine()){$('pane-'+key).hidden=key!==id;if(key===id)$('adminTitle').textContent=label}
  app.querySelectorAll('[data-tab]').forEach(button=>{if(button.dataset.tab===id)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current')});
+ drawPane(id);
  if(id==='teams'&&!teamsLoaded){teamsLoaded=true;$('pane-teams').innerHTML='<div class="a-card"><h2>ใบสมัครทีม</h2><p>ผู้ลงทะเบียนเพิ่ม แก้ และลบรายชื่อได้เอง ไม่ต้องรอยืนยัน รายการที่ถูกลบอยู่ล่างสุด เลือก “ลงทะเบียนแล้ว” เพื่อนำกลับมา</p><p id="teamRegistrationsError" class="a-error" role="alert"></p><div id="teamRegistrations"></div></div>';window.showTeamRegistrations({list:$('teamRegistrations'),alert:$('teamRegistrationsError'),manage,teams:data.teams})}
  const strip=$('deskDays')?.querySelector('[aria-pressed=true]');if(id==='score'&&strip)strip.parentElement.scrollLeft=strip.offsetLeft-strip.parentElement.clientWidth/2+strip.offsetWidth/2;
 }
@@ -542,8 +550,18 @@ function go(id){
  if(sectionInAddress()!==id)history.pushState({},'','#manager?tab='+id);
  open(id);window.scrollTo({top:0,behavior:'instant'});$('adminTitle').focus({preventScroll:true});
 }
-async function reload(){content=await manage('getManagementData');drawAll()}
-function drawAll(){drawDesk();if(STAFF.includes(user.role)){drawEvents();drawLeads();drawNews();drawSports()}if(user.role==='owner'){drawUsers();drawAudit()}drawGuide()}
+// ---- Editing panes ----
+// They live in admin/panes.html, which only the public site carries. Each is drawn when it is opened,
+// and never while something typed in it has not been saved.
+const bench={get data(){return data},get content(){return content},get user(){return user},esc,icon,manage,run,named,sheet:()=>$('editSheet'),
+ redraw(){drawPane(tab)},async sync(){try{await Promise.all([window.Satun.refresh(),reload()])}catch{window.Satun.toast('บันทึกแล้ว แต่โหลดข้อมูลล่าสุดไม่สำเร็จ กรุณาโหลดหน้าใหม่')}}};
+function drawPane(id){
+ const pane=$('pane-'+id),draw=window.SatunPanes?.[id];
+ if(draw&&pane&&!pane.querySelector('[data-unsaved]'))draw(bench,pane);
+}
+window.addEventListener('beforeunload',event=>{if(app.querySelector('[data-unsaved]'))event.preventDefault()});
+async function reload(){content=await manage('getManagementData');drawAll();drawPane(tab)}
+function drawAll(){drawDesk();if(STAFF.includes(user.role))drawLeads();if(user.role==='owner'){drawUsers();drawAudit()}drawGuide()}
 
 // ---- Scores ----
 const desk=()=>window.Satun.matches.filter(m=>m.e.id!=='athletics'&&!['postponed','cancelled'].includes(m.e.status));
@@ -581,7 +599,7 @@ function drawDesk(){
 function canDo(){
  const score=['บันทึกคะแนนได้ทุกกีฬา ผลขึ้นหน้าเว็บทันที','แก้คะแนนที่ใส่ผิด หรือลบผลที่ลงผิดคู่'];
  if(user.role==='scorer')return score;
- return [...score,'แก้วัน เวลา สถานที่ เลื่อนหรือยกเลิกคู่แข่งขัน','ตรวจใบสมัครทีมและข้อมูลผู้รับผิดชอบ','ลงข่าวและประกาศ',...(user.role==='owner'?['อนุมัติกรรมการ กำหนดสิทธิ์ และดูประวัติการแก้ไข']:[])];
+ return [...score,'เพิ่ม แก้ เลื่อน หรือลบคู่แข่งขันในเมนูตารางแข่งขัน','ตรวจใบสมัครทีม และเปิด–ปิดรับสมัคร','แก้ข่าว ข้อความ ภาพ และข้อมูลทุกหน้าของเว็บ',...(user.role==='owner'?['อนุมัติกรรมการ กำหนดสิทธิ์ และดูประวัติการแก้ไข']:[])];
 }
 const HINT={badminton:'ใส่จำนวนเซตที่ชนะ เช่น 2–1',volleyball:'ใส่จำนวนเซตที่ชนะ เช่น 2–1',esport:'แข่งเกมเดียว ทีมชนะใส่ 1 ทีมแพ้ใส่ 0'};
 function openScore(key){
@@ -589,7 +607,7 @@ function openScore(key){
  scoring={key,knockout:Boolean(m.round)&&!/^รอบแรก/.test(m.round)};
  const sides=S.scoreSides(m),live=m.e.status==='live',sheet=$('scoreSheet');
  const team=(side,i)=>`<div class="a-team"><div>${side.fixed?`${S.sideMarkup(side.name)}<input type="hidden" name="team${i}" value="${esc(side.name)}">`:`<label>${esc(side.label)}<select name="team${i}" required><option value="">เลือกทีม</option>${side.options.map(name=>`<option${name===side.name?' selected':''}>${esc(name)}</option>`).join('')}</select></label>`}</div><div class="a-step"><button type="button" data-step="-1" data-for="score${i}" aria-label="ลดคะแนนทีมที่ ${i+1}">−</button><input name="score${i}" inputmode="numeric" pattern="[0-9]{1,3}" maxlength="3" required autocomplete="off" placeholder="–" aria-label="คะแนน ${esc(side.name||side.label)}" value="${m.score?m.score[i]:''}"><button type="button" data-step="1" data-for="score${i}" aria-label="เพิ่มคะแนนทีมที่ ${i+1}">+</button></div></div>`;
- sheet.innerHTML=`<form id="scoreEntry" novalidate><header><div><h2 id="sheetTitle">${esc(S.roundText(m))}${m.no?' • คู่ที่ '+m.no:''}</h2><p>${S.longDay(m.e)} • ${S.slotText(m.e)}${m.e.venue?' • '+esc(m.e.venue):''}</p></div><button type="button" class="a-close" data-close aria-label="ปิด">${icon('M6 6l12 12M18 6L6 18')}</button></header>
+ sheet.innerHTML=`<form id="scoreEntry" novalidate><header><div><h2 id="sheetTitle">${esc(S.roundText(m))}${m.no?' • คู่ที่ '+m.no:''}</h2><p>${S.longDay(m.e)} • ${S.slotText(m.e)}${m.e.court?' • '+esc(m.e.court):''}${m.e.venue?' • '+esc(m.e.venue):''}</p></div><button type="button" class="a-close" data-close aria-label="ปิด">${icon('M6 6l12 12M18 6L6 18')}</button></header>
  ${sides.map(team).join('')}
  <fieldset class="a-choice"><legend>สถานะการแข่งขัน</legend><label><input type="radio" name="status" value="live"${live?' checked':''}>กำลังแข่ง<small>คะแนนระหว่างแข่ง</small></label><label><input type="radio" name="status" value="final"${live?'':' checked'}>จบแล้ว<small>ผลสุดท้าย</small></label></fieldset>
  ${HINT[m.e.id]?`<p class="a-hint">${HINT[m.e.id]}</p>`:''}<p class="a-hint note" id="scoreNote" role="status"></p><p class="a-error" id="scoreError" role="alert"></p>
@@ -617,15 +635,7 @@ async function saveEntry(form){
  if(await run(form.querySelector('[type=submit]'),box,'กำลังบันทึก…',()=>manage('saveScore',{eventKey:scoring.key,teamA,teamB,a,b,status:f.status.value})))await afterScore(`บันทึกแล้ว ${teamA} ${a}–${b} ${teamB}`);
 }
 
-// ---- Programme, teams, news, sports ----
-function drawEvents(chosen=''){
- const bySport=data.sports.map(s=>[s,content.events.filter(e=>e.sport===s.id).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt))]).filter(([,events])=>events.length);
- $('pane-events').innerHTML=`<div class="a-card"><h2>แก้หรือเพิ่มรายการแข่งขัน</h2><p>เลือกรายการเพื่อแก้วัน เวลา สถานที่ หรือสถานะ</p><form id="eventEditor" class="a-form"><label class="wide">รายการ<select id="manageEvent"><option value="">＋ เพิ่มรายการใหม่</option>${bySport.map(([s,events])=>`<optgroup label="${esc(s.name)}">${events.map(e=>`<option value="${esc(e.eventKey)}">${esc(e.label)} • ${esc(dateTime(e.startsAt))}</option>`).join('')}</optgroup>`).join('')}</select></label><input type="hidden" name="eventKey"><label>กีฬา<select name="sport">${data.sports.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label>สถานะ<select name="status">${Object.entries(STATUS).map(([value,label])=>`<option value="${value}">${label}</option>`).join('')}</select></label><label class="wide">ชื่อรายการ / คู่แข่งขัน<input name="label" required maxlength="120"></label><label>วันและเวลา<input name="startsAt" type="datetime-local" required></label><label>สถานที่<input name="venue" maxlength="200" placeholder="เว้นว่างได้ถ้ายังไม่ทราบ"></label><p class="a-error wide" role="alert"></p><button type="submit" class="a-btn primary">บันทึกรายการแข่ง</button></form></div>`;
- const form=$('eventEditor'),picker=$('manageEvent');
- picker.onchange=()=>{const e=content.events.find(e=>e.eventKey===picker.value);for(const key of ['eventKey','sport','label','venue','status'])form.elements[key].value=e?.[key]||(key==='status'?'scheduled':key==='sport'?data.sports[0].id:'');if(e)form.elements.venue.value=window.Satun.venueOf(e);form.elements.startsAt.value=e?localDate(e.startsAt):''};
- picker.value=chosen;picker.onchange();
- form.onsubmit=event=>{event.preventDefault();const value=Object.fromEntries(new FormData(form));value.eventKey||=value.sport+'-'+Date.now().toString(36);value.startsAt+=':00+07:00';submit(form,'saveEvent',value,()=>drawEvents(value.eventKey))};
-}
+// ---- Coordinators ----
 async function submit(form,method,payload,then){
  if(await run(form.querySelector('[type=submit]'),form.querySelector('.a-error'),'กำลังบันทึก…',()=>manage(method,payload))){
   window.Satun.toast('บันทึกข้อมูลแล้ว');
@@ -638,21 +648,6 @@ function drawLeads(){
  $('pane-leads').innerHTML=`<div class="a-card"><h2>ผู้รับผิดชอบทีม</h2><p>แจ้งแล้ว ${latest.size} จาก ${data.teams.length*data.sports.length} รายการ (${data.teams.length} สี × ${data.sports.length} กีฬา)</p>${[...latest.values()].reverse().map(row=>`<div class="a-person"><strong>${esc(named(data.teams,row.team))} • ${esc(named(data.sports,row.sport))}</strong>${row.action==='update'?' <span class="a-tag">แก้ไขแล้ว</span>':''}<p>${people(row).map(c=>esc(c.name)+(c.phone?` <a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${esc(c.phone)}</a>`:'')).join('<br>')}</p><p><small>${esc(dateTime(row.created))}</small></p><details><summary>แก้ไข</summary><form class="lead-edit" data-id="${esc(row.id)}" style="display:block"><label>หนึ่งคนต่อบรรทัด คนแรกคือหัวหน้าทีม: ชื่อ | เบอร์โทร คนอื่นใส่แค่ชื่อ<textarea name="contacts" rows="4" required>${people(row).map(c=>esc(c.name)+(c.phone?' | '+esc(c.phone):'')).join('\n')}</textarea></label><p class="a-error" role="alert"></p><button type="submit" class="a-btn" style="margin-top:8px">บันทึกแก้ไข</button></form></details></div>`).join('')||'<p class="a-empty" style="margin-top:12px">ยังไม่มีทีมแจ้งผู้รับผิดชอบ</p>'}</div>`;
  document.querySelectorAll('.lead-edit').forEach(form=>form.onsubmit=event=>{event.preventDefault();submit(form,'updateCoordinator',{id:form.dataset.id,contacts:form.elements.contacts.value.split('\n').filter(line=>line.trim()).map(line=>{const [name,phone='']=line.split('|').map(part=>part.trim());return {name,phone}})})});
 }
-let newsKey='';
-function drawNews(){
- const pane=$('pane-news');
- if(!$('newsEditor')){pane.innerHTML='<div id="newsEditor" class="a-card" style="margin-top:16px"></div>';pane.prepend($('newsForm').closest('.panel'));newsKey=''}
- const key=JSON.stringify(data.articles.map(n=>[n.id,n.title,n.body,n.type]));if(key===newsKey)return;newsKey=key;
- $('newsEditor').innerHTML=`<h2>แก้ไขข่าวที่เผยแพร่แล้ว</h2><form class="a-form"><label class="wide">เลือกข่าว<select name="id">${data.articles.map(n=>`<option value="${esc(n.id)}">${esc(n.title)}</option>`).join('')}</select></label><label>หมวด<select name="type"><option>ข่าว</option><option>ประกาศ</option><option>รายงานกิจกรรม</option></select></label><label class="wide">หัวข้อ<input name="title" maxlength="200" required></label><label class="wide">รายละเอียด<textarea name="body" rows="6" maxlength="10000" required></textarea></label><p class="a-error wide" role="alert"></p><button type="submit" class="a-btn primary">บันทึกข่าว</button></form>`;
- const form=pane.querySelector('#newsEditor form'),show=()=>{const n=data.articles.find(n=>n.id===form.elements.id.value);if(n)for(const field of ['type','title','body'])form.elements[field].value=n[field];form.querySelector('[type=submit]').disabled=!n};
- form.elements.id.onchange=show;show();form.onsubmit=event=>{event.preventDefault();submit(form,'updateNews',Object.fromEntries(new FormData(form)))};
-}
-function drawSports(){
- $('pane-sports').innerHTML=`<div class="a-card"><h2>ชื่อกีฬาบนเว็บไซต์</h2><form id="sportEditor" class="a-form"><label class="wide">กีฬา<select name="id">${data.sports.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')}</select></label><label>ชื่อเต็ม<input name="name" maxlength="100" required></label><label>ชื่อย่อ<input name="short" maxlength="40" required></label><p class="a-error wide" role="alert"></p><button type="submit" class="a-btn primary">บันทึกข้อมูลกีฬา</button></form></div>`;
- const form=$('sportEditor'),show=()=>{const s=data.sports.find(s=>s.id===form.elements.id.value);form.elements.name.value=s.name;form.elements.short.value=s.short};
- form.elements.id.onchange=show;show();form.onsubmit=event=>{event.preventDefault();submit(form,'saveSport',Object.fromEntries(new FormData(form)))};
-}
-
 // ---- Owner: people and history ----
 function drawUsers(){
  const asking=content.users.filter(u=>u.role==='scorer'&&u.status==='pending'),rest=content.users.filter(u=>!asking.includes(u));
@@ -670,13 +665,15 @@ async function saveUser(form,button){
 }
 function drawAudit(){
  const who=id=>{const u=content.users.find(u=>u.id===id);return u?u.fullName||u.lineName:id==='public-form'?'หน้าลงชื่อ':id.includes('@')?'เจ้าของชีต':'ไม่ทราบชื่อ'};
- const what=row=>{const [key,...detail]=row.target.split(' | '),event=content.events.find(e=>e.eventKey===key),person=content.users.find(u=>u.id===key);return [event?.label||person?.fullName||person?.lineName||'',...detail.map(d=>STATUS[d]||d)].filter(Boolean).join(' • ')};
+ const section=key=>key.startsWith('rules:')?'ระเบียบ'+named(data.sports,key.slice(6)):CONTENT[key],news=key=>content.news?.find(n=>n.id===key)?.title,sportName=key=>data.sports.find(s=>s.id===key)?.name||content.competition?.filter(c=>c.sportId===key).map(c=>c.sportName+' '+c.type)[0];
+ const what=row=>{const [key,...detail]=row.target.split(' | '),event=content.events.find(e=>e.eventKey===key),person=content.users.find(u=>u.id===key);return [event?.label||person?.fullName||person?.lineName||(row.action==='saveContent'?section(key):news(key)||sportName(key))||(['uploadFile','addSport','publishNews','saveCompetition'].includes(row.action)?key:''),...detail.map(d=>STATUS[d]||d)].filter(Boolean).join(' • ')};
  $('pane-audit').innerHTML=`<div class="a-card"><h2>100 รายการล่าสุด</h2>${content.audit.map(row=>`<div class="a-person"><strong>${esc(ACTION[row.action]||(row.action.startsWith('updateRegistrationStatus')?'เปลี่ยนสถานะใบสมัครทีม':row.action))}</strong><p>${esc(what(row))}</p><p><small>${esc(who(row.actor))} • ${esc(dateTime(row.created))}</small></p></div>`).join('')||'<p class="a-empty" style="margin-top:12px">ยังไม่มีประวัติ</p>'}</div>`;
 }
 function drawGuide(){
- const rights=[['บันทึก แก้ และลบผลการแข่งขัน',1,1,1],['แก้วัน เวลา สถานที่ เลื่อนหรือยกเลิก',0,1,1],['ดูใบสมัครทีมและเบอร์ผู้รับผิดชอบ',0,1,1],['ลงข่าวและประกาศ',0,1,1],['อนุมัติกรรมการและกำหนดสิทธิ์',0,0,1],['ดูประวัติการแก้ไข',0,0,1]];
+ const rights=[['บันทึก แก้ และลบผลการแข่งขัน',1,1,1],['เพิ่ม แก้ เลื่อน ยกเลิก และลบคู่แข่งขัน',0,1,1],['เปิด–ปิดรับสมัคร และแก้ทีมสี',0,1,1],['ดูใบสมัครทีมและเบอร์ผู้รับผิดชอบ',0,1,1],['ข่าว ข้อความ ภาพ ระเบียบ สถานที่ และค่าดำเนินการ',0,1,1],['อนุมัติกรรมการและกำหนดสิทธิ์',0,0,1],['ดูประวัติการแก้ไข',0,0,1]];
  paint('pane-guide',`<div class="a-card"><h2>บันทึกผลการแข่งขัน</h2><ol class="a-steps"><li><span>เปิดเมนู <strong>บันทึกผล</strong> แล้วเลือกวันแข่ง หรือกด <strong>ค้างบันทึก</strong></span></li><li><span>แตะคู่ที่ต้องการ กด + หรือพิมพ์คะแนนของแต่ละทีม</span></li><li><span>เลือก <strong>กำลังแข่ง</strong> ถ้ายังไม่จบ หรือ <strong>จบแล้ว</strong> เมื่อได้ผลสุดท้าย แล้วกดบันทึก</span></li><li><span>ผลขึ้นหน้าเว็บทันที ทีมที่ชนะรอบแพ้คัดออกจะเลื่อนไปรอบถัดไปเอง</span></li></ol></div>
  <div class="a-card"><h2>ใส่ผิดทำอย่างไร</h2><p>แตะคู่เดิมแล้วแก้คะแนน ถ้าลงผิดคู่ให้กด <strong>ลบผลคู่นี้</strong> ทุกครั้งมีประวัติว่าใครแก้และเมื่อไร</p></div>
+ ${STAFF.includes(user.role)?'<div class="a-card"><h2>แก้ตารางและข้อมูลบนเว็บ</h2><ol class="a-steps"><li><span>เลือกเมนูที่ต้องการ เช่น <strong>ตารางแข่งขัน</strong> แล้วแตะรายการเพื่อแก้</span></li><li><span>เลื่อนหลายคู่พร้อมกันได้ โดยติ๊กเลือกคู่แล้วกด <strong>แก้พร้อมกัน</strong></span></li><li><span>กดบันทึก หน้าเว็บเปลี่ยนตามทันที คนที่เปิดเว็บค้างไว้จะเห็นภายในประมาณหนึ่งนาที</span></li><li><span>คู่แข่งขันและข่าวที่ลบ กู้คืนได้จากรายการที่ลบแล้ว ส่วนข้อมูลหน้าเว็บมีปุ่ม <strong>คืนค่าเริ่มต้น</strong></span></li></ol></div>':''}
  <div class="a-card"><h2>แต่ละสิทธิ์ทำอะไรได้</h2><div style="overflow-x:auto"><table class="a-table"><thead><tr><th scope="col">งาน</th><th scope="col">กรรมการ</th><th scope="col">ผู้จัดการ</th><th scope="col">แอดมินหลัก</th></tr></thead><tbody>${rights.map(([label,...can])=>`<tr><th scope="row">${label}</th>${can.map(yes=>`<td>${yes?'✓<span class="sr-only"> ได้</span>':'–<span class="sr-only"> ไม่ได้</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`);
 }
 
@@ -689,12 +686,12 @@ app.addEventListener('click',async event=>{
  else if(b=hit('data-desk-day')){const left=b.parentElement.scrollLeft;day=b.dataset.deskDay;drawDesk();const strip=$('deskDays').firstElementChild;strip.scrollLeft=left;strip.querySelector('[aria-pressed=true]').focus({preventScroll:true})}
  else if(b=hit('data-score'))openScore(b.dataset.score);
  else if(b=hit('data-step')){const input=$('scoreEntry').elements[b.dataset.for];input.value=Math.min(999,Math.max(0,(Number(input.value)||0)+Number(b.dataset.step)));scoreNote($('scoreEntry'))}
- else if(hit('data-close'))$('scoreSheet').close();
+ else if(b=hit('data-close'))b.closest('dialog').close();
  else if(b=hit('data-clear')){
   if(!b.dataset.sure){b.dataset.sure='1';b.textContent='กดอีกครั้งเพื่อยืนยันลบผล';return}
   if(await run(b,$('scoreError'),'กำลังลบ…',()=>manage('clearScore',{eventKey:scoring.key})))await afterScore('ลบผลแล้ว');
  }
- else if(hit('data-edit-event')){const key=scoring.key;$('scoreSheet').close();drawEvents(key);go('events')}
+ else if(hit('data-edit-event')){const key=scoring.key;$('scoreSheet').close();go('events');window.SatunPanes?.editEvent(key)}
  else if(hit('data-menu'))$('adminMenu').showModal();
  else if(event.target===$('adminMenu'))$('adminMenu').close();
  else if(hit('data-reload'))load();
@@ -710,7 +707,7 @@ app.addEventListener('submit',event=>{
  else if(form.id==='scorerForm'){event.preventDefault();const value=Object.fromEntries(new FormData(form));run(form.querySelector('[type=submit]'),$('applyError'),'กำลังส่ง…',async()=>{user=await manage('applyScorer',{...value,consent:form.elements.consent.checked});waiting();window.scrollTo({top:0})})}
 });
 const here=()=>location.hash.startsWith('#manager');
-window.addEventListener('satun:data',event=>{data=event.detail;publicReady();if(!here())return;if(content){drawDesk();if(STAFF.includes(user.role))drawNews()}});
+window.addEventListener('satun:data',event=>{data=event.detail;publicReady();if(!here())return;if(content)drawDesk()});
 window.addEventListener('satun:route',event=>{if(event.detail!=='manager')$('adminMenu')?.close();else if(!content)load()});
 window.addEventListener('hashchange',()=>{if(here()&&content)open(sectionInAddress())});
 if(here())load();
@@ -1298,25 +1295,13 @@ function trRenderSportStep(){
   }).join('');
 }
 
-/* 4 กีฬานี้คิด คปสอ.ละครั้งต่อกีฬา ไม่ว่าส่งกี่ประเภท
-   ใช้ regex เดียวกับ unitFeeSport_() ใน Code.gs */
+/* กีฬาที่อยู่ในรายการค่าดำเนินการคิดครั้งเดียวต่อหน่วยงาน ไม่ว่าส่งกี่ประเภท ใช้กติกาเดียวกับ unitRate_() ใน Content.gs */
+const trGame = sportId => String(sportId||'').split(/[-_]/)[0].toLowerCase();
 function feeUnit(sportId){
-  return /^(?:futsal|basketball|volleyball|badminton)(?:[-_]|$)/i.test(sportId||'') ? 'บาท/คปสอ. รวมทุกประเภท' : 'บาท/ทีม';
+  const fees=window.Satun.site('fees');
+  return fees.items.some(item=>item.sport===trGame(sportId) && item.amount>0) ? `บาท/${trEsc(fees.unit.replace(/ละ$/,''))||'หน่วยงาน'} รวมทุกประเภท` : 'บาท/ทีม';
 }
-
-function sportIcon(sportId){
-  const icons = {
-    basketball:'🏀', futsal:'⚽', badminton:'🏸',
-    esport:'🎮', volleyball:'🏐', esport_rov:'🎮', petanque:'🎯',
-    'basketball-m':'🏀','basketball-f':'🏀',
-    'futsal-m':'⚽','futsal-f':'⚽',
-    'badminton-m':'🏸','badminton-f':'🏸',
-  };
-  for(const k of Object.keys(icons)){
-    if(sportId?.toLowerCase().includes(k.split('-')[0])) return icons[k];
-  }
-  return '🏅';
-}
+const sportIcon = sportId => trEsc(window._satunPublicData?.sports?.find(s=>s.id===trGame(sportId))?.icon || '🏅');
 
 /* ---- Render step 2: รายชื่อ ลงใหม่หรือแก้ของเดิมใช้ฟอร์มเดียวกัน ---- */
 const trClean = s => String(s ?? '').replace(/\s+/g,' ').trim();
@@ -1959,14 +1944,34 @@ const xml=text=>String(text).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,'').replace
 const column=i=>String.fromCharCode(65+i);
 const DECL='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',MAIN='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"',REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 const S={title:1,note:2,head:3,text:4,number:5,strong:6};
-function sheet(rows,{widths,merge=[],freeze,filter,landscape}){
- const cell=(v,r,c)=>{const [value,style=0]=Array.isArray(v)?v:[v],ref=column(c)+r;
+function sheet(rows,{formats,widths,merge=[],freeze,filter,landscape,first}){
+ const cell=(v,r,c)=>{const [value,plain=0,paint]=Array.isArray(v)?v:[v],style=paint?.color?formats.get(paint.color):plain,ref=column(c)+r;
   return typeof value==='number'?`<c r="${ref}" s="${style}"><v>${value}</v></c>`:value===''?`<c r="${ref}" s="${style}"/>`:`<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`};
- return DECL+`<worksheet ${MAIN}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${landscape?' tabSelected="1"':''}><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+ return DECL+`<worksheet ${MAIN}><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"${first?' tabSelected="1"':''}><pane ySplit="${freeze}" topLeftCell="A${freeze+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
   +`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
   +`<sheetData>${rows.map((row,i)=>row.length?`<row r="${i+1}">${row.map((v,c)=>cell(v,i+1,c)).join('')}</row>`:'').join('')}</sheetData>`
   +(filter?`<autoFilter ref="${filter}"/>`:'')+(merge.length?`<mergeCells count="${merge.length}">${merge.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'')
   +`<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="${landscape?'landscape':'portrait'}" fitToWidth="1" fitToHeight="0"/><headerFooter><oddFooter>&amp;Rหน้า &amp;P/&amp;N</oddFooter></headerFooter></worksheet>`;
+}
+// A workbook of plain sheets. `freeze` is the row of the headings; `last` is the last row that can be filtered.
+function workbook(sheets){
+ // A cell may carry the paint of a team: {color, ink}. Each colour gets a format of its own after the plain ones.
+ const paints=[...new Map(sheets.flatMap(x=>x.rows.flat()).filter(v=>Array.isArray(v)&&v[2]?.color).map(v=>[v[2].color,v[2]])).values()],formats=new Map(paints.map((x,i)=>[x.color,7+i]));
+ const border='<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>';
+ const fonts=[[16,'111827'],[22,'111827','<b/>'],[15,'475569'],[16,'FFFFFF','<b/>'],[16,'111827','<b/>'],...paints.map(x=>[16,x.ink.slice(1),'<b/>'])].map(([size,color,bold=''])=>`<font>${bold}<sz val="${size}"/><color rgb="FF${color}"/><name val="TH SarabunPSK"/></font>`);
+ const styles=DECL+`<styleSheet ${MAIN}><fonts count="${5+paints.length}">${fonts.join('')}</fonts>`
+  +`<fills count="${3+paints.length}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill>${paints.map(x=>`<fill><patternFill patternType="solid"><fgColor rgb="FF${x.color.slice(1)}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>`
+  +`<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${border}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
+  +`<cellXfs count="${7+paints.length}">${[[0,0,0],[1,0,0],[2,0,0],[3,2,1,'center'],[0,0,1],[0,0,1,'center'],[4,0,1,'center'],...paints.map((x,i)=>[5+i,3+i,1])].map(([f,fill,b,align])=>`<xf numFmtId="0" fontId="${f}" fillId="${fill}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${align?` applyAlignment="1"><alignment horizontal="${align}" vertical="center"/></xf>`:'/>'}`).join('')}</cellXfs></styleSheet>`;
+ const type='application/vnd.openxmlformats-officedocument.spreadsheetml.',range=x=>`A${x.freeze}:${column(x.widths.length-1)}${x.last}`,names=sheets.flatMap((x,i)=>x.last?[`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${x.name}'!${range(x).replace(/([A-Z]+)(\d+)/g,'$$$1$$$2')}</definedName>`,`<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${x.name}'!$${x.freeze}:$${x.freeze}</definedName>`]:[]);
+ return zip([
+  ['[Content_Types].xml',DECL+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${type}worksheet+xml"/>`).join('')}</Types>`],
+  ['_rels/.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ['xl/workbook.xml',DECL+`<workbook ${MAIN} xmlns:r="${REL}"><sheets>${sheets.map((x,i)=>`<sheet name="${x.name}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${names.length?`<definedNames>${names.join('')}</definedNames>`:''}</workbook>`],
+  ['xl/_rels/workbook.xml.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${REL}/styles" Target="styles.xml"/></Relationships>`],
+  ['xl/styles.xml',styles],
+  ...sheets.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheet(x.rows,{...x,formats,filter:x.last?range(x):'',first:!i})])
+ ].map(([name,text])=>[name,encode(text)]));
 }
 function xlsx({title,scope,when,groups}){
  const total=groups.reduce((n,g)=>n+g.players.length,0),note=`${scope} • ${groups.length} รายการ รวม ${total} คน • ข้อมูล ณ ${when}`;
@@ -1977,22 +1982,10 @@ function xlsx({title,scope,when,groups}){
  const count=(game,team)=>groups.filter(g=>(!game||`${g.sport} ${g.type}`.trim()===game)&&(!team||g.team===team)).reduce((n,g)=>n+g.players.length,0);
  const line=(label,game)=>[[label,game?S.text:S.strong],...[...teams,''].map(team=>[count(game,team),team&&game?S.number:S.strong])];
  const summary=[[['จำนวนผู้เข้าแข่งขันแต่ละกีฬา แยกตามทีม (คน)',S.title]],[[note,S.note]],[],['กีฬา',...teams,'รวม'].map(v=>[v,S.head]),...games.map(game=>line(game,game)),line('รวม','')];
- const border='<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>';
- const fonts=[[16,'111827'],[22,'111827','<b/>'],[15,'475569'],[16,'FFFFFF','<b/>'],[16,'111827','<b/>']].map(([size,color,bold=''])=>`<font>${bold}<sz val="${size}"/><color rgb="FF${color}"/><name val="TH SarabunPSK"/></font>`);
- const styles=DECL+`<styleSheet ${MAIN}><fonts count="5">${fonts.join('')}</fonts>`
-  +'<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill></fills>'
-  +`<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>${border}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
-  +`<cellXfs count="7">${[[0,0,0],[1,0,0],[2,0,0],[3,2,1,'center'],[0,0,1],[0,0,1,'center'],[4,0,1,'center']].map(([f,fill,b,align])=>`<xf numFmtId="0" fontId="${f}" fillId="${fill}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1"${align?` applyAlignment="1"><alignment horizontal="${align}" vertical="center"/></xf>`:'/>'}`).join('')}</cellXfs></styleSheet>`;
- const names=['รายชื่อ','สรุปจำนวน'],type='application/vnd.openxmlformats-officedocument.spreadsheetml.';
- return zip([
-  ['[Content_Types].xml',DECL+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/>${names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${type}worksheet+xml"/>`).join('')}</Types>`],
-  ['_rels/.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
-  ['xl/workbook.xml',DECL+`<workbook ${MAIN} xmlns:r="${REL}"><sheets>${names.map((n,i)=>`<sheet name="${n}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">'${names[0]}'!$A$4:$J$${end}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="0">'${names[0]}'!$4:$4</definedName></definedNames></workbook>`],
-  ['xl/_rels/workbook.xml.rels',DECL+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${names.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId3" Type="${REL}/styles" Target="styles.xml"/></Relationships>`],
-  ['xl/styles.xml',styles],
-  ['xl/worksheets/sheet1.xml',sheet(list,{widths:[8,16,12,12,30,18,34,10,26,20],merge:['A1:J1','A2:J2'],freeze:4,filter:`A4:J${end}`,landscape:true})],
-  ['xl/worksheets/sheet2.xml',sheet(summary,{widths:[26,...teams.map(()=>12),12],freeze:4})]
- ].map(([name,text])=>[name,encode(text)]));
+ return workbook([
+  {name:'รายชื่อ',rows:list,widths:[8,16,12,12,30,18,34,10,26,20],merge:['A1:J1','A2:J2'],freeze:4,last:end,landscape:true},
+  {name:'สรุปจำนวน',rows:summary,widths:[26,...teams.map(()=>12),12],freeze:4}
+ ]);
 }
 
 // ---- จัดหน้า A4 สำหรับ PDF และ PNG ----
@@ -2097,7 +2090,7 @@ async function save(kind,report,name){
  link.href=url;link.download=`${name}.${end}`;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
  return told;
 }
-window.SatunReport={save,xlsx,pdf,zip,pages,draw,PAGE};
+window.SatunReport={save,xlsx,workbook,TYPES,STYLE:S,pdf,zip,pages,draw,PAGE};
 })();
 </script>
 
@@ -2170,7 +2163,7 @@ const base=alpha=>`rgba(${BASE},${alpha})`;
 const tint=(hex,alpha)=>hex+Math.round(alpha*255).toString(16).padStart(2,'0');
 
 // ---- Type ----
-function fit(text,size,weight,width,least=size*.62){
+function fit(text,size,weight,width,least=size*.62,ctx=canvas.getContext('2d')){
  let s=size;for(ctx.font=font(s,weight);ctx.measureText(text).width>width&&s>least;ctx.font=font(s,weight))s-=1;
  if(ctx.measureText(text).width<=width)return text;
  const letters=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('th').segment(text)].map(p=>p.segment):[...text];
@@ -2214,7 +2207,7 @@ function nextBlock(row,timed){
   const names=row.teams.map(t=>short(t.name)).join('  พบ  ');
   swatch(row.teams[0].color,x+left,y+8*k,6*k,16*k);swatch(row.teams[1].color,x+left,y+24*k,6*k,16*k);
   say(names,x+left+20*k,y+33*k,{size:30*k,weight:600,width:w-left-20*k,least:17});
-  say([row.category,row.round].filter(Boolean).join(' • '),x+left+20*k,y+62*k,{size:22*k,color:FAINT,width:w-left-20*k});
+  say([row.category,row.round,row.court].filter(Boolean).join(' • '),x+left+20*k,y+62*k,{size:22*k,color:FAINT,width:w-left-20*k});
  }};
 }
 const honourBlock=h=>({height:h.third?178:140,draw(x,y,w,k){
@@ -2294,7 +2287,7 @@ async function draw(){
   });
  }
  let y=nameTop+(teams?168:20);
- if(l.lead){y+=30;say([l.lead.category,l.lead.round,l.lead.no?'คู่ที่ '+l.lead.no:'',l.kind==='preview'?l.lead.venue:''].filter(Boolean).join(' • '),70,y,{size:30,weight:600,color:SOFT,width:W-140});y+=20}
+ if(l.lead){y+=30;say([l.lead.category,l.lead.round,l.lead.no?'คู่ที่ '+l.lead.no:'',l.kind==='preview'?l.lead.court:'',l.kind==='preview'?l.lead.venue:''].filter(Boolean).join(' • '),70,y,{size:30,weight:600,color:SOFT,width:W-140});y+=20}
  for(const line of head.list){y+=head.size*1.16;say(line,70,y,{size:head.size,weight:700});y+=head.size*.08}
 
  // Lower half
@@ -2337,8 +2330,9 @@ const file=async()=>{
  return new File([blob],`satun-newsletter-${letter.lead?.key||sport}.jpg`.replace(/[^\w.-]/g,'-'),{type:'image/jpeg'});
 };
 async function use(button,work){button.disabled=true;try{await work(await file())}catch(e){if(e?.name!=='AbortError')window.Satun.toast('ไม่สำเร็จ: '+e.message)}finally{button.disabled=false}}
-function keep(f){const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);window.Satun.toast('บันทึกภาพจดหมายข่าวแล้ว')}
+function keep(f,told='บันทึกภาพจดหมายข่าวแล้ว'){const url=URL.createObjectURL(f),a=document.createElement('a');a.href=url;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);window.Satun.toast(told)}
 const canShare=()=>{try{return navigator.canShare?.({files:[new File([''],'a.jpg',{type:'image/jpeg'})]})}catch{return false}};
+window.SatunCanvas={font,fit,asset,short,keep,canShare};
 document.querySelector('[data-letter-share]').hidden=!canShare();
 document.querySelector('[data-letter-share]').onclick=e=>use(e.currentTarget,f=>navigator.share({files:[f],title:letter.headline}));
 document.querySelector('[data-letter-save]').onclick=e=>use(e.currentTarget,async f=>keep(f));
@@ -2357,5 +2351,268 @@ $('letterPhoto').onchange=async e=>{
 };
 $('letterPhotoClear').onclick=()=>{photo=null;$('letterPhotoClear').hidden=true;paint();$('letterPhoto').focus()};
 window.addEventListener('satun:data',refresh);window.addEventListener('satun:route',refresh);
+})();
+</script>
+
+<!-- ===== ภาพสายและโปรแกรมสำหรับส่งต่อ ===== -->
+<style>
+.poster-share { width:min(560px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); padding:12px; border:1px solid var(--edge); border-radius:12px; background:var(--paper); color:var(--ink); }
+.poster-share[open] { display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; gap:8px; }
+.poster-share::backdrop { background:rgba(0,0,0,.72); }
+.poster-share h2 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+.poster-share img { justify-self:center; max-width:100%; height:auto; max-height:100%; object-fit:contain; min-height:0; }
+.poster-share p { margin:0; color:var(--muted); font-size:14px; text-align:center; }
+.poster-share div { display:flex; gap:8px; }
+.poster-share .btn { flex:1; min-height:48px; padding-inline:8px; font-weight:650; }
+.poster-share .btn:not(.btn-outline) { background:var(--pick); color:var(--on-pick); }
+</style>
+<script>
+(function(){'use strict';
+// The picture people forward: light, one page, readable on a phone without opening it full size.
+// It is drawn from the same poster() the page shows.
+const {font,fit,asset,short,keep,canShare}=window.SatunCanvas,$=id=>document.getElementById(id),EDGE=48,INK='#0f172a',SOFT='#475569',LINE='#cbd5e1',GREY='#8494a7',LIVE='#c81e2b',GOLD='#9a5b00',SCALE=1.5;
+const tint=(hex,alpha)=>hex+Math.round(alpha*255).toString(16).padStart(2,'0');
+let ctx,W;
+function say(text,x,y,{size=30,weight=400,color=INK,align='left',width=0,least}={}){
+ ctx.textAlign=align;ctx.fillStyle=color;const shown=width?fit(text,size,weight,width,least,ctx):(ctx.font=font(size,weight),text);
+ ctx.fillText(shown,x,y);return ctx.measureText(shown).width;
+}
+const box=(x,y,w,h,r,fill,stroke,thick=2)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=thick;ctx.stroke()}};
+const bar=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+// The band a team stands on. Teams are known by their colour, so the whole band is painted; the side that lost gets a pale one.
+function band(side,x,y,w,h,r=0){
+ if(!side.color){if(r){ctx.setLineDash([7,5]);box(x+1,y+1,w-2,h-2,r,'#ffffffb0',GREY);ctx.setLineDash([])}return SOFT}
+ ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.clip();
+ if(side.lost){bar(x,y,w,h,'#ffffff');bar(x,y,w,h,tint(side.color,.26));bar(x,y,10,h,side.color)}else bar(x,y,w,h,side.color);
+ ctx.restore();return side.lost?INK:side.ink;
+}
+const MARK={live:'กำลังแข่ง',waiting:'รอผล',postponed:'เลื่อน',cancelled:'ยกเลิก'};
+// A small label, written leftwards from x. Returns the room it took.
+function mark(state,x,y,left=false){
+ const text=MARK[state];if(!text)return 0;ctx.font=font(23,600);const w=ctx.measureText(text).width+24,at=left?x:x-w;
+ box(at,y-25,w,34,6,state==='live'?LIVE:'#e2e8f0');say(text,at+12,y,{size:23,weight:600,color:state==='live'?'#ffffff':INK});return w+12;
+}
+
+// ---- Cards of a bracket ----
+const rowHeight=side=>side.hint?88:58;
+const facts=(c,dated)=>[c.time||(dated&&c.undecided?'รอประกาศเวลา':''),c.court].filter(Boolean);
+const headHeight=(c,dated)=>facts(c,dated).length?82:48;
+const cardHeight=(c,dated)=>headHeight(c,dated)+c.sides.reduce((n,s)=>n+rowHeight(s),0);
+function card(c,x,y,w,dated){
+ const h=cardHeight(c,dated),top=headHeight(c,dated),live=c.state==='live',[time='',court='']=facts(c,dated);
+ ctx.save();ctx.beginPath();ctx.roundRect(x,y,w,h,10);ctx.clip();
+ bar(x,y,w,h,'#ffffff');bar(x,y,w,top,live?'#fdecec':'#eaeff4');
+ say(`คู่ที่ ${c.no}${dated?' • '+c.day:''}`,x+14,y+32,{size:23,color:SOFT,width:w-28-(MARK[c.state]?110:0)});mark(c.state,x+w-10,y+32);
+ if(top>48){const right=court?(ctx.font=font(25,600),ctx.measureText(court).width):0;say(time,x+14,y+68,{size:29,weight:700,width:w-40-right});if(court)say(court,x+w-14,y+68,{size:25,weight:600,color:GOLD,align:'right'})}
+ let at=y+top;const rows=[];
+ for(const side of c.sides){
+  const tall=rowHeight(side),scored=side.score!==undefined,room=w-30-(scored?46:14);
+  const ink=band(side,x,at,w,tall);
+  bar(x,at,w,1.5,LINE);
+  say(short(side.name)+(side.won?' ✓':''),x+22,at+39,{size:side.waiting?27:30,weight:side.won?700:side.waiting?400:side.lost?500:600,color:ink,width:room,least:20});
+  if(side.hint)say(side.hint.replaceAll('สสจ.+ สสอ.','สสจ./'),x+22,at+70,{size:23,color:SOFT,width:w-34,least:18});
+  if(scored)say(String(side.score),x+w-16,at+41,{size:33,weight:side.lost?500:700,color:ink,align:'right'});
+  rows.push(at+tall/2);at+=tall;
+ }
+ ctx.restore();box(x,y,w,h,10,'',live?LIVE:GREY,live?5:2);
+ return {left:x,right:x+w,top:y,bottom:y+h,middle:y+h/2,rows};
+}
+const GAP=26,TROPHY=112,RISE=34;
+function bracketPlan(p,dated){
+ const n=p.rounds.length,between=n>2?54:70,w=(W-EDGE*2-between*(n-1))/n;
+ const need=p.rounds.map(r=>{const tallest=Math.max(...r.matches.map(c=>cardHeight(c,dated)));return r.matches.length*(r.final?tallest+2*(TROPHY+RISE):tallest+GAP)});
+ return {n,w,between,height:Math.max(...need)+56};
+}
+function drawBracket(p,y,dated){
+ const {w,between,height}=bracketPlan(p,dated),at=new Map(),top=y+56,tall=height-56;let trophy;
+ // Cards first to learn where they stand, then the lines, then the cards again on top of them.
+ const all=()=>p.rounds.forEach((r,i)=>{
+  const x=EDGE+i*(w+between);say(r.name,x,y+32,{size:29,weight:700,width:w});
+  r.matches.forEach((c,k)=>{const h=cardHeight(c,dated);at.set(c.no,card(c,x,top+(k+.5)/r.matches.length*tall-h/2,w,dated))});
+  if(r.final){const final=at.get(r.matches.at(-1).no);trophy={x,y:final.top-RISE-TROPHY,w}}
+ });
+ all();
+ const order={idle:0,won:1,live:2};
+ for(const wire of [...p.wires].sort((a,b)=>order[a.state]-order[b.state])){
+  const from=at.get(wire.from);if(!from||wire.to!=='champion'&&!at.get(wire.to))continue;
+  ctx.beginPath();ctx.lineJoin='round';ctx.lineCap=wire.state==='live'?'butt':'round';ctx.setLineDash(wire.state==='live'?[14,9]:[]);
+  ctx.strokeStyle=wire.state==='live'?LIVE:wire.state==='won'?wire.color||INK:GREY;ctx.lineWidth={idle:3,won:9,live:6}[wire.state];
+  if(wire.to==='champion'){const x=(from.left+from.right)/2;ctx.moveTo(x,from.top);ctx.lineTo(x,trophy.y+TROPHY)}
+  else{const to=at.get(wire.to),x=(from.right+to.left)/2,start=wire.fromSide===null?from.middle:from.rows[wire.fromSide],end=to.rows[wire.side],bend=Math.min(12,Math.abs(end-start)/2);
+   ctx.moveTo(from.right,start);ctx.arcTo(x,start,x,end,bend);ctx.arcTo(x,end,to.left,end,bend);ctx.lineTo(to.left,end)}
+  ctx.stroke();ctx.setLineDash([]);
+ }
+ all();
+ if(trophy){
+  const {x,w}=trophy;box(x,trophy.y,w,TROPHY,10,'#fff7dc','#d9a520',4);say('🏆 ชนะเลิศ',x+16,trophy.y+42,{size:28,weight:700,color:GOLD,width:w-32});
+  if(p.champion){const ink=band(p.champion,x+12,trophy.y+56,w-24,46,8);say(short(p.champion.name),x+26,trophy.y+90,{size:34,weight:700,color:ink,width:w-52,least:22})}
+  else say('รอผลการแข่งขัน',x+16,trophy.y+86,{size:26,color:SOFT,width:w-32});
+ }
+ return y+height;
+}
+function wireKey(y){
+ let x=EDGE;
+ for(const [text,color,thick,dash] of [['ผู้ชนะไปรอรอบถัดไป',INK,9,[]],['กำลังแข่ง',LIVE,6,[14,9]],['ยังไม่แข่ง',GREY,3,[]]]){
+  ctx.beginPath();ctx.lineCap='butt';ctx.setLineDash(dash);ctx.strokeStyle=color;ctx.lineWidth=thick;ctx.moveTo(x,y-8);ctx.lineTo(x+52,y-8);ctx.stroke();ctx.setLineDash([]);
+  x+=64+say(text,x+64,y,{size:24,color:SOFT})+36;
+ }
+}
+
+// ---- Group tables and programme lines ----
+const PROW=100;
+function programLine(c,y,all){
+ const x=EDGE,body=x+176,live=c.state==='live',[a,b]=c.sides,room=(W-EDGE-body-104)/2,mid=body+room+52;
+ if(live){bar(0,y,W,PROW,'#fdecec');bar(0,y,12,PROW,LIVE)}
+ bar(x,y+PROW-1,W-EDGE*2,1.5,LINE);
+ say(c.time||'รอเวลา',x,y+(c.court?46:62),{size:c.time?35:28,weight:c.time?700:600,color:c.time?INK:SOFT,width:166});
+ if(c.court)say(c.court,x,y+82,{size:27,weight:600,color:GOLD,width:166});
+ if(c.no){const took=say([`คู่ที่ ${c.no}`,all&&c.type,c.round].filter(Boolean).join(' • '),body,y+35,{size:25,color:SOFT});mark(c.state,body+took+14,y+35,true)}
+ if(!a)return say(c.label,body,y+62,{size:32,weight:600,width:W-EDGE-body});
+ for(const [side,left] of [[a,body],[b,mid+52]]){
+  const ink=band(side,left,y+46,room,46,8),took=say(short(side.name)+(side.won?' ✓':''),left+18,y+79,{size:30,weight:side.won?700:side.waiting?400:side.lost?500:600,color:ink,width:room-30,least:21});
+  ctx.font=font(22,500);if(side.team&&took+ctx.measureText(side.team).width+54<room)say(side.team,left+room-16,y+78,{size:22,weight:500,color:ink,align:'right'});
+ }
+ say(a.score===undefined?'พบ':`${a.score}–${b.score}`,mid,y+79,{size:a.score===undefined?27:33,weight:a.score===undefined?400:700,color:a.score===undefined?SOFT:INK,align:'center',width:96});
+}
+const groupHeight=g=>104+g.table.length*56+g.live.length*PROW+24;
+function groupTable(g,y){
+ const cols=[['แข่ง',r=>r.played],['ชนะ',r=>r.won],['เสมอ',r=>r.drawn],['แพ้',r=>r.lost],['ได้–เสีย',r=>`${r.scored}–${r.conceded}`],...(g.points?[['แต้ม',r=>r.points]]:[])],step=94,first=W-EDGE-step*cols.length+step/2;
+ say('สาย '+g.name,EDGE,y+36,{size:33,weight:700});bar(EDGE,y+54,W-EDGE*2,46,'#eaeff4');say('ทีม',EDGE+14,y+86,{size:24,weight:600,color:SOFT});
+ cols.forEach(([name],i)=>say(name,first+i*step,y+86,{size:24,weight:600,color:SOFT,align:'center'}));y+=100;
+ for(const row of g.table){
+  const room=first-step/2-EDGE-14;say(row.team,EDGE+18,y+39,{size:29,weight:600,color:band(row.paint,EDGE,y+6,room,43,7),width:room-34,least:22});
+  cols.forEach(([name,of],i)=>say(String(of(row)),first+i*step,y+39,{size:30,weight:name==='แต้ม'?700:400,align:'center'}));
+  y+=56;bar(EDGE,y-1,W-EDGE*2,1.5,LINE);
+ }
+ for(const c of g.live){programLine(c,y);y+=PROW}
+}
+
+// ---- The page ----
+// `NEXT` is the smaller heading of the second page onwards of a printed file.
+const HEAD=276,NEXT=112,FOOT=84,PAD=26,A4=841.89/595.28;
+// Everything below the heading, as blocks that know their height. `keep` ties a block to the one after it;
+// `again` is what a page starts with when it breaks before this block.
+function blocks(p){
+ const dated=p.days.length>1,title=(text,gap=0)=>({height:66+gap,keep:true,draw:y=>say(text,EDGE,y+gap+44,{size:33,weight:700,width:W-EDGE*2})}),out=[];
+ if(p.view==='program'){for(const d of p.days){if(dated)out.push(title(d.title,out.length?16:0));out.push(...d.rows.map(c=>({height:PROW,again:dated?()=>title(d.title+' (ต่อ)'):null,draw:y=>programLine(c,y,p.all)})))}return out}
+ for(const g of p.groups)out.push({height:groupHeight(g),draw:y=>groupTable(g,y)});
+ if(p.groups.length&&p.rounds.length)out.push(title('รอบแพ้คัดออก'));
+ if(p.rounds.length)out.push({height:bracketPlan(p,dated).height,keep:p.wires.length>0,draw:y=>drawBracket(p,y,dated)});
+ if(p.wires.length)out.push({height:56,draw:y=>wireKey(y+40)});
+ if(p.third.length){const w=(W-EDGE*2-70)/2;out.push(title('ชิงอันดับ 3'));out.push({height:Math.max(...p.third.map(c=>cardHeight(c,dated)))+8,draw:y=>p.third.forEach((c,i)=>card(c,EDGE+i*(w+70),y,w,dated))})}
+ if(p.sharedThird)out.push({height:60,draw:y=>say('ทีมที่แพ้รอบรองชนะเลิศทั้งสองทีมครองอันดับ 3 ร่วมกัน',EDGE,y+40,{size:26,color:SOFT,width:W-EDGE*2})});
+ return out;
+}
+const tall=list=>list.reduce((n,b)=>n+b.height,0);
+// Blocks tied together, in the order they are read.
+function chunks(list){const out=[];let open=false;for(const b of list){open?out.at(-1).push(b):out.push([b]);open=Boolean(b.keep)}return out}
+function pages(list,first,next){
+ const out=[[]];
+ for(const chunk of chunks(list)){
+  const room=(out.length>1?next:first)-tall(out.at(-1));
+  if(out.at(-1).length&&tall(chunk)>room)out.push(chunk[0].again?[chunk[0].again()]:[]);
+  out.at(-1).push(...chunk);
+ }
+ return out;
+}
+// The same picture as on the page: turned light, keeping its colours, so the dark around the object disappears on paper.
+let faded={};
+function backdrop(scene){
+ const own=$('posterBackdrop').dataset.own==='1',key=scene.src+own;if(faded.key===key)return faded.canvas;
+ const canvas=document.createElement('canvas'),c=canvas.getContext('2d');canvas.width=1240;canvas.height=900;const fit=Math.max(1240/scene.width,900/scene.height),fw=scene.width*fit,fh=scene.height*fit;c.drawImage(scene,(1240-fw)/2,(900-fh)/2,fw,fh);
+ if(!own){const image=c.getImageData(0,0,canvas.width,canvas.height),d=image.data;for(let i=0;i<d.length;i+=4){const turn=255-Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]);d[i]+=turn;d[i+1]+=turn;d[i+2]+=turn}c.putImageData(image,0,0)}
+ const g=c.createLinearGradient(0,0,0,900);for(const [at,a] of [[0,0],[.12,1],[.8,1],[1,0]])g.addColorStop(at,`rgba(0,0,0,${a})`);c.globalCompositeOperation='destination-in';c.fillStyle=g;c.fillRect(0,0,1240,900);
+ faded={key,canvas,strength:own?.13:.2};return canvas;
+}
+function heading(p,scene,logo){
+ bar(0,0,W,HEAD,'#07090d');
+ if(scene){
+  // The sport's own picture stands at the right of the heading and fades towards the words.
+  const w=560,scale=Math.max(w/scene.width,HEAD/scene.height),sw=w/scale,sh=HEAD/scale;ctx.drawImage(scene,(scene.width-sw)/2,(scene.height-sh)*.4,sw,sh,W-w,0,w,HEAD);
+  const g=ctx.createLinearGradient(W-w,0,W,0);g.addColorStop(0,'rgba(7,9,13,1)');g.addColorStop(.55,'rgba(7,9,13,.62)');g.addColorStop(1,'rgba(7,9,13,.12)');ctx.fillStyle=g;ctx.fillRect(W-w-1,0,w+1,HEAD);
+ }
+ bar(0,HEAD-6,W,6,'#ffb938');
+ const left=logo?EDGE+136:EDGE,room=W-left-EDGE;if(logo){const s=Math.min(112/logo.width,130/logo.height);ctx.drawImage(logo,EDGE,58,logo.width*s,logo.height*s)}
+ say(`กีฬา สา’สุข สตูล 2570 • ${p.kind}`,left,60,{size:28,color:'#cbd5e1',width:room});
+ say(p.title,left,126,{size:60,weight:700,color:'#ffffff',width:room,least:40});
+ say(p.when,left,174,{size:32,weight:600,color:'#ffb938',width:room});
+ const lines=[p.hours,p.venues.join(' / ')].filter(Boolean);
+ lines.forEach((text,i)=>say(text,left,(lines.length>1?210:216)+i*34,{size:26,color:'#e2e8f0',width:room,least:20}));
+}
+function nextHeading(p){
+ bar(0,0,W,NEXT,'#07090d');bar(0,NEXT-6,W,6,'#ffb938');
+ const took=say(p.title,EDGE,68,{size:42,weight:700,color:'#ffffff',width:W*.55});say(`${p.kind} (ต่อ)`,EDGE+took+24,66,{size:28,color:'#cbd5e1',width:W-EDGE*2-took-24});
+}
+// One tall picture, or, on paper, as many A4 pages as it takes. `use` gets each finished canvas.
+async function draw(p,paper,use){
+ await Promise.all([400,600,700].map(w=>document.fonts.load(w+' 30px Prompt','กีฬา Aa 0'))).catch(()=>{});
+ // Pictures from another site would lock the canvas, so the page served by Apps Script draws without them.
+ const [scene,logo]=window.SATUN_VERCEL?await Promise.all([$('resultScene').src,window.Satun.logo()].map(src=>asset(src).catch(()=>null))):[];
+ const canvas=document.createElement('canvas');ctx=canvas.getContext('2d',{alpha:false});W=Math.max(1080,EDGE*2+p.rounds.length*270+(p.rounds.length-1)*54);
+ let list=blocks(p),height;
+ // A part taller than a sheet of paper gets a larger sheet, which prints smaller.
+ if(paper)while(height=W*A4,Math.max(...chunks(list).map(tall))>height-HEAD-FOOT-PAD*2){W+=60;list=blocks(p)}
+ const sheets=paper?pages(list,height-HEAD-FOOT-PAD*2,height-NEXT-FOOT-PAD*2):[list],host=$('posterHost').textContent,asOf=$('posterAsOf').textContent;
+ for(const [i,part] of sheets.entries()){
+  if(!paper)height=HEAD+PAD*2+tall(part)+FOOT;
+  canvas.width=W*SCALE;canvas.height=Math.round(height*SCALE);ctx.scale(SCALE,SCALE);ctx.textBaseline='alphabetic';ctx.imageSmoothingQuality='high';
+  const top=i?NEXT:HEAD;bar(0,0,W,height,'#ffffff');
+  if(scene){
+   // A space not much taller than the picture gets one large picture, a long one gets a column of them.
+   const picture=backdrop(scene),room=height-top-FOOT,step=Math.max(W*900/1240,room<W*1.25?room:0),wide=step*1240/900;ctx.save();ctx.beginPath();ctx.rect(0,top,W,height-top-FOOT);ctx.clip();ctx.globalAlpha=faded.strength;ctx.globalCompositeOperation='multiply';
+   for(let y=top;y<height-FOOT;y+=step)ctx.drawImage(picture,(W-wide)/2,y,wide,step);ctx.restore();
+  }
+  i?nextHeading(p):heading(p,scene,logo);
+  let y=top+PAD;for(const b of part){b.draw(y);y+=b.height}
+  bar(0,height-FOOT,W,FOOT,'#eaeff4');say(host,EDGE,height-32,{size:26,weight:600});say(asOf+(sheets.length>1?` • หน้า ${i+1}/${sheets.length}`:''),W-EDGE,height-32,{size:26,color:SOFT,align:'right'});
+  await use(canvas);
+ }
+}
+// Now and then Chromium never answers `toBlob`, which would leave the button waiting for good. After a second the picture is read the direct way.
+const direct=(canvas,type)=>{const text=atob(canvas.toDataURL(type,.92).split(',')[1]);return new Blob([Uint8Array.from(text,c=>c.charCodeAt(0))],{type})};
+const bytes=async(canvas,type)=>{const blob=await Promise.race([new Promise(done=>canvas.toBlob(done,type,.92)),new Promise(done=>setTimeout(done,1000))])||direct(canvas,type);if(!blob.size)throw Error('สร้างภาพไม่สำเร็จ');return blob};
+
+// ---- Excel: one line for each match, and the tables of the groups ----
+const STATE={live:'กำลังแข่ง',waiting:'รอผล',postponed:'เลื่อน',cancelled:'ยกเลิก',done:'จบแล้ว'};
+function sheets(p,asOf){
+ const {STYLE:S}=window.SatunReport,team=(name,paint)=>[name??'',S.text,paint],note=[p.when,`ข้อมูล ณ ${asOf}`].filter(Boolean).join(' • '),text=v=>[v??'',S.text],number=v=>[v??'',S.number],head=list=>list.map(v=>[v,S.head]);
+ let no=0;
+ const rows=p.days.flatMap(d=>d.rows.map(c=>{
+  const [a={},b={}]=c.sides;
+  return [number(++no),text(d.title),number(c.time||'รอประกาศ'),number(c.court),text(c.venue),text(c.type),text(c.round),number(c.no||''),team(a.name||c.label,a),number(a.score),number(b.score),team(b.name,b),a.won?team(a.name,a):b.won?team(b.name,b):text(''),number(STATE[c.state]||'ยังไม่แข่ง')];
+ }));
+ const out=[{name:'โปรแกรมและผล',rows:[[[p.title,S.title]],[[note,S.note]],[],head(['ลำดับ','วันที่','เวลา','สนาม','สถานที่','ประเภท','รอบ','คู่ที่','ทีมแรก','คะแนน','คะแนน','ทีมที่สอง','ผู้ชนะ','สถานะ']),...rows],widths:[8,30,13,12,46,12,18,8,24,9,9,24,24,13],merge:['A1:N1','A2:N2'],freeze:4,last:4+rows.length,landscape:true}];
+ if(p.tables.length){
+  const lines=p.tables.flatMap(g=>g.table.map((t,i)=>[number(g.name),number(i+1),team(t.team,t.paint),...[t.played,t.won,t.drawn,t.lost,t.scored,t.conceded].map(number),...(g.points?[[t.points,S.strong]]:[])])),names=['สาย','อันดับ','ทีม','แข่ง','ชนะ','เสมอ','แพ้','ได้','เสีย',...(p.tables[0].points?['แต้ม']:[])];
+  out.push({name:'ตารางสาย',rows:[[[`${p.title} ตารางสาย`,S.title]],[[note+' • ลำดับเรียงจากผลที่บันทึก ผู้จัดเป็นผู้ยืนยันทีมเข้ารอบ',S.note]],[],head(names),...lines],widths:[8,9,30,...names.slice(3).map(()=>9)],freeze:4});
+ }
+ return out;
+}
+
+// ---- Files ----
+const nameOf=(p,view)=>['satun',p.sport.id,p.all?'all':p.categories.length>1?p.categories.indexOf(p.title)+1:'',view].filter(Boolean).join('-').replace(/[^\w-]/g,'-');
+async function make(kind){
+ const p=window.Satun.poster(),report=window.SatunReport,file=(data,name,end)=>new File([data],`${name}.${end}`,{type:report.TYPES[end]});
+ if(kind==='xlsx')return file(report.workbook(sheets(p,$('posterAsOf').textContent.replace('ข้อมูล ณ ',''))),nameOf(p),'xlsx');
+ if(kind==='pdf'){const images=[];await draw(p,true,async c=>images.push({bytes:new Uint8Array(await (await bytes(c,'image/jpeg')).arrayBuffer()),width:c.width,height:c.height}));return file(report.pdf(images),nameOf(p,p.view),'pdf')}
+ let picture;await draw(p,false,async c=>{picture=await bytes(c,'image/png')});return file(picture,nameOf(p,p.view),'png');
+}
+window.SatunPoster={pages,sheets,make};
+let busy=false;
+const using=async(button,work)=>{if(busy)return;busy=true;button.disabled=true;try{await work()}catch(e){window.Satun.toast('สร้างไฟล์ไม่สำเร็จ: '+e.message)}finally{busy=false;button.disabled=false}};
+$('posterFiles').addEventListener('click',event=>{const button=event.target.closest('[data-poster-file]');if(button)using(button,async()=>keep(await make(button.dataset.posterFile),'ดาวน์โหลดแล้ว'))});
+
+// ---- The box it is shown in ----
+const share=$('posterShare'),picture=share.querySelector('img');let file=null,title='';
+$('posterImage').addEventListener('click',event=>using(event.currentTarget,async()=>{
+ const p=window.Satun.poster();file=await make('png');title=`${p.kind} ${p.title}`;
+ URL.revokeObjectURL(picture.src);picture.src=URL.createObjectURL(file);picture.alt=`${title} ${p.when}`;await picture.decode();
+ share.querySelector('[data-poster-send]').hidden=!canShare();share.showModal();
+}));
+share.addEventListener('click',event=>{
+ if(event.target===share||event.target.closest('[data-poster-close]'))share.close();
+ else if(event.target.closest('[data-poster-save]'))keep(file,'บันทึกภาพแล้ว');
+ else if(event.target.closest('[data-poster-send]'))navigator.share({files:[file],title}).catch(e=>{if(e?.name!=='AbortError')window.Satun.toast('แชร์ไม่สำเร็จ ลองบันทึกภาพแทน')});
+});
 })();
 </script>

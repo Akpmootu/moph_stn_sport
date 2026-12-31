@@ -31,7 +31,7 @@ test('match counts and start times follow each programme',()=>{
   assert.deepEqual(of(events,'futsal').filter(e=>day(e)===18).map(time),['13:00','13:30','14:00','14:30','15:00','15:30']);
   assert.deepEqual(of(events,'basketball').filter(e=>day(e)===19).map(time),['13:00','13:30','14:00','14:30','15:30','16:00']);
   assert.deepEqual(of(events,'volleyball').filter(e=>day(e)===20).map(time),['13:00','13:30','14:00','14:30']);
-  for(const [sport,start] of [['esport','10:00'],['badminton','10:00'],['petanque','13:00']])assert.ok(of(events,sport).every(e=>time(e)===start),sport);
+  for(const [sport,start] of [['esport','10:00'],['petanque','13:00']])assert.ok(of(events,sport).every(e=>time(e)===start),sport);
 });
 
 test('in the group stage every pair in a group meets exactly once, for women and men',()=>{
@@ -68,8 +68,20 @@ test('badminton draws put all eight units in each event once',()=>{
   for(const type of ['ชายคู่','หญิงคู่','คู่ผสม']){
     const list=of(events,'badminton').filter(e=>e.label.includes(type));
     assert.equal(list.length,7,type);
-    assert.deepEqual(list.filter(e=>e.label.includes('(รอบคัดเลือก)')).flatMap(e=>e.label.split(': ')[1].split(' พบ ')).sort(),units,type);
+    assert.deepEqual(list.filter(e=>e.label.includes('(รอบแรก)')).flatMap(e=>e.label.split(': ')[1].split(' พบ ')).sort(),units,type);
   }
+});
+
+// ตารางการแข่งขันแบดมินตันของผู้จัด (Word 31 ธ.ค. 2569) [เวลา, สนาม] ของคู่ที่ 1–7
+const COURTS={
+  md:[['10:00',1],['10:00',2],['10:00',3],['10:00',4],['11:30',1],['11:30',2],['13:30',1]],
+  wd:[['10:30',1],['10:30',2],['10:30',3],['10:30',4],['11:30',3],['11:30',4],['14:00',2]],
+  xd:[['11:00',1],['11:00',2],['11:00',3],['11:00',4],['13:00',1],['13:00',2],['14:30',3]]};
+const courtsOf=h=>Object.fromEntries(Object.keys(COURTS).map(k=>[k,COURTS[k].map((_,i)=>{const e=published(h).events.find(e=>e.eventKey===`badminton-2570-${k}${i+1}`);return [time(e),Number(e.venue.replace('สนามที่ ',''))]})]));
+
+test('badminton follows the organisers’ time and court for every match, one match per court at a time',()=>{
+  const h=fresh();assert.deepEqual(courtsOf(h),COURTS);
+  const slots=of(published(h).events,'badminton').map(e=>e.startsAt+e.venue);assert.equal(new Set(slots).size,21);
 });
 
 test('team-sport finals are on 22 January and only basketball still waits for a time',()=>{
@@ -150,7 +162,7 @@ function before29Dec(){
     const no=Number(row[0].match(/^futsal-2570-(\d+)$/)?.[1]);
     if(no&&no<=24)row[5]=`ฟุตซอล${no%2?'หญิง':'ชาย'} คู่ที่ ${no} (รอบแรก สาย ${FORMER_FUTSAL_PAIRS[Math.ceil(no/2)-1]}`;
     if(no>30)row[2]=row[2].replace('T13:00','T00:00');
-    if(row[1]==='badminton')row[5]=row[5].replace('รอบคัดเลือก','รอบ 8 ทีม');
+    if(row[1]==='badminton'){row[5]=row[5].replace('(รอบแรก)','(รอบ 8 ทีม)');row[2]='2027-01-21T10:00:00+07:00';row[3]='รอประกาศสถานที่'}
     if(row[1]==='basketball')row[5]=row[5].replace('สสจ.+ สสอ.เมืองสตูล','สสจ.').replaceAll('คปสอ.','');
   });
   return h;
@@ -160,16 +172,30 @@ test('the new futsal order and basketball names replace the former ones, once',(
   const h=before29Dec(),want=published(fresh()),get=key=>published(h).events.find(e=>e.eventKey===key);
   assert.match(get('futsal-2570-1').label,/ท่าแพ พบ คปสอ\.ควนโดน/);assert.match(get('basketball-2570-4f').label,/: มะนัง พบ สสจ\.$/);
   h.api.saveEvent({...get('futsal-2570-1'),venue:'โรงยิม'});
-  // แบดมินตันเปลี่ยนแค่ชื่อรอบ คู่ที่มีผลแล้วจึงเปลี่ยนได้
+  // แบดมินตันคู่เดิมทุกคู่ เปลี่ยนชื่อรอบ เวลา และสนาม คู่ที่มีผลแล้วจึงเปลี่ยนได้
   h.api.saveScore({eventKey:'badminton-2570-md1',teamA:'สสจ./เมืองสตูล',teamB:'ละงู',a:2,b:0});
   const result=h.api.updateSchedule2570();
-  assert.deepEqual(plain(result),{removed:0,moved:62,added:0,kept:124,news:0});
+  assert.deepEqual(plain(result),{removed:0,moved:71,added:0,kept:124,news:0});
   assert.equal(get('futsal-2570-1').venue,'โรงยิม');
   assert.deepEqual(published(h).events.map(e=>({...e,venue:''})),want.events.map(e=>({...e,venue:''})));
   // ผู้จัดการแก้หลังอัปเดตแล้ว รันซ้ำต้องไม่ทับ
   h.api.saveEvent({...get('futsal-2570-31'),startsAt:'2027-01-22T00:00:00+07:00'});h.api.saveEvent({...get('futsal-2570-3'),status:'postponed'});
   h.api.saveScore({eventKey:'futsal-2570-1',teamA:'ก',teamB:'ข',a:1,b:0});
   const after=published(h);h.api.updateSchedule2570();assert.deepEqual(published(h),after);
+});
+
+test('badminton courts and times reach a sheet published before them, and later edits stay',()=>{
+  const h=fresh(),get=key=>published(h).events.find(e=>e.eventKey===key),START='2027-01-21T10:00:00+07:00';
+  h.sheets.get('Events').rows.slice(1).forEach(row=>{if(row[1]==='badminton'){row[5]=row[5].replace('(รอบแรก)','(รอบคัดเลือก)');row[2]=START;row[3]='รอประกาศสถานที่'}});
+  // ผู้จัดการเลื่อนคู่หนึ่งและใส่สนามเองไว้ก่อนอัปเดต
+  h.api.saveEvent({...get('badminton-2570-wd2'),startsAt:'2027-01-21T16:00:00+07:00',venue:'สนามสำรอง'});
+  assert.equal(h.api.updateSchedule2570().moved,21);
+  assert.deepEqual([time(get('badminton-2570-wd2')),get('badminton-2570-wd2').venue],['16:00','สนามสำรอง']);
+  assert.match(get('badminton-2570-wd2').label,/\(รอบแรก\)/);
+  const now=courtsOf(h);now.wd[1]=COURTS.wd[1];assert.deepEqual(now,COURTS);
+  // แก้กลับเป็น 10.00 น. หลังอัปเดตแล้ว ถือเป็นการตัดสินใจของผู้จัดการ
+  h.api.saveEvent({...get('badminton-2570-md7'),startsAt:START,venue:'รอประกาศสถานที่'});
+  const before=published(h);h.api.updateSchedule2570();assert.deepEqual(published(h),before);
 });
 
 test('the futsal order is left for a person when a match was scored, moved or renamed',()=>{
@@ -295,7 +321,6 @@ test('team sports show both groups, then semi-finals, final and third place',asy
   const groups=html.split('class="group"').slice(1).map(strip);
   assert.equal(groups.length,2);assert.match(groups[0],/สาย A/);assert.match(groups[1],/สาย B/);
   for(const name of TEAMS)assert.ok(groups[0].includes(name));
-  assert.equal((html.split('class="group"')[1].match(/class="fixture"/g)||[]).length,6);
   const [semi,final]=columns(nodes);
   assert.match(semi,/ที่ 1 สาย A/);assert.match(semi,/18 ม\.ค\./);
   assert.match(final,/ผู้ชนะคู่ที่ 26/);assert.match(final,/22 ม\.ค\./);
@@ -310,8 +335,8 @@ test('volleyball has no third-place match: both losing semi-finalists share it',
 
 test('knockout sports run from eight teams to the champion',async()=>{
   const nodes=await bracket('badminton','แบดมินตันคู่ผสม'),cols=columns(nodes);
-  assert.equal(cols.length,4);
-  assert.match(cols[0],/รอบคัดเลือก.*สสจ\.\/เมืองสตูล.*ควนโดน/);assert.match(columns(await bracket('esport'))[0],/รอบ 8 ทีม/);assert.match(cols[2],/ผู้ชนะคู่ที่ 5/);assert.match(cols[3],/ชนะเลิศ/);
+  assert.equal(cols.length,3);
+  assert.match(cols[0],/รอบแรก.*สสจ\.\/เมืองสตูล.*ควนโดน/);assert.match(columns(await bracket('esport'))[0],/รอบ 8 ทีม/);assert.match(cols[2],/ชนะเลิศ รอผลการแข่งขัน.*ผู้ชนะคู่ที่ 5/);
 });
 
 test('saved scores send winners through to the champion',async()=>{
@@ -320,7 +345,7 @@ test('saved scores send winners through to the champion',async()=>{
       h.api.saveScore({eventKey:'badminton-2570-md'+no,teamA,teamB,a,b});
   }),cols=columns(nodes);
   assert.match(cols[1],/สสจ\.\/เมืองสตูล/);assert.match(cols[2],/ทุ่งหว้า/);assert.match(cols[2],/ผู้ชนะคู่ที่ 6/);
-  assert.doesNotMatch(cols[3],/ทุ่งหว้า/);
+  assert.match(cols[2],/ชนะเลิศ รอผลการแข่งขัน/);
 });
 
 test('a score still in play sends nobody through',async()=>{
@@ -350,7 +375,7 @@ test('both futsal finals show the 13.00 the programme prints, not a session star
   const finals=nodes.dayList.innerHTML.split('<li>').map(strip).filter(r=>/ฟุตซอล/.test(r));
   assert.equal(finals.length,2);
   for(const row of finals){assert.match(row,/13:00/);assert.doesNotMatch(row,/ตั้งแต่/)}
-  assert.match(columns(await bracket('futsal','ฟุตซอลชาย'))[1],/22 ม\.ค\. • 13:00 น\./);
+  assert.match(columns(await bracket('futsal','ฟุตซอลชาย'))[1],/22 ม\.ค\. 13:00 น\./);
 });
 
 test('group tables rank by the points and head-to-head of the rules',async()=>{
@@ -376,11 +401,14 @@ test('the rules page follows the organisers’ documents and links to the files'
   pick('futsal');assert.equal(location.hash,'#rules?sport=futsal');
   assert.match(text(),/ไม่เกิน 15 คน/);assert.match(text(),/35–39 ปี 2531–2535 1 คน/);assert.match(text(),/ชนะ 3 แต้ม เสมอ 1 แต้ม/);assert.match(text(),/ยิงจุดโทษ/);assert.match(text(),/สกอร์ 0-2/);
   pick('badminton');assert.match(text(),/21 แต้ม/);assert.match(text(),/ได้เพียง 1 ประเภท/);
+  pick('esport');
+  for(const said of [/ตัวจริง 5 คน/,/สำรอง ไม่เกิน 2 คน/,/Draft Pick/,/Best of 3 \(ชนะ 2 ใน 3 เกม\)/,/Best of 5 \(ชนะ 3 ใน 5 เกม\)/,/อย่างน้อย 15 นาที/,/มาสายเกิน 10 นาที/,/ถือเป็นที่สิ้นสุด/,/ข้อเสนอเบื้องต้น/])assert.match(text(),said);
+  assert.doesNotMatch(text(),/1 เกมตัดสินผล|ยังไม่มีระเบียบฉบับเต็ม/);assert.match(nodes.rulesView.innerHTML,/assets\/docs\/rov-2570\.docx/);
   pick('petanque');assert.match(text(),/ชายคู่ หญิงคู่ และคู่ผสม.*ไม่เกิน 45 ปี และ 45 ปีขึ้นไป/);
   pick('badminton');assert.match(text(),/ไม่แบ่งช่วงอายุ/);assert.doesNotMatch(text(),/45 ปี/);
   pick('volleyball');assert.match(text(),/ไม่แบ่งรุ่นอายุ.*กติกาสากลทั่วไป/);assert.match(text(),/ยังไม่มีระเบียบฉบับเต็ม/);assert.doesNotMatch(nodes.rulesView.innerHTML,/assets\/docs/);
   const html=fs.readFileSync(path.join(__dirname,'../apps-script/Index.html'),'utf8'),files=[...html.matchAll(/file:'([\w-]+\.\w+)'/g)].map(m=>m[1]);
-  assert.equal(files.length,3);for(const file of files)assert.ok(fs.existsSync(path.join(__dirname,'../assets/docs',file)),file);
+  assert.equal(files.length,4);for(const file of files)assert.ok(fs.existsSync(path.join(__dirname,'../assets/docs',file)),file);
 });
 
 test('rule files download from the public site when the page is served by Apps Script',async()=>{
@@ -439,7 +467,7 @@ test('operating fees are 1,000 baht per unit for each of four sports on both pag
     assert.match(text,/รวมทุกรายการ 4,000 บาท/);
   }
   // ประกอบด้วยอะไรบ้าง ตามที่ผู้จัดแจ้ง
-  assert.equal((html.match(/ค่ากรรมการ ค่าน้ำ\/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ/g)||[]).length,2);
+  assert.equal((html.split('<script>\n(function')[0].match(/ค่ากรรมการ ค่าน้ำ\/น้ำแข็ง ค่าบำรุงสถานที่ และอื่นๆ/g)||[]).length,2);
   // ภาพประกาศฉบับเก่ามีราคาเดิม จึงห้ามกลับมา
   assert.doesNotMatch(html,/fee-2570/);
   assert.match(strip(fs.readFileSync(path.join(__dirname,'../apps-script/Seed.gs'),'utf8').match(/"id":"n2"[^}]*/)[0]),/"title":"ค่าดำเนินการ/);

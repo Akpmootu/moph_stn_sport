@@ -4,7 +4,8 @@
   "scripts": {
     "test": "node --test tests/*.test.cjs",
     "check": "node tools/check.cjs",
-    "build": "node tools/build.cjs"
+    "build": "node tools/build.cjs",
+    "test:browser": "node tests/manage-browser.cjs"
   },
   "engines": {
     "node": ">=20"

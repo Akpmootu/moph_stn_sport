@@ -38,6 +38,17 @@ test('a match day says where to go once, and names each venue when there are two
   assert.ok(rows(split.dayList.innerHTML).every(r=>/สนามแบดมินตัน|สนามเปตอง|สนามสอง/.test(r)));
 });
 
+test('a match with a court of its own keeps the usual venue and map, and shows its own time',async()=>{
+  const {nodes,window}=await site(fresh(),{now:'2027-01-21T01:00:00Z'}),list=rows(nodes.dayList.innerHTML);
+  assert.match(list[0],/10:00.*ชายคู่.*สนามที่ 1/);assert.ok(list.filter(r=>/แบดมินตัน/.test(r)).every(r=>/สนามที่ \d/.test(r)&&!/ตั้งแต่/.test(r)));
+  assert.doesNotMatch(strip(nodes.dayNote.innerHTML),/แจ้งให้ทราบอีกครั้ง/);
+  const e=window.Satun.events.find(e=>e.key==='badminton-2570-wd5');
+  assert.deepEqual([e.court,e.venue],['สนามที่ 3','สนามแบดมินตัน ศูนย์วิทยาศาสตร์การกีฬาจังหวัดสตูล']);
+  const other=(await site(fresh(h=>edit(h,'badminton-2570-md1',{venue:'โรงยิมเทศบาล สนามที่ 2'})))).window.Satun.events.find(e=>e.key==='badminton-2570-md1');
+  assert.deepEqual([other.court,other.venue],['สนามที่ 2','โรงยิมเทศบาล']);
+  const badminton=nodes.homeVenues.innerHTML.split('<li').at(-1);assert.doesNotMatch(badminton,/แจ้งให้ทราบอีกครั้ง/);
+});
+
 test('a venue the organiser typed for one match wins over the usual one, without its map',async()=>{
   const {nodes}=await site(fresh(h=>edit(h,'petanque-2570-1',{venue:'สนาม<b>สำรอง</b>'})),{now:'2027-01-21T01:00:00Z'});
   assert.ok(nodes.dayNote.innerHTML.includes('สนาม&lt;b&gt;สำรอง'));assert.ok(!nodes.dayNote.innerHTML.includes(MAPS.petanque));
