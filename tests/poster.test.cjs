@@ -162,3 +162,11 @@ test('PDF: a title stays with what it names, and a day that runs over the page s
 test('on a narrow phone the name of a team breaks after its prefix, not inside the district',async()=>{
   assert.match((await open(link('futsal','ชาย','program'))).html,/คปสอ\.<wbr>ควนโดน/);
 });
+
+test('Excel: the cell of a team is filled with the colour of the team, and its text can be read on it',async()=>{
+  const {files,sheet}=book((await open(link('badminton','ชายคู่'))).model()),styles=String(files['xl/styles.xml'].data);
+  const fills=[...styles.matchAll(/<fill>([\s\S]*?)<\/fill>/g)].map(m=>m[1]),fonts=[...styles.matchAll(/<font>([\s\S]*?)<\/font>/g)].map(m=>m[1]),formats=[...styles.split('<cellXfs')[1].matchAll(/<xf [^>]*fontId="(\d+)" fillId="(\d+)"/g)];
+  const look=ref=>{const [,font,fill]=formats[Number(sheet(1).match(new RegExp(`<c r="${ref}" s="(\\d+)"`))[1])];return [fills[fill],fonts[font]].map(x=>x.match(/rgb="FF(\w+)"/)?.[1]||'')};
+  assert.deepEqual(look('I5'),['dc3545','ffffff']);assert.deepEqual(look('L5'),['f97316','000000']);assert.equal(look('I11')[0],'','a place still waiting has no colour');
+  for(const [,count,name] of [[0,fills.length,'fills'],[0,fonts.length,'fonts']])assert.match(styles,new RegExp(`<${name} count="${count}"`));
+});

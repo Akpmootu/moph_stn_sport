@@ -203,5 +203,5 @@ test('each day names its hours without promising a last match it does not know',
 test('a team is named by its colour, with text that reads on that colour',async()=>{
   const {nodes,click}=await site(fresh());click({day:'all'});
   const html=nodes.agenda.innerHTML;
-  for(const [color,name,ink] of [['#eab308','เหลือง','#000'],['#2563eb','น้ำเงิน','#fff'],['#22c55e','เขียว','#000']])assert.ok(html.includes(`style="--team:${color};--on-team:${ink}" data-color="${name}"`),name);
+  for(const [color,name,ink] of [['#eab308','เหลือง','#000000'],['#2563eb','น้ำเงิน','#ffffff'],['#22c55e','เขียว','#000000']])assert.ok(html.includes(`style="--team:${color};--on-team:${ink}" data-color="${name}"`),name);
 });

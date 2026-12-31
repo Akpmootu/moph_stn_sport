@@ -505,7 +505,7 @@ body:has(#view-home.active) .document-path { display:none; }
 .ptime small { color:var(--muted); }
 .ptime .pcourt { color:var(--pick-ink); font-weight:650; }
 .pbody > small { color:var(--muted); font-size:.82rem; }
-.pteams { display:grid; grid-template-columns:minmax(0,1fr) 58px minmax(0,1fr); align-items:center; gap:6px; max-width:660px; margin-top:2px; }
+.pteams { display:grid; grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr); align-items:center; gap:6px; margin-top:4px; }
 .pmid { text-align:center; color:var(--muted); font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .pteams:has(.won) .pmid, .prow.live .pmid { color:var(--ink); font-weight:750; }
 @media(prefers-reduced-motion:no-preference) { .wires .live { animation:wire-run .8s linear infinite; } @keyframes wire-run { to { stroke-dashoffset:-14; } } }
@@ -524,7 +524,7 @@ body:has(#view-home.active) .document-path { display:none; }
  .poster-head { gap:12px; padding:12px 14px; } .poster-head img { flex-basis:44px; width:44px; } .poster-head p { font-size:.8rem; line-height:1.55; }
  #bracketView { padding:10px 10px 12px; } .poster > footer { padding:6px 12px; font-size:.74rem; }
  .bracket { gap:16px; } .round h4 { margin-bottom:4px; font-size:.8rem; white-space:nowrap; } .slot { padding:3px 0; } .slot.final { gap:16px; }
- .match header { gap:0 4px; padding:3px 5px; font-size:.67rem; } .match header .mark { font-size:.66rem; } .match .side { padding:4px 5px; gap:4px; font-size:.75rem; line-height:1.4; } .match .side[data-color] { padding-inline-start:9px; box-shadow:inset 5px 0 0 var(--team); } .match .side::before { flex-basis:8px; height:8px; }
+ .match header { gap:0 4px; padding:3px 5px; font-size:.67rem; } .match header .mark { font-size:.66rem; } .match .side { padding:4px 5px; gap:4px; font-size:.75rem; line-height:1.4; } .match .side::before { flex-basis:8px; height:8px; }
  .match .side b { padding-inline-start:0; } .trophy { padding:5px 7px; font-size:.78rem; } .trophy .side { gap:6px; font-size:.84rem; }
  .prow { grid-template-columns:72px minmax(0,1fr); gap:8px; padding:6px 0; } .prow.live { margin-inline:-10px; padding-inline:10px; } .wire-key { margin-top:8px; gap:0 14px; font-size:.74rem; } .ptime b { font-size:.95rem; } .ptime small { font-size:.76rem; } .pbody > small { font-size:.75rem; } .pteams { grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr); gap:4px; font-size:.86rem; } .pteams .side { gap:6px; }
  .signup-steps button { padding:11px 12px; } }
@@ -647,16 +647,25 @@ a.mrow:hover, a.progress-row:hover { background:var(--wash); }
 .sport-picker button[aria-pressed=true] img { transform:scale(1.07); }
 @media(hover:hover) { .sport-picker button:hover img { transform:scale(1.07); } }
 /* สีทีม: ป้ายสีพร้อมชื่อสี และพื้นหลังสีเดียวกัน อ่านออกแม้แยกสีไม่ได้ */
-:is(.mbody,.match) .side[data-color] { background:color-mix(in srgb,var(--team) 17%,transparent); }
+.mbody .side[data-color] { background:color-mix(in srgb,var(--team) 17%,transparent); }
 .mbody .side { padding:4px 8px 4px 4px; border-radius:6px; font-weight:650; }
 .mbody .side + .side { margin-top:4px; }
 .mbody .side:is([data-color],.waiting)::before { content:attr(data-color); flex:0 0 58px; height:auto; padding:3px 0; border-color:transparent; border-radius:4px; color:var(--on-team); font-size:13px; font-weight:750; line-height:1.4; text-align:center; }
 .mbody .side.waiting::before { content:'รอทีม'; border:1px dashed var(--edge); color:var(--muted); }
-.match .side[data-color] { box-shadow:inset 7px 0 0 var(--team); padding-inline-start:18px; }
-.match .side[data-color]::before { display:none; }
+/* Teams are known by their colour here, so a team stands on a full band of it. The side that lost keeps a pale one. */
+:is(.match,.prow,.standings,.trophy) .side[data-color] { background:var(--team); color:var(--on-team); }
+:is(.match,.prow,.standings,.trophy) .side[data-color]::before { display:none; }
+:is(.match,.prow) .side.lost[data-color] { padding-inline-start:18px; background:color-mix(in srgb,var(--team) 26%,var(--paper)); box-shadow:inset 7px 0 0 var(--team); color:var(--ink); }
+:is(.match,.prow) .side.lost { font-weight:500; }
+:is(.match,.prow,.standings,.trophy) .side.mine > span { text-decoration-color:currentColor; }
+.prow .side { min-height:38px; padding:5px 14px; border-radius:7px; font-weight:650; }
+.prow .side.waiting { padding-block:4px; border:1px dashed var(--edge); font-weight:400; }
+.prow .side.waiting::before { display:none; }
+.prow .side[data-color]::after { content:'สี' attr(data-color); margin-inline-start:auto; font-size:.8em; font-weight:500; white-space:nowrap; }
+.standings .side[data-color], .trophy .side[data-color] { padding:4px 12px; border-radius:6px; font-weight:650; }
 .match .side:not(.waiting) { font-weight:650; }
 .match .side:last-child { border-radius:0 0 7px 7px; }
-.standings .side::before { flex-basis:18px; height:18px; border-radius:4px; }
+@media(max-width:700px) { .prow .side { min-height:32px; padding:4px 8px; } .prow .side[data-color]::after { display:none; } :is(.match,.prow) .side.lost[data-color] { padding-inline-start:12px; } .standings .side[data-color], .trophy .side[data-color] { padding:3px 8px; } }
 /* วันและเวลา */
 .mrow { grid-template-columns:78px minmax(0,1fr) auto; }
 .mtime b { font-size:15px; }
@@ -1412,10 +1421,10 @@ function teamOf(name,among=teams){
  const unit=name.startsWith('สสจ')?'สสจ':name.replace(/^คปสอ\.\s*/,'');
  return !WAITING.test(name)&&unit&&among.find(t=>t.agency.includes(unit)||t.name===name)||null;
 }
-// Text on a team's colour is black or white, whichever reads better.
+// Text on a team's colour is white wherever white can be read (contrast 4.5), else black.
 function inkOn(color){
  const [red,green,blue]=[1,3,5].map(i=>{const v=parseInt(color.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4}),light=.2126*red+.7152*green+.0722*blue;
- return (light+.05)/.05>1.05/(light+.05)?'#000':'#fff';
+ return 1.05/(light+.05)<4.5?'#000000':'#ffffff';
 }
 function sideMarkup(name,score,won,{lost=false,hint=''}={}){
  const team=teamOf(name),color=team?.color;
@@ -1466,12 +1475,14 @@ function posterAddress(){
  if(!posterPicked||!bracketSport)return {};
  return {sport:bracketSport,...(bracketCategory&&new Set(matches.filter(m=>m.e.id===bracketSport).map(m=>m.category)).size!==1?{type:typeOf(sports.find(s=>s.id===bracketSport),bracketCategory)}:{}),...(posterView==='program'?{view:'program'}:{})};
 }
+// How a team is painted: its colour, the ink that reads on it, and what the colour is called.
+const paintOf=name=>{const color=colorOf(name);return {color,ink:color?inkOn(color):'',team:color?teamOf(name).name:''}};
 const colorOf=name=>{const color=teamOf(name)?.color||'';return /^#[a-f0-9]{6}$/i.test(color)?color:''};
 function matchModel(m,sport,byNo){
  const e=m.e,sides=(m.teams||[]).map((name,i)=>{
   // A place still waiting for a winner says who it is waiting for, once both of them are known.
   const from=name.match(/^ผู้(ชนะ|แพ้)คู่ที่ (\d+)$/),source=from&&byNo?.get(Number(from[2])),two=source&&source.teams.every(t=>!WAITING.test(t))?source.teams.map(t=>t.replace(/^คปสอ\.\s*/,'')).join(' หรือ '):'';
-  return {name,color:colorOf(name),waiting:WAITING.test(name),hint:two,score:m.score?.[i],won:m.winner===i,lost:m.winner===1-i};
+  return {name,...paintOf(name),waiting:WAITING.test(name),hint:two,score:m.score?.[i],won:m.winner===i,lost:m.winner===1-i};
  });
  return {key:e.key,no:m.no||0,type:m.category?typeOf(sport,m.category):'',round:m.round||'',day:thaiDate(e.date,{day:'numeric',month:'short'}),time:ownTime(e),undecided:undecided(e),court:e.court||'',venue:venueText(e),state:phase(m),label:e.label||e.name,sides};
 }
@@ -1506,12 +1517,12 @@ function poster(){
   else rounds.set(m.round,(rounds.get(m.round)||[]).concat(m));
  }
  const final=rounds.get('ชิงชนะเลิศ')?.at(-1),winner=final?.winner===undefined?'':final.teams[final.winner];
- out.tables=[...groups].sort(([a],[b])=>a<b?-1:1).map(([name,list])=>({name,points:Boolean(rulesOf(sport.id).points),table:standings(list).map(row=>({...row,color:colorOf(row.team)})),live:list.filter(m=>m.e.status==='live').map(model)}));
+ out.tables=[...groups].sort(([a],[b])=>a<b?-1:1).map(([name,list])=>({name,points:Boolean(rulesOf(sport.id).points),table:standings(list).map(row=>({...row,paint:paintOf(row.team)})),live:list.filter(m=>m.e.status==='live').map(model)}));
  if(program)return out;
  out.groups=out.tables;
  out.rounds=[...rounds].map(([name,list])=>({name,final:list.includes(final),matches:list.map(model)}));
  out.wires=wiresOf([...rounds].map(([name,list])=>({name,list})),final);
- out.champion=winner?{name:winner,color:colorOf(winner)}:null;out.third=third.map(model);out.sharedThird=Boolean(!third.length&&rulesOf(sport.id).sharedThird&&rounds.size);
+ out.champion=winner?{name:winner,...paintOf(winner)}:null;out.third=third.map(model);out.sharedThird=Boolean(!third.length&&rulesOf(sport.id).sharedThird&&rounds.size);
  return out;
 }
 const stateMark=c=>PHASE[c.state]?`<span class="mark ${c.state}">${PHASE[c.state]}</span>`:'';
